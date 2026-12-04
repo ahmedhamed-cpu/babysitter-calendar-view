@@ -730,7 +730,8 @@
   <div id="incentives-container" class="hidden">
       <div class="flex flex-wrap items-center gap-2 mb-3">
         <span>Month</span><input type="month" id="inc-month" class="icon-input h-9 px-2 rounded-lg border brd text-sm" />
-        <button id="inc-log-btn" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">+ Log achievement</button>
+        <button id="conv-log-btn" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">+ Log conversion</button>
+        <button id="inc-log-btn" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--surface);border:1px solid var(--border)">+ Performance bonus</button>
         <button id="inc-export" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--surface);border:1px solid var(--border)">Export CSV</button>
         <input id="inc-search" type="text" placeholder="Search babysitter…" class="icon-input h-9 px-3 rounded-lg border brd text-sm" style="min-width:180px" />
       </div>
@@ -743,10 +744,10 @@
   <div id="inc-modal" class="modal-backdrop hidden">
     <div class="modal-card card rounded-2xl p-5 w-full" style="max-width:480px;max-height:88vh;overflow-y:auto">
       <div class="flex items-center justify-between mb-1">
-        <h3 class="font-bold text-lg">Log an achievement</h3>
+        <h3 class="font-bold text-lg">Log a performance bonus</h3>
         <button id="inc-close" class="muted2 text-xl leading-none">&times;</button>
       </div>
-      <p class="text-xs muted2 mb-3">Record a manual achievement. It counts toward the babysitter's month, capped at 500 SAR total.</p>
+      <p class="text-xs muted2 mb-3">Secondary reward (review, standout feedback). Counts toward the babysitter's combined month, capped at 500 SAR total. For plan conversions, upgrades and renewals use <b>+ Log conversion</b> instead.</p>
       <div class="grid gap-3">
         <div><label class="text-xs muted2 block mb-1">Babysitter</label>
           <select id="inc-bs" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm"></select></div>
@@ -760,7 +761,60 @@
           <input id="inc-mon" type="month" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm" /></div>
       </div>
       <p id="inc-err" class="hidden text-xs mt-2" style="color:#ef4444"></p>
-      <button id="inc-save" class="w-full mt-4 py-2.5 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">Save achievement</button>
+      <button id="inc-save" class="w-full mt-4 py-2.5 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">Save bonus</button>
+    </div>
+  </div>
+
+  <!-- Log-conversion modal (primary) -->
+  <div id="conv-modal" class="modal-backdrop hidden">
+    <div class="modal-card card rounded-2xl p-5 w-full" style="max-width:520px;max-height:90vh;overflow-y:auto">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="font-bold text-lg">Log a conversion</h3>
+        <button id="conv-close" class="muted2 text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs muted2 mb-3">The babysitter converted her own customer to a plan, upgraded, or renewed. Starts as <b>Pending</b> and is paid once the plan is completed (<b>Earned</b>). Counts toward the combined 500 SAR cap.</p>
+      <div class="grid gap-3">
+        <div><label class="text-xs muted2 block mb-1">Babysitter</label>
+          <select id="conv-bs" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm"></select></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="text-xs muted2 block mb-1">Plan</label>
+            <select id="conv-plan" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm">
+              <option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
+          <div><label class="text-xs muted2 block mb-1">Event</label>
+            <select id="conv-event" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm">
+              <option value="new">New conversion (daily → plan)</option>
+              <option value="upgrade">Upgrade (more hours / days)</option>
+              <option value="renewal">Renewal</option>
+              <option value="extra_hours">Extra hours / day</option></select></div>
+        </div>
+        <div id="conv-target-fields" class="grid grid-cols-2 gap-3">
+          <div><label class="text-xs muted2 block mb-1" id="conv-hours-lbl">Hours / day</label>
+            <select id="conv-hours" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm"></select></div>
+          <div><label class="text-xs muted2 block mb-1" id="conv-days-lbl">Days / week</label>
+            <select id="conv-days" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm"></select></div>
+        </div>
+        <div id="conv-from-fields" class="grid grid-cols-2 gap-3 hidden">
+          <div><label class="text-xs muted2 block mb-1">Previous hours / day</label>
+            <select id="conv-from-hours" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm"></select></div>
+          <div><label class="text-xs muted2 block mb-1">Previous days / week</label>
+            <select id="conv-from-days" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm"></select></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="text-xs muted2 block mb-1">Reward (SAR)</label>
+            <input id="conv-amt" type="number" min="0" step="5" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm" />
+            <span id="conv-amt-hint" class="text-[10px] muted2"></span></div>
+          <div><label class="text-xs muted2 block mb-1">Status</label>
+            <select id="conv-status" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm">
+              <option value="pending">Pending (plan running)</option>
+              <option value="earned">Earned (plan completed)</option></select></div>
+        </div>
+        <div><label class="text-xs muted2 block mb-1">Customer / reference (optional)</label>
+          <input id="conv-ref" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm" placeholder="Customer name, order ID…" /></div>
+        <div><label class="text-xs muted2 block mb-1">Month (payout)</label>
+          <input id="conv-mon" type="month" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm" /></div>
+      </div>
+      <p id="conv-err" class="hidden text-xs mt-2" style="color:#ef4444"></p>
+      <button id="conv-save" class="w-full mt-4 py-2.5 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">Save conversion</button>
     </div>
   </div>
 
@@ -2884,22 +2938,51 @@ function setTabLoading(containerId, on) {
   }
   let activitySearch = "";
 
-  // ======================= BABYSITTER INCENTIVES (admin) =======================
-  const INCENTIVE_CAP = 500;   // max SAR per babysitter per month
+  // ======================= BABYSITTER INCENTIVES — merged program (admin) =======================
+  // Primary: CONVERSIONS — the babysitter converts her own customer to a weekly/monthly plan,
+  //          upgrades, renews, or adds hours. Two states: Pending (plan running) -> Earned (completed, paid).
+  // Secondary: PERFORMANCE — auto from bookings (attendance, delays, hours) + manual (review, feedback).
+  // One combined cap of 500 SAR per babysitter per month = Earned conversions + Performance.
+  const INCENTIVE_CAP = 500;   // combined max SAR per babysitter per month
+
+  // Conversion reward table (SAR), by hours/day (6-12) x days/week (5,6,7). Matches the babysitter poster.
+  const CONV_TABLE = {
+    weekly: {
+      6:{5:40,6:50,7:55}, 7:{5:45,6:55,7:60}, 8:{5:50,6:60,7:70}, 9:{5:55,6:65,7:75},
+      10:{5:60,6:70,7:80}, 11:{5:65,6:80,7:90}, 12:{5:70,6:85,7:100}
+    },
+    monthly: {
+      6:{5:150,6:175,7:200}, 7:{5:160,6:200,7:225}, 8:{5:175,6:225,7:250}, 9:{5:190,6:235,7:260},
+      10:{5:200,6:250,7:275}, 11:{5:210,6:260,7:290}, 12:{5:225,6:275,7:300}
+    }
+  };
+  const CONV_FLAT = { extra_hours: 20, renewal_weekly: 30, renewal_monthly: 100, upgrade_min: 20 };
+  function convClampH(h){ return Math.min(12, Math.max(6, Math.round(Number(h)||0))); }
+  function convClampD(d){ return Math.min(7, Math.max(5, Math.round(Number(d)||0))); }
+  function convRate(plan, h, d){ const T = CONV_TABLE[plan]; if(!T) return 0; return (T[convClampH(h)]||{})[convClampD(d)] || 0; }
+  function convLabel(c){
+    const plan = c.plan==="monthly" ? "Monthly" : "Weekly";
+    if (c.event === "renewal")     return `${plan} renewal`;
+    if (c.event === "extra_hours") return `Extra hours/day (${plan.toLowerCase()})`;
+    if (c.event === "upgrade")     return `${plan} upgrade → ${convClampH(c.hours)}h × ${convClampD(c.days)}d`;
+    return `${plan} plan · ${convClampH(c.hours)}h × ${convClampD(c.days)}d`;   // new conversion
+  }
+
+  // Performance rules (secondary).
   const INCENTIVE_RULES = {
-    // manual (admin-logged)
-    upsell_monthly:   { label: "Upsold to monthly package", sar: 50, manual: true },
-    upsell_booking:   { label: "Upsold an extra booking",   sar: 30, manual: true },
+    // manual (admin-logged) — secondary bonuses only; plan conversions/upsells go through the conversion log
     google_review:    { label: "Google review earned",       sar: 40, manual: true },
     positive_feedback:{ label: "Standout positive feedback", sar: 20, manual: true },
-    // auto (computed)
+    // auto (computed from bookings)
     perfect_attend:   { label: "Perfect attendance (month)", sar: 50, manual: false },
     zero_delays:      { label: "Zero delays (month)",        sar: 30, manual: false },
     top_hours:        { label: "Top hours (month winner)",   sar: 50, manual: false }
   };
   let incMonth = null;      // "YYYY-MM"
-  let incManual = [];       // logged achievements for the month
+  let incManual = [];       // logged performance bonuses for the month
+  let incConversions = [];  // logged conversions for the month
   let incSearch = "";
+  let incResults = [];
 
   function monthKeyNow(){ const d = nowR(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
 
@@ -2911,20 +2994,26 @@ function setTabLoading(containerId, on) {
     const listEl = document.getElementById("inc-list");
     listEl.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">Calculating incentives…</div>';
 
-    // 1) Manual achievements for the month (Firestore).
+    // 1) Manual performance bonuses for the month.
     incManual = [];
     try {
       const snap = await getDocs(query(collection(db, "incentives"), where("month", "==", incMonth)));
       snap.forEach(r => incManual.push({ id:r.id, ...r.data() }));
     } catch(e){ console.warn("incentives read:", e && e.code); }
 
-    // 2) Auto metrics from that month's bookings.
+    // 2) Conversions for the month (primary).
+    incConversions = [];
+    try {
+      const snap = await getDocs(query(collection(db, "conversions"), where("month", "==", incMonth)));
+      snap.forEach(r => incConversions.push({ id:r.id, ...r.data() }));
+    } catch(e){ console.warn("conversions read:", e && e.code); }
+
+    // 3) Auto performance metrics from that month's bookings.
     const [y,mo] = incMonth.split("-").map(Number);
     const lo = new Date(Date.UTC(y, mo-1, 1)), hi = new Date(Date.UTC(y, mo, 0));
     let rows = [];
     try { rows = await fetchPeriod(dateKey(lo), dateKey(hi)); } catch(e){ console.warn("inc fetch:", e); }
 
-    // Per-babysitter tallies — babysitting bookings only, active roster.
     const stat = {};   // slug -> { name, hours, attended, absent, noshow, delayed }
     const rosterBySlug = babysitterDocs;
     const ensure = (slug, name) => (stat[slug] = stat[slug] || { slug, name, hours:0, attended:0, absent:0, noshow:0, delayed:0 });
@@ -2932,7 +3021,7 @@ function setTabLoading(containerId, on) {
       const sub = subcategoryOf(b.data);
       if (!(sub === "Babysitter" || sub === "Elderly Care")) return;
       const nm = fieldVal(b.data, FIELD.nurseName) || ""; const slug = idKey(nm);
-      if (!slug || !rosterBySlug[slug]) return;             // babysitters roster only
+      if (!slug || !rosterBySlug[slug]) return;
       const e = ensure(slug, rosterBySlug[slug].name || nm);
       const st = effStatus(b.data);
       if (st === "Attended") { e.attended++; e.hours += durationMin(b.data)/60; }
@@ -2941,64 +3030,166 @@ function setTabLoading(containerId, on) {
       const delayRaw = fieldVal(b.data, ["Delay In Delivery (Mins)","Delay In Delivery (In Minutes)","Delay in delivery (In minutes)","delay","Delay"]);
       const delay = Number(delayRaw); if (!isNaN(delay) && delay > 15) e.delayed++;
     });
-
-    // Top-hours winner (single babysitter with the most attended hours, >0).
     let topSlug = null, topHrs = 0;
     Object.values(stat).forEach(e => { if (e.hours > topHrs) { topHrs = e.hours; topSlug = e.slug; } });
 
-    // 3) Build the per-babysitter incentive breakdown.
-    const results = {};   // slug -> { name, items:[{label,sar,auto}], raw, capped }
-    const addItem = (slug, name, label, sar, auto) => {
-      const r = results[slug] = results[slug] || { slug, name, items:[], raw:0 };
-      r.items.push({ label, sar, auto }); r.raw += sar;
-    };
-    // auto items
-    Object.values(stat).forEach(e => {
-      if (e.attended > 0 && e.absent === 0 && e.noshow === 0) addItem(e.slug, e.name, INCENTIVE_RULES.perfect_attend.label, INCENTIVE_RULES.perfect_attend.sar, true);
-      if (e.attended > 0 && e.delayed === 0) addItem(e.slug, e.name, INCENTIVE_RULES.zero_delays.label, INCENTIVE_RULES.zero_delays.sar, true);
+    // 4) Build per-babysitter breakdown.
+    const results = {};
+    const ensureR = (slug, name) => (results[slug] = results[slug] || { slug, name, conv:[], perf:[], earnedSar:0, pendingSar:0, perfSar:0 });
+    // conversions (primary)
+    incConversions.forEach(c => {
+      const name = c.name || rosterBySlug[c.slug]?.name || c.slug;
+      const r = ensureR(c.slug, name);
+      const sar = Number(c.sar)||0;
+      const earned = c.status === "earned";
+      r.conv.push({ id:c.id, label: convLabel(c), sar, earned, ref: c.ref||"" });
+      if (earned) r.earnedSar += sar; else r.pendingSar += sar;
     });
-    if (topSlug) addItem(topSlug, stat[topSlug].name, INCENTIVE_RULES.top_hours.label + " (" + (Math.round(topHrs)) + "h)", INCENTIVE_RULES.top_hours.sar, true);
-    // manual items
+    // performance auto (secondary)
+    const addPerf = (slug, name, label, sar) => { const r = ensureR(slug, name); r.perf.push({ label, sar }); r.perfSar += sar; };
+    Object.values(stat).forEach(e => {
+      if (e.attended > 0 && e.absent === 0 && e.noshow === 0) addPerf(e.slug, e.name, INCENTIVE_RULES.perfect_attend.label, INCENTIVE_RULES.perfect_attend.sar);
+      if (e.attended > 0 && e.delayed === 0) addPerf(e.slug, e.name, INCENTIVE_RULES.zero_delays.label, INCENTIVE_RULES.zero_delays.sar);
+    });
+    if (topSlug) addPerf(topSlug, stat[topSlug].name, INCENTIVE_RULES.top_hours.label + " (" + Math.round(topHrs) + "h)", INCENTIVE_RULES.top_hours.sar);
+    // performance manual (secondary)
     incManual.forEach(m => {
       const rule = INCENTIVE_RULES[m.type]; const label = (rule?rule.label:m.type) + (m.ref?` · ${m.ref}`:"");
-      addItem(m.slug, m.name || (rosterBySlug[m.slug]?.name) || m.slug, label, Number(m.sar)||0, false);
+      addPerf(m.slug, m.name || rosterBySlug[m.slug]?.name || m.slug, label, Number(m.sar)||0);
     });
-    // cap each babysitter at 300
-    Object.values(results).forEach(r => { r.capped = Math.min(r.raw, INCENTIVE_CAP); r.overCap = r.raw > INCENTIVE_CAP; });
 
-    incResults = Object.values(results).sort((a,b)=> b.capped - a.capped || (b.raw-a.raw));
+    // combined cap: earned conversions + performance, capped at 500. pending shown separately.
+    Object.values(results).forEach(r => {
+      r.combinedRaw = r.earnedSar + r.perfSar;
+      r.capped = Math.min(r.combinedRaw, INCENTIVE_CAP);
+      r.overCap = r.combinedRaw > INCENTIVE_CAP;
+    });
+
+    incResults = Object.values(results).sort((a,b)=> b.capped - a.capped || b.pendingSar - a.pendingSar || b.combinedRaw - a.combinedRaw);
     renderIncentives();
   }
-  let incResults = [];
 
   function renderIncentives() {
     const q = incSearch.trim().toLowerCase();
     const list = incResults.filter(r => !q || r.name.toLowerCase().includes(q));
     const totalPayout = list.reduce((s,r)=>s+r.capped, 0);
-    const winners = list.filter(r=>r.capped>0).length;
+    const pipeline = list.reduce((s,r)=>s+r.pendingSar, 0);
+    const earners = list.filter(r=>r.capped>0).length;
     const tile = (l,v,c) => `<div class="kpi"><div class="k-label">${l}</div><div class="k-val" style="${c?`color:${c}`:""}">${v}</div></div>`;
     document.getElementById("inc-summary").innerHTML =
-      tile("Babysitters earning", winners, winners?"#10b981":"") +
-      tile("Total payout", fmtSAR(totalPayout), "#10b981") +
-      tile("Avg per earner", winners?fmtSAR(Math.round(totalPayout/winners)):"—") +
+      tile("Babysitters earning", earners, earners?"#10b981":"") +
+      tile("Payable now", fmtSAR(totalPayout), "#10b981") +
+      tile("Pending (pipeline)", fmtSAR(pipeline), pipeline?"#b8860b":"") +
       tile("Cap / person", fmtSAR(INCENTIVE_CAP));
 
     const wrap = document.getElementById("inc-list");
-    if (!list.length){ wrap.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">No incentives for this month yet. Log achievements or wait for booking data.</div>'; }
-    else wrap.innerHTML = list.map((r,i) => {
+    if (!list.length){ wrap.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">No incentives for this month yet. Log a conversion or wait for booking data.</div>'; return; }
+    wrap.innerHTML = list.map((r,i) => {
       const rank = i===0 ? "🥇" : i===1 ? "🥈" : i===2 ? "🥉" : `#${i+1}`;
-      const items = r.items.map(it => `<div class="flex justify-between text-xs py-0.5"><span class="${it.auto?'':'font-medium'}">${it.auto?'⚙️ ':'✎ '}${escapeHtml(it.label)}</span><span class="font-semibold">${it.sar} SAR</span></div>`).join("");
+      const convRows = r.conv.length ? r.conv.map(c => {
+        const badge = c.earned
+          ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(16,185,129,.15);color:#10b981">EARNED</span>`
+          : `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(184,134,11,.15);color:#b8860b">PENDING</span>`;
+        const btn = c.earned
+          ? `<button data-conv-undo="${c.id}" class="text-[10px] underline muted2">undo</button>`
+          : `<button data-conv-earn="${c.id}" class="text-[10px] font-semibold px-1.5 py-0.5 rounded" style="background:var(--gold);color:#12151C">Mark completed</button>`;
+        return `<div class="flex items-center justify-between gap-2 text-xs py-0.5">
+          <span class="flex items-center gap-1.5 min-w-0"><span class="truncate">🎯 ${escapeHtml(c.label)}${c.ref?` · ${escapeHtml(c.ref)}`:""}</span>${badge}</span>
+          <span class="flex items-center gap-2 shrink-0"><span class="font-semibold ${c.earned?'':'muted2'}">${c.sar} SAR</span>${btn}</span>
+        </div>`;
+      }).join("") : "";
+      const perfRows = r.perf.length ? r.perf.map(p => `<div class="flex justify-between text-xs py-0.5"><span class="muted2">⭐ ${escapeHtml(p.label)}</span><span class="font-semibold muted2">${p.sar} SAR</span></div>`).join("") : "";
+      const convHead = r.conv.length ? `<div class="text-[10px] font-bold uppercase tracking-wide muted2 mt-1 mb-0.5">Conversions</div>` : "";
+      const perfHead = r.perf.length ? `<div class="text-[10px] font-bold uppercase tracking-wide muted2 mt-2 mb-0.5">Performance</div>` : "";
       return `<div class="card rounded-2xl p-4">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-2"><span class="text-lg">${rank}</span><span class="font-bold text-sm">${escapeHtml(r.name)}</span></div>
-          <div class="text-right"><div class="font-bold text-lg" style="color:#10b981">${fmtSAR(r.capped)}</div>${r.overCap?`<div class="text-[10px]" style="color:#b8860b">capped from ${fmtSAR(r.raw)}</div>`:""}</div>
+          <div class="text-right">
+            <div class="font-bold text-lg" style="color:#10b981">${fmtSAR(r.capped)}</div>
+            ${r.overCap?`<div class="text-[10px]" style="color:#b8860b">capped from ${fmtSAR(r.combinedRaw)}</div>`:""}
+            ${r.pendingSar?`<div class="text-[10px]" style="color:#b8860b">+${fmtSAR(r.pendingSar)} pending</div>`:""}
+          </div>
         </div>
-        <div style="border-top:1px solid var(--border);padding-top:6px">${items}</div>
+        <div style="border-top:1px solid var(--border);padding-top:6px">${convHead}${convRows}${perfHead}${perfRows}</div>
       </div>`;
     }).join("");
-    document.getElementById("inc-note").innerHTML = `Fixed SAR per achievement, <b>capped at ${INCENTIVE_CAP} SAR per babysitter per month</b>. ⚙️ = auto (from bookings: attendance, delays, hours). ✎ = admin-logged (upsells, reviews, feedback). Auto metrics cover babysitting/elderly bookings for active roster babysitters. Delays counted when over 15 min.`;
+
+    // wire the Pending -> Earned state toggles
+    wrap.querySelectorAll("[data-conv-earn]").forEach(b => b.addEventListener("click", () => setConvStatus(b.getAttribute("data-conv-earn"), "earned")));
+    wrap.querySelectorAll("[data-conv-undo]").forEach(b => b.addEventListener("click", () => setConvStatus(b.getAttribute("data-conv-undo"), "pending")));
+
+    document.getElementById("inc-note").innerHTML = `<b>Conversions</b> (🎯, primary) are logged by admin and paid once the plan is completed: Pending → Earned. <b>Performance</b> (⭐, secondary) is auto from bookings (attendance, delays, hours) plus logged bonuses (review, feedback). <b>Payable now</b> = earned conversions + performance, <b>capped at ${INCENTIVE_CAP} SAR per babysitter per month</b>. Pending conversions are not paid until completed. Delays counted when over 15 min.`;
   }
 
+  async function setConvStatus(id, status){
+    if (!isAdmin || !id) return;
+    try {
+      await setDoc(doc(db, "conversions", id), { status, statusAt: new Date().toISOString(), statusBy: currentUserEmail||"admin" }, { merge:true });
+      const c = incConversions.find(x=>x.id===id); const nm = c? (c.name||c.slug) : id;
+      logActivity("Conversion "+(status==="earned"?"marked earned":"reverted to pending"), "", nm);
+      loadIncentives();
+    } catch(e){ console.error("conv status:", e); alert("Could not update conversion (check conversions write rules)."); }
+  }
+
+  // --- Conversion modal (primary) ---
+  function fillRange(sel, from, to, val){ sel.innerHTML=""; for(let i=from;i<=to;i++){ const o=document.createElement("option"); o.value=i; o.textContent=i; sel.appendChild(o);} if(val!=null) sel.value=val; }
+  function convRecalc(){
+    const plan = document.getElementById("conv-plan").value;
+    const event = document.getElementById("conv-event").value;
+    const tgt = document.getElementById("conv-target-fields"), frm = document.getElementById("conv-from-fields");
+    const h = +document.getElementById("conv-hours").value, d = +document.getElementById("conv-days").value;
+    let sar = 0, hint = "";
+    if (event === "new"){ tgt.classList.remove("hidden"); frm.classList.add("hidden"); sar = convRate(plan,h,d); hint = `Table: ${plan} ${convClampH(h)}h × ${convClampD(d)}d`; }
+    else if (event === "upgrade"){ tgt.classList.remove("hidden"); frm.classList.remove("hidden");
+      const fh=+document.getElementById("conv-from-hours").value, fd=+document.getElementById("conv-from-days").value;
+      sar = Math.max(CONV_FLAT.upgrade_min, convRate(plan,h,d) - convRate(plan,fh,fd)); hint = `Difference (min ${CONV_FLAT.upgrade_min} SAR)`; }
+    else if (event === "renewal"){ tgt.classList.add("hidden"); frm.classList.add("hidden"); sar = plan==="monthly"?CONV_FLAT.renewal_monthly:CONV_FLAT.renewal_weekly; hint = `${plan==="monthly"?"Monthly":"Weekly"} renewal`; }
+    else if (event === "extra_hours"){ tgt.classList.add("hidden"); frm.classList.add("hidden"); sar = CONV_FLAT.extra_hours; hint = "Extra hours per day"; }
+    document.getElementById("conv-amt").value = sar;
+    document.getElementById("conv-amt-hint").textContent = hint + " · you can override";
+  }
+  function openConvLog(){
+    if (!isAdmin) return;
+    const roster = Object.values(babysitterDocs).filter(d => d.active !== false).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+    const bs = document.getElementById("conv-bs");
+    bs.innerHTML = '<option value="">Select…</option>' + roster.map(d=>`<option value="${escapeHtml(d.slug)}">${escapeHtml(d.name||d.slug)}</option>`).join("");
+    fillRange(document.getElementById("conv-hours"),6,12,8);
+    fillRange(document.getElementById("conv-days"),5,7,6);
+    fillRange(document.getElementById("conv-from-hours"),6,12,6);
+    fillRange(document.getElementById("conv-from-days"),5,7,5);
+    document.getElementById("conv-plan").value = "monthly";
+    document.getElementById("conv-event").value = "new";
+    document.getElementById("conv-status").value = "pending";
+    document.getElementById("conv-ref").value = "";
+    document.getElementById("conv-mon").value = incMonth || monthKeyNow();
+    document.getElementById("conv-err").classList.add("hidden");
+    convRecalc();
+    document.getElementById("conv-modal").classList.remove("hidden");
+  }
+  async function saveConvLog(){
+    if (!isAdmin) return;
+    const g = id => document.getElementById(id);
+    const slug = g("conv-bs").value, plan = g("conv-plan").value, event = g("conv-event").value;
+    const hours = +g("conv-hours").value, days = +g("conv-days").value;
+    const sar = Number(g("conv-amt").value)||0, status = g("conv-status").value;
+    const ref = g("conv-ref").value.trim(), month = g("conv-mon").value;
+    const err = g("conv-err");
+    if (!slug){ err.textContent = "Pick a babysitter."; err.classList.remove("hidden"); return; }
+    if (!month){ err.textContent = "Pick a month."; err.classList.remove("hidden"); return; }
+    if (sar <= 0){ err.textContent = "Reward must be more than 0."; err.classList.remove("hidden"); return; }
+    const name = babysitterDocs[slug]?.name || slug;
+    const id = "conv_" + month + "_" + slug + "_" + Date.now().toString(36);
+    const rec = { slug, name, plan, event, hours, days, sar, status, ref, month, by: currentUserEmail||"admin", at: new Date().toISOString() };
+    if (status === "earned"){ rec.statusAt = rec.at; rec.statusBy = rec.by; }
+    try {
+      await setDoc(doc(db, "conversions", id), rec);
+      logActivity("Logged conversion", "", name + " · " + convLabel(rec) + " · " + sar + " SAR · " + status);
+      g("conv-modal").classList.add("hidden");
+      if (g("inc-month").value === month) loadIncentives();
+    } catch(e){ console.error("conv save:", e); err.textContent = "Could not save (check conversions write rules)."; err.classList.remove("hidden"); }
+  }
+
+  // --- Performance bonus modal (secondary) ---
   function openIncLog() {
     if (!isAdmin) return;
     const roster = Object.values(babysitterDocs).filter(d => d.active !== false).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
@@ -3014,7 +3205,6 @@ function setTabLoading(containerId, on) {
     document.getElementById("inc-err").classList.add("hidden");
     document.getElementById("inc-modal").classList.remove("hidden");
   }
-
   async function saveIncLog() {
     if (!isAdmin) return;
     const g = id => document.getElementById(id);
@@ -3026,7 +3216,7 @@ function setTabLoading(containerId, on) {
     const id = "inc_" + month + "_" + slug + "_" + Date.now().toString(36);
     try {
       await setDoc(doc(db, "incentives", id), { slug, name, type, sar, ref, month, by: currentUserEmail||"admin", at: new Date().toISOString() });
-      logActivity("Logged incentive", "", name + " · " + type + " · " + sar + " SAR");
+      logActivity("Logged performance bonus", "", name + " · " + type + " · " + sar + " SAR");
       g("inc-modal").classList.add("hidden");
       if (g("inc-month").value === month) loadIncentives();
     } catch(e){ console.error("inc save:", e); err.textContent = "Could not save (check incentives write rules)."; err.classList.remove("hidden"); }
@@ -3034,8 +3224,13 @@ function setTabLoading(containerId, on) {
 
   function exportIncentives() {
     if (!incResults.length) return;
-    const lines = [["Babysitter","Achievements","Raw SAR","Payout (capped)","Month"]];
-    incResults.forEach(r => lines.push([r.name, r.items.map(i=>i.label+" ("+i.sar+")").join("; "), r.raw, r.capped, incMonth]));
+    const lines = [["Babysitter","Conversions (earned)","Conversions (pending)","Performance","Earned SAR","Pending SAR","Payable (capped)","Month"]];
+    incResults.forEach(r => {
+      const earned = r.conv.filter(c=>c.earned).map(c=>c.label+" ("+c.sar+")").join("; ");
+      const pending = r.conv.filter(c=>!c.earned).map(c=>c.label+" ("+c.sar+")").join("; ");
+      const perf = r.perf.map(p=>p.label+" ("+p.sar+")").join("; ");
+      lines.push([r.name, earned, pending, perf, r.earnedSar, r.pendingSar, r.capped, incMonth]);
+    });
     const esc = v => { v=String(v??""); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
     const csv = lines.map(r=>r.map(esc).join(",")).join("\n");
     const blob = new Blob([csv], {type:"text/csv"}); const url = URL.createObjectURL(blob);
@@ -3043,6 +3238,10 @@ function setTabLoading(containerId, on) {
   }
 
   { const b=document.getElementById("inc-month"); if(b) b.addEventListener("change", loadIncentives); }
+  { const b=document.getElementById("conv-log-btn"); if(b) b.addEventListener("click", openConvLog); }
+  { const b=document.getElementById("conv-close"); if(b) b.addEventListener("click", ()=>document.getElementById("conv-modal").classList.add("hidden")); }
+  { const b=document.getElementById("conv-save"); if(b) b.addEventListener("click", saveConvLog); }
+  { ["conv-plan","conv-event","conv-hours","conv-days","conv-from-hours","conv-from-days"].forEach(idc=>{ const el=document.getElementById(idc); if(el) el.addEventListener("change", convRecalc); }); }
   { const b=document.getElementById("inc-log-btn"); if(b) b.addEventListener("click", openIncLog); }
   { const b=document.getElementById("inc-close"); if(b) b.addEventListener("click", ()=>document.getElementById("inc-modal").classList.add("hidden")); }
   { const b=document.getElementById("inc-save"); if(b) b.addEventListener("click", saveIncLog); }
@@ -5586,9 +5785,12 @@ function setTabLoading(containerId, on) {
   // Homecare partner logins → the agency whose bookings they may see.
   const HOMECARE_AGENCY = { "giovannivillar0522@gmail.com": "Helpful Agency" };
   function roleOf(email) {
+    // Fallback only — real roles come from the Firebase claim. A Valeo staff email (either
+    // the current @ops.feelvaleo.com or the legacy @feelvaleo.com) defaults to support if a
+    // claim hasn't loaded; anyone else defaults to homecare.
     const e = (email || "").toLowerCase().trim();
     if (ADMIN_EMAILS.includes(e)) return "admin";
-    if (e.endsWith("@feelvaleo.com")) return "support";
+    if (e.endsWith("@ops.feelvaleo.com") || e.endsWith("@feelvaleo.com")) return "support";
     return "homecare";
   }
   let currentRole = "homecare";
@@ -5663,7 +5865,7 @@ function setTabLoading(containerId, on) {
         "  email:  " + (c.email  !== undefined ? c.email  : "(none)"),
         "",
         (c.agency ? "✓ Agency claim is set — safe to publish the scoped rules." :
-         (u.email && u.email.toLowerCase().endsWith("@feelvaleo.com") ? "Staff account — no agency claim needed." :
+         (u.email && (u.email.toLowerCase().endsWith("@ops.feelvaleo.com") || u.email.toLowerCase().endsWith("@feelvaleo.com")) ? "Staff account — no agency claim needed." :
           "⚠ No agency claim yet. Run the Cloud Shell script and sign out/in before publishing scoped rules."))
       ];
       alert(lines.join("\n"));
