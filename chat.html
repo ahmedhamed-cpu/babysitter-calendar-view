@@ -116,6 +116,8 @@
     appId: "1:1052133360909:web:1219725b42224e4c8e5c44"
   };
   const ALERT_WEBHOOK = "https://feelvaleo.app.n8n.cloud/webhook/chat-alert";
+  // The staff dashboard is served from the same site as this page (Vercel while testing, ops.feelvaleo.com live).
+  const DASHBOARD_URL = new URL("./", location.origin + location.pathname).href;
   const ALERT_EVERY_MIN = 10;          // at most one Slack alert per chat every 10 minutes
   const RETENTION_DAYS = 180;          // messages carry an expiry date (Firestore TTL can delete them)
 
@@ -404,7 +406,7 @@
   function pingStaff(flagged){
     const c = state.chat || {};
     const payload = { chatId: CID, from: ROLE, family: c.familyName || "", sitter: c.sitterName || "", agency: c.agency || "",
-                      flagged: !!flagged, at: new Date().toISOString(), open: "https://ops.feelvaleo.com/#chats=" + CID };
+                      flagged: !!flagged, at: new Date().toISOString(), open: DASHBOARD_URL + "#chats=" + CID };
     fetch(ALERT_WEBHOOK, { method:"POST", mode:"no-cors", headers:{ "Content-Type":"text/plain;charset=UTF-8" }, body: JSON.stringify(payload) }).catch(()=>{});
   }
 
