@@ -190,6 +190,32 @@
   .chat-compose { display:flex; gap:8px; padding:10px 12px; border-top:1px solid var(--border); align-items:flex-end; }
   .chat-compose textarea { flex:1; resize:none; min-height:40px; max-height:120px; padding:9px 12px; border-radius:10px; border:1px solid var(--border); background:var(--card); color:var(--text); font-size:14px; font-family:inherit; }
   .chat-linkbox { border:1px solid var(--border); border-radius:12px; padding:12px; background:var(--surface); }
+  .chat-linkbox.off { opacity:.75; border-style:dashed; }
+  .chat-act.danger { color:#dc2626; border-color:rgba(220,38,38,.35); }
+  .chat-act.danger:hover { border-color:#dc2626; }
+  .chat-tag { display:inline-flex; align-items:center; gap:4px; font-size:10.5px; font-weight:600; padding:2px 8px; border-radius:999px; background:var(--chip); color:var(--text-2); white-space:nowrap; }
+  .chat-tag.order { background:var(--gold-soft); border:1px solid var(--gold-soft-bd); color:var(--text); font-weight:700; }
+  .chat-tag small { font-size:9.5px; opacity:.7; font-weight:600; }
+  .chat-pill { display:inline-block; font-size:10px; font-weight:800; padding:1px 7px; border-radius:999px; vertical-align:middle; letter-spacing:.02em; }
+  .chat-pill.paused { background:var(--gold-soft); color:#92400e; border:1px solid var(--gold-soft-bd); }
+  .chat-pill.closed { background:rgba(220,38,38,.12); color:#dc2626; }
+  .chat-pill.ok { background:rgba(16,185,129,.14); color:#059669; }
+  .chat-live { padding:6px 14px; border-bottom:1px solid var(--border); background:rgba(16,185,129,.08); display:flex; flex-direction:column; gap:4px; }
+  .chat-live-row { display:flex; align-items:center; gap:8px; font-size:12px; }
+  .chat-live-row a { font-weight:700; text-decoration:underline; }
+  .chat-live-dot { width:8px; height:8px; border-radius:50%; background:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,.25); flex-shrink:0; }
+  .chat-who { display:flex; align-items:center; gap:4px; flex-wrap:wrap; }
+  .chat-rm { margin-inline-start:6px; font-size:10px; font-weight:700; color:#dc2626; opacity:0; transition:opacity .12s; padding:0 4px; border-radius:4px; }
+  .chat-row:hover .chat-rm, .chat-rm:focus { opacity:1; }
+  @media (hover:none) { .chat-rm { opacity:.8; } }
+  .chat-bubble.removed { background:transparent !important; color:var(--text-3) !important; border:1px dashed var(--border) !important; font-style:italic; }
+  .chat-bubble code { font-family:ui-monospace,Menlo,monospace; font-size:.92em; background:rgba(127,127,127,.18); padding:0 4px; border-radius:4px; }
+  .chat-media { padding:4px !important; } .chat-media img { display:block; width:220px; max-width:100%; max-height:260px; object-fit:cover; border-radius:10px; cursor:zoom-in; }
+  .chat-card, .chat-media { white-space:normal; } .chat-card { min-width:220px; }
+  .chat-card-acts { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .chat-card-acts a, .chat-card-acts button { font-size:11.5px; font-weight:700; padding:5px 9px; border-radius:8px; background:rgba(127,127,127,.16); text-decoration:none; color:inherit; }
+  .chat-fileicon { width:32px; height:32px; border-radius:8px; background:var(--gold); color:#1A2238; display:flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:800; flex-shrink:0; }
+  .chat-dev { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; padding:5px 8px; border-radius:8px; background:var(--card); border:1px solid var(--border-2); margin-bottom:4px; }
   @media (max-width:768px) {
     .chat-shell { grid-template-columns:1fr; height:calc(100vh - 190px); }
     .chat-shell.has-sel .chat-side { display:none; }
@@ -775,7 +801,7 @@
         <div class="p-3 flex gap-2 items-center" style="border-bottom:1px solid var(--border)">
           <input id="chat-search" type="text" placeholder="Search family or babysitter…" class="icon-input h-9 px-3 rounded-lg border brd text-sm flex-1 min-w-0" />
           <select id="chat-filter" class="icon-input h-9 px-2 rounded-lg border brd text-sm">
-            <option value="active">Active</option><option value="unread">Unread</option><option value="flagged">Flagged</option><option value="archived">Archived</option>
+            <option value="active">Open</option><option value="unread">Unread</option><option value="flagged">Flagged</option><option value="paused">Paused</option><option value="archived">Closed</option>
           </select>
         </div>
         <div id="chat-items" class="chat-items"></div>
@@ -784,6 +810,7 @@
         <div id="chat-empty" class="chat-placeholder">Select a conversation on the left.<br><br>To start a new one, open a babysitting booking and tap <b>Family ↔ babysitter chat</b>.</div>
         <div id="chat-pane" class="hidden">
           <div id="chat-head" class="chat-head"></div>
+          <div id="chat-live" class="chat-live hidden"></div>
           <div id="chat-msgs" class="chat-msgs"></div>
           <div class="chat-compose">
             <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Reply as Valeo Support…"></textarea>
@@ -792,19 +819,19 @@
         </div>
       </section>
     </div>
-    <p class="text-xs muted2 mt-3">Visible to Valeo staff only (admin + support), never to partner agencies. Staff replies show to both sides as "Valeo Support". ⚑ = the message contains a phone number, email or social account.</p>
+    <p class="text-xs muted2 mt-3">Visible to Valeo staff only (admin + support), never to partner agencies. Staff replies show to both sides as "Valeo Support". ⚑ = the message contains a phone number, email or social account. Removing messages and deleting chats is admin-only.</p>
   </div>
 
   <!-- Chat links + devices modal -->
   <div id="chatlink-modal" class="modal-backdrop hidden">
     <div class="modal-card card rounded-2xl p-5 w-full" style="max-width:560px;max-height:90vh;overflow-y:auto">
       <div class="flex items-center justify-between mb-1">
-        <h3 class="font-bold text-lg" id="chatlink-title">Family ↔ babysitter chat</h3>
+        <h3 class="font-bold text-lg" id="chatlink-title">Links &amp; access</h3>
         <button id="chatlink-close" class="muted2 text-xl leading-none" type="button">&times;</button>
       </div>
       <p class="text-xs muted2 mb-3" id="chatlink-sub"></p>
       <div id="chatlink-body" class="grid gap-3"></div>
-      <p class="text-[11px] muted2 mt-3">Each link opens on up to 2 devices. <b>Reset devices</b> frees those slots (same link keeps working). <b>Replace link</b> kills the old link for good, then send the new one.</p>
+      <p class="text-[11px] muted2 mt-3">Each link needs its access code (if set) and opens on up to 2 devices. <b>Deactivate</b> cuts that side off instantly. <b>Remove</b> signs out one device. <b>Replace link</b> kills the old link for good. Links stop working after the expiry date.</p>
     </div>
   </div>
 
@@ -1160,7 +1187,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc, getDoc, getDocs, deleteDoc, arrayUnion, serverTimestamp, query, where, orderBy, limit, limitToLast, addDoc, writeBatch, Timestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+  import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc, getDoc, getDocs, deleteDoc, arrayUnion, serverTimestamp, query, where, orderBy, limit, limitToLast, addDoc, writeBatch, Timestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
   import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
   const firebaseConfig = {
     apiKey: "AIzaSyB5OShyCIKMqu5RijdCKhohu4uB7yzARIY",
@@ -1237,6 +1264,8 @@
     customerPhone: ["Phone Number","Phone","phone","Customer Phone","customerPhone","Mobile","mobile","Contact Number","Phone No","phone_no"],
     pkg:         ["Package Name","Package Type 2","Package","packageName","Service","Package Type"],
     orderId:     ["orderId","Child Order ID","Order ID","order_id","docId"],
+    // Main/parent order of a recurring plan (not in the sync yet: add it to the n8n "Stamp" node as parentOrderId)
+    mainOrderId: ["parentOrderId","mainOrderId","orderUuid","orderUUID","Parent Order ID","Main Order ID","Order UUID","Order_UUID","Parent Order UUID","Order ID","Order Id"],
     lab:         ["Lab1","Lab Name","LabName","lab","Lab","lab_name","Lab 1"],
     homecare:    ["Home Care","HomeCare","Home_Care","Home Care Name","HomeCareName","homeCare","Agency","Partner","Home Care Partner","Provider","Vendor"],
     city:        ["City","city","Emirate","emirate","Area","area","Location","location","Region","region","Zone","zone"],
@@ -3140,17 +3169,20 @@ function setTabLoading(containerId, on) {
   let activitySearch = "";
 
   // ======================= FAMILY <-> BABYSITTER CHAT (admin + support) =======================
-  // One ongoing chat per family (User ID) + babysitter. Families and babysitters open it by secret
-  // link on chat.html (no login); staff read, reply, notify and manage links here.
-  // Data: chats/{cid} (+ messages, slots, members) and chatKeys/{cid} (keys + phones, staff-only).
+  // One ongoing chat per family + babysitter, tagged with the booking's order details. Families and
+  // babysitters open it by secret link (+ access code) on chat.html; staff run everything from here.
+  // Data: chats/{cid} (+ messages, files, live, slots, members) and chatKeys/{cid} (keys, codes, phones, expiry: staff-only).
+  // Admin-only: remove a message, delete a whole chat. Everything else: admin + support.
   // chat.html lives next to this dashboard, so links follow whichever site the dashboard is on
   // (Vercel while testing, ops.feelvaleo.com in production). Deploy chat.html alongside it.
   const CHAT_PAGE = (location.protocol === "http:" || location.protocol === "https:")
     ? new URL("chat.html", location.origin + location.pathname).href
     : "https://ops.feelvaleo.com/chat.html";
   const CHAT_RETENTION_DAYS = 180;
+  const CHAT_LINK_DAYS = 30;        // new links expire after 30 days unless staff extend them
   let chatsList = [], chatsUnsub = null, chatSel = null, chatMsgs = [], chatMsgsUnsub = null, chatSelKeys = null;
-  let chatFilter = "active", chatSearch = "", chatScrollEnd = false;
+  let chatLiveUnsub = null, chatLive = {}, chatFilter = "active", chatSearch = "", chatScrollEnd = false;
+  const chatFileCache = new Map();
 
   function randToken(n) {
     const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
@@ -3167,6 +3199,7 @@ function setTabLoading(containerId, on) {
     return d;
   }
   const waSend = (raw, text) => { const n = waNumber(raw); return n ? "https://wa.me/" + n + "?text=" + encodeURIComponent(text) : ""; };
+  const last4 = p => { const d = waNumber(p); return d.length >= 4 ? d.slice(-4) : ""; };
   // Stable "which family" key for one ongoing chat per family + babysitter.
   // B2B orders (e.g. Mumzworld) often have no User ID, so fall back to phone, then name.
   async function chatFamilyKey(userId, phone, name) {
@@ -3183,6 +3216,13 @@ function setTabLoading(containerId, on) {
     if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(s)) return true;
     return /(whats\s?app|wa\.me|telegram|snap\s?chat|instagram|insta\b|tik\s?tok|واتس|واتساب|تلغرام|تيليجرام|سناب|انستا|انستقرام)/i.test(s);
   }
+  // WhatsApp-style formatting on escaped text: *bold* _italic_ ~strike~ `code` (same as chat.html)
+  function chatFmt(text) {
+    let s = escapeHtml(text);
+    const wrap = (mk, tag) => { const m = mk.replace(/[*~`]/g, "\\$&"); s = s.replace(new RegExp("(^|[\\s(\\[])" + m + "(\\S(?:[^\\n]*?\\S)?)" + m + "(?=$|[\\s.,!?:;)\\]])", "g"), "$1<" + tag + ">$2</" + tag + ">"); };
+    wrap("*", "b"); wrap("_", "i"); wrap("~", "s"); wrap("`", "code");
+    return s;
+  }
   const chatTs = v => (v && v.toMillis) ? v.toMillis() : (v ? new Date(v).getTime() : 0);
   function chatWhen(v) {
     const m = chatTs(v); if (!m) return "";
@@ -3191,11 +3231,39 @@ function setTabLoading(containerId, on) {
       ? d.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" })
       : d.toLocaleDateString("en-GB", { day:"numeric", month:"short" });
   }
+  const chatAgo = ms => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 45 ? "just now" : s < 3600 ? Math.round(s/60) + " min ago" : Math.round(s/3600) + " h ago"; };
   const chatById = id => chatsList.find(c => c.id === id) || null;
+  const chatTitle = c => (c.familyName || "Family") + " & " + (c.sitterName || "Babysitter");
+  const chatStatusPill = c => c.status === "paused" ? '<span class="chat-pill paused">⏸ Paused</span>' : c.status === "archived" ? '<span class="chat-pill closed">Closed</span>' : "";
+  const chatOrderChip = (c, small) => c.orderId ? `<span class="chat-tag order" title="${escapeHtml(c.orderIdType || "")}${c.mainOrderMissing ? " (main order ID isn't synced yet, showing the child order)" : ""}">#${escapeHtml(c.orderId)}${small ? "" : ` <small>${escapeHtml(c.orderIdType || "")}</small>`}</span>` : "";
+
+  // Booking details stamped on every chat (for visibility): recurring plans use the main order ID,
+  // single/daily slots use the child order ID. The sync currently only carries the child ID, so
+  // recurring chats fall back to it (flagged) until a main-order column is added to the n8n sync.
+  function chatBookingTags(booking) {
+    const d = booking.data;
+    const child = String(fieldVal(d, FIELD.orderId) || booking.id || "").trim();
+    const mainRaw = String(fieldVal(d, FIELD.mainOrderId) || "").trim();
+    const main = mainRaw && mainRaw !== child ? mainRaw : "";
+    const pkg = String(fieldVal(d, FIELD.pkg) || "").trim();
+    const plan = normEngagement(fieldVal(d, FIELD.bookingType)) || tierToTag(d.bookingDurationTier) || normEngagement(pkg) || "";
+    const recurring = plan === "Monthly" || plan === "Weekly";
+    const useMain = !!(recurring && main);
+    return { orderId: useMain ? main : child, orderIdType: useMain ? "Main order" : "Child order", mainOrderMissing: !!(recurring && !main),
+             plan, package: pkg, b2bPartner: String(fieldVal(d, FIELD.b2bPartner) || "").trim(), refs: [child, main].filter(Boolean) };
+  }
+
   // WhatsApp texts staff send from their own phone (Phase 1: no WhatsApp Business API yet).
-  const chatInviteText = (role, c, link) => role === "client"
+  function chatCodeHint(role, k) {
+    const pin = k ? k[role + "Pin"] : "", phone = k ? k[role + "Phone"] : "";
+    if (!pin) return "";
+    return pin === last4(phone)
+      ? (role === "client" ? "\n\nWhen asked for an access code, enter the last 4 digits of this phone number.\nعند طلب رمز الدخول، أدخل آخر 4 أرقام من رقم هذا الجوال." : "\n\nWhen asked for an access code, enter the last 4 digits of this phone number.")
+      : (role === "client" ? "\n\nValeo will send your access code separately.\nسترسل لك فاليو رمز الدخول بشكل منفصل." : "\n\nValeo will send your access code separately.");
+  }
+  const chatInviteText = (role, c, link, k) => (role === "client"
     ? `Hello, you can now chat directly with your babysitter ${c.sitterName || ""} through Valeo. Open your chat here:\n${link}\n\nمرحباً، يمكنك الآن التواصل مباشرة مع جليسة الأطفال ${c.sitterName || ""} عبر فاليو. افتح المحادثة من هنا:\n${link}`
-    : `Hi ${c.sitterName || ""}, the ${c.familyName || ""} family can now message you through Valeo. Open your chat here:\n${link}\n\nPlease keep all communication with the family in this chat.`;
+    : `Hi ${c.sitterName || ""}, the ${c.familyName || ""} family can now message you through Valeo. Open your chat here:\n${link}\n\nPlease keep all communication with the family in this chat.`) + chatCodeHint(role, k);
   const chatNotifyText = (role, c, link) => role === "client"
     ? `Hello, you have a new message from ${c.sitterName || "your babysitter"} on Valeo. Open your chat:\n${link}\n\nلديك رسالة جديدة من ${c.sitterName || "جليسة الأطفال"} عبر فاليو. افتح المحادثة:\n${link}`
     : `Hi ${c.sitterName || ""}, you have a new message from the ${c.familyName || ""} family on Valeo. Open your chat:\n${link}`;
@@ -3207,7 +3275,7 @@ function setTabLoading(containerId, on) {
       chatsUnsub = onSnapshot(query(collection(db, "chats"), orderBy("lastMessageAt", "desc"), limit(300)), snap => {
         const out = []; snap.forEach(r => out.push({ id: r.id, ...r.data({ serverTimestamps: "estimate" }) }));
         chatsList = out;
-        const unread = out.filter(c => c.status === "active" && c.unreadStaff).length;
+        const unread = out.filter(c => c.status !== "archived" && c.unreadStaff).length;
         const bd = document.getElementById("chats-badge");
         if (bd) { bd.textContent = unread; bd.classList.toggle("hidden", !unread); }
         try { syncMobileBadges(); } catch (e) {}
@@ -3215,6 +3283,7 @@ function setTabLoading(containerId, on) {
           renderChatList();
           const cur = chatById(chatSel);
           if (cur) { renderChatHeader(); if (cur.unreadStaff && document.visibilityState === "visible") updateDoc(doc(db, "chats", chatSel), { unreadStaff: false }).catch(() => {}); }
+          else if (chatSel && snap.size && !out.some(c => c.id === chatSel)) closeChatPane();   // deleted elsewhere
         }
       }, err => console.warn("chats listener:", err && err.code));
     } catch (e) { console.warn("chats listener setup:", e); }
@@ -3223,7 +3292,7 @@ function setTabLoading(containerId, on) {
   function renderChats() {
     renderChatList();
     if (chatSel && !chatMsgsUnsub) { selectChat(chatSel); return; }
-    if (chatSel) { renderChatHeader(); renderChatMsgs(); }
+    if (chatSel) { renderChatHeader(); renderChatMsgs(); renderChatLive(); }
   }
 
   function renderChatList() {
@@ -3231,11 +3300,12 @@ function setTabLoading(containerId, on) {
     const q = chatSearch.trim().toLowerCase();
     const list = chatsList.filter(c => {
       if (chatFilter === "archived") return c.status === "archived";
-      if (c.status !== "active") return false;
+      if (c.status === "archived") return false;
       if (chatFilter === "unread") return !!c.unreadStaff;
       if (chatFilter === "flagged") return !!c.flaggedAt;
+      if (chatFilter === "paused") return c.status === "paused";
       return true;
-    }).filter(c => !q || (String(c.familyName || "") + " " + String(c.sitterName || "") + " " + String(c.agency || "") + " " + String(c.userId || "")).toLowerCase().includes(q));
+    }).filter(c => !q || [c.familyName, c.sitterName, c.agency, c.userId, c.orderId, c.package, c.plan, ...(c.orderRefs || [])].join(" ").toLowerCase().includes(q));
     if (!list.length) {
       wrap.innerHTML = `<div class="p-6 text-center text-sm muted2">${chatsList.length ? "No chats match this filter." : "No chats yet. Open a babysitting booking and tap <b>Family ↔ babysitter chat</b> to start one."}</div>`;
       return;
@@ -3244,34 +3314,42 @@ function setTabLoading(containerId, on) {
       const who = c.lastSender === "client" ? (c.familyName || "Family") : c.lastSender === "sitter" ? (c.sitterName || "Babysitter") : c.lastSender === "staff" ? "Valeo" : "";
       const prev = c.lastMessagePreview ? `${who ? escapeHtml(who) + ": " : ""}${escapeHtml(c.lastMessagePreview)}` : `<i>No messages yet</i>`;
       return `<button type="button" class="chat-item${c.id === chatSel ? " sel" : ""}" data-chat="${escapeHtml(c.id)}">
-        <div class="flex items-center gap-2"><span class="font-semibold text-sm truncate flex-1">${escapeHtml(c.familyName || "Family")} <span class="muted2">↔</span> ${escapeHtml(c.sitterName || "Babysitter")}</span><span class="text-[10px] muted2 shrink-0">${chatWhen(c.lastMessageAt)}</span></div>
-        <div class="flex items-center gap-2 mt-0.5"><span class="text-xs muted truncate flex-1">${prev}</span>${c.flaggedAt ? '<span class="chat-flag" title="Contact details were shared">⚑</span>' : ""}${(c.unreadStaff && c.status === "active") ? '<span class="chat-dot" title="Unread"></span>' : ""}</div>
+        <div class="flex items-center gap-2"><span class="font-semibold text-sm truncate flex-1">${escapeHtml(chatTitle(c))}</span><span class="text-[10px] muted2 shrink-0">${chatWhen(c.lastMessageAt)}</span></div>
+        <div class="flex items-center gap-1.5 mt-1 flex-wrap">${chatOrderChip(c, true)}${c.plan ? `<span class="chat-tag">${escapeHtml(c.plan)}</span>` : ""}${chatStatusPill(c)}</div>
+        <div class="flex items-center gap-2 mt-1"><span class="text-xs muted truncate flex-1">${prev}</span>${c.flaggedAt ? '<span class="chat-flag" title="Contact details were shared">⚑</span>' : ""}${(c.unreadStaff && c.status !== "archived") ? '<span class="chat-dot" title="Unread"></span>' : ""}</div>
       </button>`;
     }).join("");
     wrap.querySelectorAll("[data-chat]").forEach(b => b.addEventListener("click", () => selectChat(b.getAttribute("data-chat"))));
   }
 
   async function selectChat(cid) {
-    chatSel = cid; chatSelKeys = null; chatMsgs = []; chatScrollEnd = true;
+    chatSel = cid; chatSelKeys = null; chatMsgs = []; chatLive = {}; chatScrollEnd = true;
     try { history.replaceState(null, "", "#chats=" + cid); } catch (e) {}
     document.getElementById("chat-shell").classList.add("has-sel");
     document.getElementById("chat-empty").classList.add("hidden");
     document.getElementById("chat-pane").classList.remove("hidden");
-    renderChatList(); renderChatHeader();
+    renderChatList(); renderChatHeader(); renderChatLive();
     document.getElementById("chat-msgs").innerHTML = '<div class="p-6 text-center text-sm muted2">Loading…</div>';
     if (chatMsgsUnsub) { chatMsgsUnsub(); chatMsgsUnsub = null; }
+    if (chatLiveUnsub) { chatLiveUnsub(); chatLiveUnsub = null; }
     chatMsgsUnsub = onSnapshot(query(collection(db, "chats", cid, "messages"), orderBy("at"), limitToLast(400)), snap => {
       if (chatSel !== cid) return;
       const out = []; snap.forEach(r => out.push({ id: r.id, ...r.data({ serverTimestamps: "estimate" }) }));
       chatMsgs = out; renderChatMsgs();
     }, err => { console.warn("chat messages:", err && err.code); document.getElementById("chat-msgs").innerHTML = '<div class="p-6 text-center text-sm" style="color:#ef4444">Couldn’t load messages. Check the chat Firestore rules are published and your account has a staff role.</div>'; });
+    chatLiveUnsub = onSnapshot(collection(db, "chats", cid, "live"), snap => {
+      if (chatSel !== cid) return;
+      const live = {}; snap.forEach(r => { live[r.id] = r.data({ serverTimestamps: "estimate" }); });
+      chatLive = live; renderChatLive();
+    }, err => console.warn("chat live:", err && err.code));
     try { const k = await getDoc(doc(db, "chatKeys", cid)); if (chatSel === cid) chatSelKeys = k.exists() ? k.data() : null; } catch (e) { chatSelKeys = null; }
     if (chatSel === cid) renderChatHeader();
     const c = chatById(cid); if (c && c.unreadStaff) updateDoc(doc(db, "chats", cid), { unreadStaff: false }).catch(() => {});
   }
   function closeChatPane() {
     if (chatMsgsUnsub) { chatMsgsUnsub(); chatMsgsUnsub = null; }
-    chatSel = null; chatSelKeys = null; chatMsgs = [];
+    if (chatLiveUnsub) { chatLiveUnsub(); chatLiveUnsub = null; }
+    chatSel = null; chatSelKeys = null; chatMsgs = []; chatLive = {};
     const sh = document.getElementById("chat-shell"); if (sh) sh.classList.remove("has-sel");
     const pane = document.getElementById("chat-pane"); if (pane) pane.classList.add("hidden");
     const em = document.getElementById("chat-empty"); if (em) em.classList.remove("hidden");
@@ -3281,58 +3359,146 @@ function setTabLoading(containerId, on) {
 
   function renderChatHeader() {
     const c = chatById(chatSel), h = document.getElementById("chat-head"); if (!h || !c) return;
-    const k = chatSelKeys, archived = c.status !== "active";
-    const ag = c.agency ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full" style="background:${hexA(agencyColor(c.agency), 0.14)};color:${agencyColor(c.agency)}">${escapeHtml(agencyDisplay(c.agency))}</span>` : "";
-    const seen = (lbl, v) => v ? `${lbl} read ${chatWhen(v)}` : `${lbl} hasn't opened it yet`;
-    const waC = k && !archived ? waSend(k.clientPhone, chatNotifyText("client", c, chatLinkFor(c.id, "client", k.clientKey))) : "";
-    const waS = k && !archived ? waSend(k.sitterPhone, chatNotifyText("sitter", c, chatLinkFor(c.id, "sitter", k.sitterKey))) : "";
-    h.innerHTML = `<div class="flex items-center gap-2">
+    const k = chatSelKeys, closed = c.status === "archived", paused = c.status === "paused";
+    const ag = c.agency ? `<span class="chat-tag" style="background:${hexA(agencyColor(c.agency), 0.14)};color:${agencyColor(c.agency)}">${escapeHtml(agencyDisplay(c.agency))}</span>` : "";
+    const seen = (lbl, v) => v ? `${lbl} read ${chatWhen(v)}` : `${lbl} hasn't read yet`;
+    const off = r => k && k[r + "Disabled"] ? ' <span class="chat-pill closed">link off</span>' : "";
+    const exp = k && k.expiresAt ? chatTs(k.expiresAt) : 0;
+    const waC = k && !closed ? waSend(k.clientPhone, chatNotifyText("client", c, chatLinkFor(c.id, "client", k.clientKey))) : "";
+    const waS = k && !closed ? waSend(k.sitterPhone, chatNotifyText("sitter", c, chatLinkFor(c.id, "sitter", k.sitterKey))) : "";
+    h.innerHTML = `<div class="flex items-start gap-2">
         <button type="button" id="chat-back" class="chat-back" title="Back to chats">‹</button>
         <div class="min-w-0 flex-1">
-          <div class="font-bold text-sm truncate">${escapeHtml(c.familyName || "Family")} ↔ ${escapeHtml(c.sitterName || "Babysitter")} ${ag} ${archived ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:var(--chip)">ARCHIVED</span>' : ""}</div>
-          <div class="text-[11px] muted2 truncate">${c.city ? escapeHtml(c.city) + " · " : ""}${c.userId ? "User ID " + escapeHtml(c.userId) + " · " : ""}${seen("Family", c.clientReadAt)} · ${seen("Babysitter", c.sitterReadAt)}</div>
+          <div class="text-[10px] font-extrabold tracking-widest" style="color:var(--gold-dark)">VALEO FAMILY CHAT</div>
+          <div class="font-bold text-base truncate">${escapeHtml(chatTitle(c))} ${chatStatusPill(c)}</div>
+          <div class="flex flex-wrap gap-1.5 mt-1">${chatOrderChip(c)}${c.plan ? `<span class="chat-tag">${escapeHtml(c.plan)}</span>` : ""}${c.package ? `<span class="chat-tag">${escapeHtml(c.package)}</span>` : ""}${ag}${c.b2bPartner ? `<span class="chat-tag">B2B · ${escapeHtml(c.b2bPartner)}</span>` : ""}${c.city ? `<span class="chat-tag">${escapeHtml(c.city)}</span>` : ""}</div>
+          <div class="text-[11px] muted2 mt-1 truncate">${seen("Family", c.clientReadAt)}${off("client")} · ${seen("Babysitter", c.sitterReadAt)}${off("sitter")}${exp ? ` · links ${exp > Date.now() ? "expire" : "expired"} ${new Date(exp).toLocaleDateString("en-GB", { day:"numeric", month:"short" })}` : ""}${(c.orderRefs || []).length > 1 ? ` · ${(c.orderRefs || []).length} orders linked` : ""}</div>
         </div></div>
       <div class="flex flex-wrap gap-1.5 mt-2">
-        <a class="chat-act" id="chat-wa-client" target="_blank" rel="noopener noreferrer" ${waC ? `href="${escapeHtml(waC)}"` : 'aria-disabled="true"'} title="${k && !k.clientPhone ? "No family number saved. Add it under Links & devices." : "Opens WhatsApp with the message ready to send"}">📲 Notify family</a>
-        <a class="chat-act" id="chat-wa-sitter" target="_blank" rel="noopener noreferrer" ${waS ? `href="${escapeHtml(waS)}"` : 'aria-disabled="true"'} title="${k && !k.sitterPhone ? "No babysitter number saved. Add it under Links & devices." : "Opens WhatsApp with the message ready to send"}">📲 Notify babysitter</a>
-        <button type="button" class="chat-act" id="chat-links">🔗 Links &amp; devices</button>
-        <button type="button" class="chat-act" id="chat-archive">${archived ? "↩️ Reopen" : "🗄️ Archive"}</button>
+        <a class="chat-act" id="chat-wa-client" target="_blank" rel="noopener noreferrer" ${waC ? `href="${escapeHtml(waC)}"` : 'aria-disabled="true"'} title="${k && !k.clientPhone ? "No family number saved. Add it under Links & access." : "Opens WhatsApp with the message ready to send"}">📲 Notify family</a>
+        <a class="chat-act" id="chat-wa-sitter" target="_blank" rel="noopener noreferrer" ${waS ? `href="${escapeHtml(waS)}"` : 'aria-disabled="true"'} title="${k && !k.sitterPhone ? "No babysitter number saved. Add it under Links & access." : "Opens WhatsApp with the message ready to send"}">📲 Notify babysitter</a>
+        <button type="button" class="chat-act" id="chat-links">🔐 Links &amp; access</button>
+        ${closed ? "" : `<button type="button" class="chat-act" id="chat-pause">${paused ? "▶️ Resume" : "⏸ Pause"}</button>`}
+        <button type="button" class="chat-act" id="chat-archive">${closed ? "↩️ Reopen" : "🔒 Close chat"}</button>
+        <button type="button" class="chat-act" id="chat-export">⬇ Export</button>
+        ${isAdmin ? '<button type="button" class="chat-act danger" id="chat-delete">🗑 Delete</button>' : ""}
       </div>`;
     document.getElementById("chat-back").addEventListener("click", closeChatPane);
     document.getElementById("chat-links").addEventListener("click", () => openChatLinks(c.id, false));
-    document.getElementById("chat-archive").addEventListener("click", () => setChatArchived(c.id, !archived));
-    ["chat-wa-client", "chat-wa-sitter"].forEach(id => { const a = document.getElementById(id); if (a && a.getAttribute("href")) a.addEventListener("click", () => logActivity("Chat notify sent (" + (id === "chat-wa-client" ? "family" : "babysitter") + ")", c.bookingId || "", (c.familyName || "") + " ↔ " + (c.sitterName || ""))); });
+    document.getElementById("chat-archive").addEventListener("click", () => setChatArchived(c.id, !closed));
+    { const p = document.getElementById("chat-pause"); if (p) p.addEventListener("click", () => setChatPaused(c.id, !paused)); }
+    document.getElementById("chat-export").addEventListener("click", () => exportChat(c.id));
+    { const del = document.getElementById("chat-delete"); if (del) del.addEventListener("click", () => deleteChatForever(c.id)); }
+    ["chat-wa-client", "chat-wa-sitter"].forEach(id => { const a = document.getElementById(id); if (a && a.getAttribute("href")) a.addEventListener("click", () => logActivity("Chat notify sent (" + (id === "chat-wa-client" ? "family" : "babysitter") + ")", c.bookingId || "", chatTitle(c))); });
     const ta = document.getElementById("chat-input"), sb = document.getElementById("chat-send");
-    ta.disabled = archived; sb.disabled = archived;
-    ta.placeholder = archived ? "Chat is archived. Reopen it to reply." : "Reply as Valeo Support…";
+    ta.disabled = closed; sb.disabled = closed;
+    ta.placeholder = closed ? "Chat is closed. Reopen it to reply." : paused ? "Chat is paused for the family and babysitter. You can still post as Valeo Support…" : "Reply as Valeo Support…";
   }
 
+  function renderChatLive() {
+    const el = document.getElementById("chat-live"); if (!el) return;
+    const c = chatById(chatSel) || {}, now = Date.now();
+    const rows = ["sitter", "client"].map(r => {
+      const l = chatLive[r]; if (!l || chatTs(l.until) <= now) return "";
+      const name = r === "sitter" ? (c.sitterName || "Babysitter") : (c.familyName || "Family");
+      return `<div class="chat-live-row"><span class="chat-live-dot"></span><span class="flex-1 min-w-0 truncate"><b>${escapeHtml(name)}</b> is sharing live location · updated ${chatAgo(chatTs(l.at) || now)} · until ${new Date(chatTs(l.until)).toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" })}</span><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps?q=${l.lat},${l.lng}">Open map</a></div>`;
+    }).join("");
+    el.innerHTML = rows; el.classList.toggle("hidden", !rows);
+  }
+  setInterval(() => { if (viewMode === "chats" && chatSel) renderChatLive(); }, 20000);
+
+  // Keyed list patching: photos don't re-load/flicker when a new message arrives.
+  function chatPatchList(box, items) {
+    const old = new Map(); [...box.children].forEach(el => { if (el.dataset.k) old.set(el.dataset.k, el); else el.remove(); });
+    let prev = null;
+    items.forEach(({ key, html }) => {
+      let el = old.get(key);
+      if (!el || el._h !== html) {
+        const tpl = document.createElement("template"); tpl.innerHTML = html.trim();
+        const n = tpl.content.firstElementChild; n.dataset.k = key; n._h = html;
+        if (el) el.replaceWith(n); el = n;
+      }
+      old.delete(key);
+      const want = prev ? prev.nextElementSibling : box.firstElementChild;
+      if (want !== el) box.insertBefore(el, want);
+      prev = el;
+    });
+    old.forEach(el => el.remove());
+  }
+  function chatMsgBody(m) {
+    const type = m.type || "text";
+    if (m.removed) return `<div class="chat-bubble removed">🚫 Message removed${m.removedBy ? " by " + escapeHtml(String(m.removedBy).split("@")[0]) : ""}</div>`;
+    if (type === "file") {
+      const cap = m.text ? `<div class="mt-1" dir="auto">${chatFmt(m.text)}</div>` : "";
+      if (m.fileKind === "image" && m.thumb) return `<div class="chat-bubble chat-media"><button type="button" data-file="${escapeHtml(m.fileId)}" title="Open full size"><img src="${escapeHtml(m.thumb)}" alt="Photo" loading="lazy"></button>${cap}</div>`;
+      return `<div class="chat-bubble chat-card"><div class="flex items-center gap-2"><span class="chat-fileicon">${escapeHtml((String(m.fileName || "").split(".").pop() || "FILE").slice(0, 4).toUpperCase())}</span><span class="min-w-0"><b class="block truncate">${escapeHtml(m.fileName || "File")}</b><span class="text-[11px] opacity-70">${Math.max(1, Math.round((m.size || 0) / 1024))} KB</span></span></div>${cap}<div class="chat-card-acts"><button type="button" data-file="${escapeHtml(m.fileId)}">⬇ Download</button></div></div>`;
+    }
+    if (type === "location") {
+      const until = chatTs(m.until);
+      return `<div class="chat-bubble chat-card"><b>${m.live ? "🟢 Live location" + (until ? " · until " + new Date(until).toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }) : "") : "📍 Current location"}</b><div class="text-[11px] opacity-75">${Number(m.lat).toFixed(5)}, ${Number(m.lng).toFixed(5)}${m.acc ? " · ±" + Math.round(m.acc) + " m" : ""}</div>` +
+        `<div class="chat-card-acts"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps?q=${m.lat},${m.lng}">🗺️ Google Maps</a><a target="_blank" rel="noopener noreferrer" href="https://waze.com/ul?ll=${m.lat},${m.lng}&navigate=yes">🚗 Waze</a></div></div>`;
+    }
+    const flagged = m.flagged === true || chatHasContact(m.text);   // re-checked here: never trust the sender's flag alone
+    return `<div class="chat-bubble${flagged ? " flagged" : ""}" dir="auto">${chatFmt(m.text)}</div>`;
+  }
   function renderChatMsgs() {
     const box = document.getElementById("chat-msgs"); if (!box) return;
     const c = chatById(chatSel) || {};
-    if (!chatMsgs.length) { box.innerHTML = '<div class="p-6 text-center text-sm muted2">No messages yet. Use <b>Links &amp; devices</b> to send the family and the babysitter their links.</div>'; return; }
+    if (!chatMsgs.length) { box.innerHTML = '<div class="p-6 text-center text-sm muted2">No messages yet. Use <b>Links &amp; access</b> to send the family and the babysitter their links.</div>'; return; }
     const near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
-    let html = "", lastDay = "";
+    const items = []; let lastDay = "";
     chatMsgs.forEach(m => {
       const d = new Date(chatTs(m.at) || Date.now()), dk = d.toDateString();
-      if (dk !== lastDay) { html += `<div class="chat-day">${d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" })}</div>`; lastDay = dk; }
-      const flagged = m.flagged === true || chatHasContact(m.text);   // re-checked here: never trust the sender's flag alone
+      if (dk !== lastDay) { items.push({ key: "d-" + dk, html: `<div class="chat-day">${d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" })}</div>` }); lastDay = dk; }
       const role = (m.role === "client" || m.role === "sitter") ? m.role : "staff";
       const who = role === "client" ? (c.familyName || "Family") : role === "sitter" ? (c.sitterName || "Babysitter") : ("Valeo Support" + (m.by ? " · " + String(m.by).split("@")[0] : ""));
-      html += `<div class="chat-row ${role}"><div class="chat-who">${escapeHtml(who)} · ${d.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" })}${flagged ? ' · <span class="chat-flag">⚑ contact details</span>' : ""}</div><div class="chat-bubble${flagged ? " flagged" : ""}" dir="auto">${escapeHtml(m.text)}</div></div>`;
+      const flagged = !m.removed && (m.flagged === true || chatHasContact(m.text));
+      const rm = (isAdmin && !m.removed) ? `<button type="button" class="chat-rm" data-rm="${escapeHtml(m.id)}" title="Remove this message for everyone">🗑 Remove</button>` : "";
+      items.push({ key: "m-" + m.id, html: `<div class="chat-row ${role}"><div class="chat-who">${escapeHtml(who)} · ${d.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" })}${flagged ? ' · <span class="chat-flag">⚑ contact details</span>' : ""}${rm}</div>${chatMsgBody(m)}</div>` });
     });
-    box.innerHTML = html;
+    chatPatchList(box, items);
     if (near || chatScrollEnd) { box.scrollTop = box.scrollHeight; chatScrollEnd = false; }
   }
+  // Message actions (delegated): open photo/file, remove message (admin).
+  function chatDataUrlToBlobUrl(dataUrl) {
+    const [head, b64] = String(dataUrl).split(","); const mime = (head.match(/data:([^;]+)/) || [])[1] || "application/octet-stream";
+    const bin = atob(b64 || ""); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return URL.createObjectURL(new Blob([arr], { type: mime }));
+  }
+  { const box = document.getElementById("chat-msgs"); if (box) box.addEventListener("click", async e => {
+    const fb = e.target.closest("[data-file]"), rb = e.target.closest("[data-rm]");
+    if (fb && chatSel) {
+      try {
+        let f = chatFileCache.get(fb.dataset.file);
+        if (!f) { const s = await getDoc(doc(db, "chats", chatSel, "files", fb.dataset.file)); f = s.exists() ? s.data() : null; if (f) chatFileCache.set(fb.dataset.file, f); }
+        if (!f) { alert("This file is no longer available."); return; }
+        const url = chatDataUrlToBlobUrl(f.data);
+        if (f.kind === "image") window.open(url, "_blank", "noopener");
+        else { const a = document.createElement("a"); a.href = url; a.download = f.name || "file"; document.body.appendChild(a); a.click(); a.remove(); }
+      } catch (err) { console.warn("open chat file:", err); alert("Couldn't open the file."); }
+    }
+    if (rb && chatSel && isAdmin) {
+      const m = chatMsgs.find(x => x.id === rb.dataset.rm); if (!m) return;
+      if (!confirm("Remove this message for everyone? The family and babysitter will see “This message was removed by Valeo”.")) return;
+      try {
+        const upd = { text: "", removed: true, removedBy: currentUserEmail || "admin", removedAt: serverTimestamp(), flagged: false };
+        if (m.thumb) upd.thumb = deleteField();
+        if (m.type === "location") { upd.lat = deleteField(); upd.lng = deleteField(); upd.acc = deleteField(); }
+        await updateDoc(doc(db, "chats", chatSel, "messages", m.id), upd);
+        if (m.fileId) { await deleteDoc(doc(db, "chats", chatSel, "files", m.fileId)).catch(() => {}); chatFileCache.delete(m.fileId); }
+        const c = chatById(chatSel); logActivity("Chat message removed", (c && c.bookingId) || "", c ? chatTitle(c) : chatSel);
+      } catch (err) { alert("Couldn't remove the message (" + (err.code || err.message) + "). Only admins can remove messages."); }
+    }
+  }); }
 
   async function sendStaffChat() {
     const ta = document.getElementById("chat-input"), text = ta.value.trim().slice(0, 2000);
     const c = chatById(chatSel);
     if (!text || !c || !auth.currentUser) return;
-    if (c.status !== "active") { alert("Reopen the chat to reply."); return; }
+    if (c.status === "archived") { alert("Reopen the chat to reply."); return; }
     ta.value = ""; chatScrollEnd = true;
     try {
-      await addDoc(collection(db, "chats", c.id, "messages"), { text, role: "staff", uid: auth.currentUser.uid, at: serverTimestamp(), flagged: false,
+      await addDoc(collection(db, "chats", c.id, "messages"), { type: "text", text, role: "staff", uid: auth.currentUser.uid, at: serverTimestamp(), flagged: false,
         name: "Valeo Support", by: currentUserEmail || "", expireAt: Timestamp.fromMillis(Date.now() + CHAT_RETENTION_DAYS * 86400000) });
       await updateDoc(doc(db, "chats", c.id), { lastMessageAt: serverTimestamp(), lastMessagePreview: text.slice(0, 120), lastSender: "staff", unreadStaff: false });
     } catch (e) { ta.value = text; console.error("staff chat send:", e); alert("Couldn't send (" + (e.code || e.message) + ")."); }
@@ -3350,37 +3516,46 @@ function setTabLoading(containerId, on) {
     btn.disabled = true; btn.textContent = "Opening chat…";
     try {
       // Who is the family? Best stable key available: User ID, else phone number, else customer name.
-      // The key is stored only in chatKeys (staff-only), so a phone-based key never reaches the babysitter.
+      // The key lives only in chatKeys (staff-only), so a phone-based key never reaches the babysitter.
       let clientPhone = "";
       try { const p = await getDoc(doc(db, COLLECTION_NAME, booking.id, "private", "contact")); clientPhone = p.exists() ? String(p.data().clientPhone || "") : ""; } catch (e) {}
       if (!clientPhone) clientPhone = String(fieldVal(d, FIELD.customerPhone) || "").trim();
       const familyName = String(fieldVal(d, FIELD.customer) || "").trim();
       const familyKey = await chatFamilyKey(userId, clientPhone, familyName);
       if (!familyKey) { alert("This booking has no User ID, phone number or customer name, so the chat can't be linked to a family. Check the order in nimda."); return; }
+      const tags = chatBookingTags(booking);
+      const tagFields = { orderId: tags.orderId, orderIdType: tags.orderIdType, mainOrderMissing: tags.mainOrderMissing, plan: tags.plan, package: tags.package,
+                          b2bPartner: tags.b2bPartner, bookingId: booking.id };
+      if (tags.refs.length) tagFields.orderRefs = arrayUnion(...tags.refs);
       const existing = await getDocs(query(collection(db, "chatKeys"), where("familyKey", "==", familyKey), where("sitterSlug", "==", sitterSlug), where("active", "==", true)));
       let cid;
-      if (!existing.empty) cid = existing.docs[0].id;
-      else {
+      if (!existing.empty) {
+        cid = existing.docs[0].id;
+        await updateDoc(doc(db, "chats", cid), tagFields).catch(e => console.warn("chat tags:", e && e.code));   // keep tags current
+      } else {
         cid = randToken(20);
         const nc = nurseContact(nurseRaw);
         const sitterPhone = nc ? String(nc.whatsapp || nc.phone || "") : "";
         const agency = homeCareOf(nurseRaw) || fieldVal(d, FIELD.homecare) || "";
         const b = writeBatch(db);
-        b.set(doc(db, "chats", cid), { userId, familyName: familyName || "Family", sitterSlug, sitterName, agency, city: fieldVal(d, FIELD.city) || "", bookingId: booking.id,
+        b.set(doc(db, "chats", cid), { userId, familyName: familyName || "Family", sitterSlug, sitterName, agency, city: fieldVal(d, FIELD.city) || "", ...tagFields,
+          title: (familyName || "Family") + " & " + sitterName,
           status: "active", createdAt: serverTimestamp(), createdBy: currentUserEmail || "", lastMessageAt: serverTimestamp(), lastMessagePreview: "", lastSender: "", unreadStaff: false });
-        b.set(doc(db, "chatKeys", cid), { clientKey: randToken(32), sitterKey: randToken(32), active: true, clientPhone, sitterPhone, familyKey, sitterSlug });
+        b.set(doc(db, "chatKeys", cid), { clientKey: randToken(32), sitterKey: randToken(32), active: true, clientPhone, sitterPhone, familyKey, sitterSlug,
+          clientPin: last4(clientPhone), sitterPin: last4(sitterPhone), clientDisabled: false, sitterDisabled: false,
+          expiresAt: Timestamp.fromMillis(Date.now() + CHAT_LINK_DAYS * 86400000) });
         await b.commit();
-        logActivity("Chat started", booking.id, familyName + " ↔ " + sitterName);
+        logActivity("Chat started", booking.id, (familyName || "Family") + " ↔ " + sitterName + " · #" + tags.orderId);
       }
       closeModal();
-      openChatLinks(cid, true);
+      openChatLinks(cid, existing.empty);
     } catch (e) {
       console.error("start chat:", e);
       alert("Couldn't start the chat (" + (e.code || e.message) + "). Make sure the chat Firestore rules are published.");
     } finally { btn.disabled = false; btn.innerHTML = label; }
   }
 
-  // ---- links + devices modal ----
+  // ---- Links & access modal: links, WhatsApp, access codes, on/off per side, devices, expiry ----
   async function openChatLinks(cid, justCreated) {
     const m = document.getElementById("chatlink-modal"), body = document.getElementById("chatlink-body");
     body.innerHTML = '<div class="p-4 text-center text-sm muted2">Loading…</div>';
@@ -3389,22 +3564,42 @@ function setTabLoading(containerId, on) {
       const [cs, ks, ss] = await Promise.all([getDoc(doc(db, "chats", cid)), getDoc(doc(db, "chatKeys", cid)), getDocs(collection(db, "chats", cid, "slots"))]);
       if (!cs.exists() || !ks.exists()) { body.innerHTML = '<div class="p-4 text-sm" style="color:#ef4444">Chat not found.</div>'; return; }
       const c = { id: cid, ...cs.data() }, k = ks.data();
-      const used = { client: 0, sitter: 0 }; ss.forEach(s => { const r = (s.data() || {}).role; if (used[r] != null) used[r]++; });
-      document.getElementById("chatlink-title").textContent = (c.familyName || "Family") + " ↔ " + (c.sitterName || "Babysitter");
-      document.getElementById("chatlink-sub").innerHTML = (justCreated ? "<b>Chat ready.</b> " : "") + "Send each side their own link. Don't send the family's link to the babysitter or the other way round." + (c.status !== "active" ? ' <b style="color:#ef4444">This chat is archived: links won’t open until you reopen it.</b>' : "");
+      const devices = { client: [], sitter: [] };
+      ss.forEach(s => { const v = s.data() || {}; if (devices[v.role]) devices[v.role].push({ slot: s.id, uid: v.uid, at: v.at }); });
+      const refreshAll = () => openChatLinks(cid, false);
+      // Touching the chat doc makes every open chat page re-check its access right away (rules are re-run on each change it receives).
+      const after = async (what) => { updateDoc(doc(db, "chats", cid), { accessChangedAt: serverTimestamp() }).catch(() => {}); logActivity(what, c.bookingId || "", chatTitle(c)); if (chatSel === cid) { try { const kk = await getDoc(doc(db, "chatKeys", cid)); chatSelKeys = kk.data(); renderChatHeader(); } catch (e) {} } refreshAll(); };
+      document.getElementById("chatlink-title").textContent = chatTitle(c);
+      const exp = k.expiresAt ? chatTs(k.expiresAt) : 0;
+      document.getElementById("chatlink-sub").innerHTML = (justCreated ? "<b>Chat ready.</b> " : "")
+        + (c.orderId ? `Order <b>#${escapeHtml(c.orderId)}</b> (${escapeHtml(c.orderIdType || "")}) · ` : "")
+        + "Send each side their own link." + (c.status === "archived" ? ' <b style="color:#ef4444">This chat is closed: links won’t open until you reopen it.</b>' : "");
       const box = (role, title) => {
         const link = chatLinkFor(cid, role, role === "client" ? k.clientKey : k.sitterKey);
-        const phone = role === "client" ? (k.clientPhone || "") : (k.sitterPhone || "");
-        const n = used[role];
-        return `<div class="chat-linkbox" data-role="${role}">
-          <div class="flex items-center justify-between gap-2"><b class="text-sm">${title}</b><span class="text-[11px] muted2">${n ? n + " of 2 devices joined" : "Not opened yet"}</span></div>
+        const phone = k[role + "Phone"] || "", pin = k[role + "Pin"] || "", off = !!k[role + "Disabled"];
+        const devs = devices[role].sort((a, b) => a.slot.localeCompare(b.slot));
+        return `<div class="chat-linkbox${off ? " off" : ""}" data-role="${role}">
+          <div class="flex items-center justify-between gap-2"><b class="text-sm">${title}</b>
+            <span class="flex items-center gap-2">${off ? '<span class="chat-pill closed">Deactivated</span>' : '<span class="chat-pill ok">Active</span>'}
+            <button type="button" class="chat-act${off ? "" : " danger"}" data-toggle="${role}">${off ? "Activate link" : "Deactivate link"}</button></span></div>
           <div class="flex gap-2 mt-2"><input readonly class="icon-input h-9 px-2 rounded-lg border brd text-xs flex-1 min-w-0" value="${escapeHtml(link)}" /><button type="button" class="chat-act" data-copy="${role}">Copy</button></div>
           <div class="flex gap-2 mt-2 items-center"><input type="tel" class="icon-input h-9 px-2 rounded-lg border brd text-sm flex-1 min-w-0" placeholder="WhatsApp number, e.g. 05XXXXXXXX" value="${escapeHtml(phone)}" data-phone="${role}" />
             <a class="chat-act" data-wa="${role}" target="_blank" rel="noopener noreferrer" style="background:#25D366;color:#fff;border-color:#25D366">Send on WhatsApp</a></div>
-          <div class="flex gap-2 mt-2"><button type="button" class="chat-act" data-reset="${role}">♻️ Reset devices</button><button type="button" class="chat-act" data-rotate="${role}">🔁 Replace link</button></div>
+          <div class="flex gap-2 mt-2 items-center flex-wrap"><span class="text-xs muted2">Access code</span>
+            <input class="icon-input h-9 px-2 rounded-lg border brd text-sm w-24 text-center font-bold tracking-widest" inputmode="numeric" maxlength="6" placeholder="none" value="${escapeHtml(pin)}" data-pin="${role}" />
+            <button type="button" class="chat-act" data-pinsave="${role}">Save code</button>
+            ${last4(phone) && last4(phone) !== pin ? `<button type="button" class="chat-act" data-pinphone="${role}">Use last 4 of phone</button>` : ""}
+            ${pin ? `<button type="button" class="chat-act" data-pinclear="${role}">Remove code</button>` : ""}
+            <span class="text-[11px] muted2 w-full">${pin ? (pin === last4(phone) ? "Last 4 digits of their phone. The WhatsApp invite tells them this." : "Custom code: send it to them separately (not in the same message as the link).") : "No code: anyone with the link can join (up to 2 devices). Adding a code is recommended."}</span></div>
+          <div class="mt-2"><div class="text-xs muted2 mb-1">Devices (max 2)</div>
+            ${devs.length ? devs.map((d, i) => `<div class="chat-dev"><span>📱 Device ${i + 1} · joined ${d.at ? new Date(chatTs(d.at)).toLocaleString("en-GB", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : "n/a"} · <span class="muted2">${escapeHtml(String(d.uid || "").slice(0, 6))}</span></span><button type="button" class="chat-act" data-rmdev="${role}|${escapeHtml(d.slot)}|${escapeHtml(d.uid || "")}">Remove</button></div>`).join("") : '<div class="text-xs muted2">Not opened yet</div>'}</div>
+          <div class="flex gap-2 mt-2"><button type="button" class="chat-act" data-reset="${role}">♻️ Reset all devices</button><button type="button" class="chat-act" data-rotate="${role}">🔁 Replace link</button></div>
         </div>`;
       };
-      body.innerHTML = box("client", "👪 Family link") + box("sitter", "🧑‍🍼 Babysitter link");
+      const expTxt = exp ? (exp > Date.now() ? `Links expire on <b>${new Date(exp).toLocaleDateString("en-GB", { day:"numeric", month:"short", year:"numeric" })}</b> (${Math.ceil((exp - Date.now()) / 86400000)} days)` : `<b style="color:#ef4444">Links expired on ${new Date(exp).toLocaleDateString("en-GB", { day:"numeric", month:"short" })}</b>`) : "Links never expire";
+      body.innerHTML = `<div class="chat-linkbox"><div class="flex items-center gap-2 flex-wrap"><span class="text-sm flex-1 min-w-0">⏳ ${expTxt}</span>
+          <button type="button" class="chat-act" data-exp="7">+7 days</button><button type="button" class="chat-act" data-exp="30">+30 days</button><button type="button" class="chat-act" data-exp="90">+90 days</button><button type="button" class="chat-act" data-exp="0">No expiry</button></div></div>`
+        + box("client", "👪 Family") + box("sitter", "🧑‍🍼 Babysitter");
       body.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
         const inp = b.parentElement.querySelector("input");
         try { await navigator.clipboard.writeText(inp.value); } catch (e) { inp.select(); document.execCommand("copy"); }
@@ -3412,36 +3607,62 @@ function setTabLoading(containerId, on) {
       }));
       const refreshWa = (role) => {
         const a = body.querySelector(`[data-wa="${role}"]`), ph = body.querySelector(`[data-phone="${role}"]`).value;
-        const url = waSend(ph, chatInviteText(role, c, chatLinkFor(cid, role, role === "client" ? k.clientKey : k.sitterKey)));
-        if (url) { a.href = url; a.removeAttribute("aria-disabled"); } else { a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); }
+        const url = waSend(ph, chatInviteText(role, c, chatLinkFor(cid, role, role === "client" ? k.clientKey : k.sitterKey), { ...k, [role + "Phone"]: ph }));
+        if (url && !k[role + "Disabled"]) { a.href = url; a.removeAttribute("aria-disabled"); } else { a.removeAttribute("href"); a.setAttribute("aria-disabled", "true"); }
       };
       ["client", "sitter"].forEach(role => {
         refreshWa(role);
         const ph = body.querySelector(`[data-phone="${role}"]`);
         ph.addEventListener("input", () => refreshWa(role));
-        ph.addEventListener("change", () => {
-          const v = ph.value.trim(); (role === "client" ? (k.clientPhone = v) : (k.sitterPhone = v));
-          updateDoc(doc(db, "chatKeys", cid), { [role + "Phone"]: v }).then(() => { if (chatSel === cid) { chatSelKeys = { ...k }; renderChatHeader(); } }).catch(e => alert("Couldn't save the number (" + (e.code || e.message) + ")."));
+        ph.addEventListener("change", async () => {
+          const v = ph.value.trim(), oldPin = k[role + "Pin"] || "", followPhone = oldPin && oldPin === last4(k[role + "Phone"]);
+          const upd = { [role + "Phone"]: v }; if (followPhone && last4(v)) upd[role + "Pin"] = last4(v);   // code that tracked the phone keeps tracking it
+          try { await updateDoc(doc(db, "chatKeys", cid), upd); await after("Chat phone updated (" + (role === "client" ? "family" : "babysitter") + ")"); }
+          catch (e) { alert("Couldn't save the number (" + (e.code || e.message) + ")."); }
         });
-        body.querySelector(`[data-wa="${role}"]`).addEventListener("click", () => logActivity("Chat link sent (" + (role === "client" ? "family" : "babysitter") + ")", c.bookingId || "", (c.familyName || "") + " ↔ " + (c.sitterName || "")));
+        body.querySelector(`[data-wa="${role}"]`).addEventListener("click", () => logActivity("Chat link sent (" + (role === "client" ? "family" : "babysitter") + ")", c.bookingId || "", chatTitle(c)));
       });
-      body.querySelectorAll("[data-reset]").forEach(b => b.addEventListener("click", async () => {
-        const role = b.getAttribute("data-reset"), who = role === "client" ? "family" : "babysitter";
-        if (!confirm(`Sign out all of the ${who}'s devices from this chat? The same link will keep working and can be opened again.`)) return;
-        try { await resetChatDevices(cid, role); logActivity("Chat devices reset (" + who + ")", c.bookingId || "", (c.familyName || "") + " ↔ " + (c.sitterName || "")); openChatLinks(cid, false); }
-        catch (e) { alert("Couldn't reset (" + (e.code || e.message) + ")."); }
-      }));
-      body.querySelectorAll("[data-rotate]").forEach(b => b.addEventListener("click", async () => {
-        const role = b.getAttribute("data-rotate"), who = role === "client" ? "family" : "babysitter";
-        if (!confirm(`Replace the ${who}'s link? The old link stops working immediately and you'll need to send the new one.`)) return;
-        try {
-          await updateDoc(doc(db, "chatKeys", cid), { [role + "Key"]: randToken(32) });
-          await resetChatDevices(cid, role);
-          logActivity("Chat link replaced (" + who + ")", c.bookingId || "", (c.familyName || "") + " ↔ " + (c.sitterName || ""));
-          if (chatSel === cid) { try { const kk = await getDoc(doc(db, "chatKeys", cid)); chatSelKeys = kk.data(); renderChatHeader(); } catch (e) {} }
-          openChatLinks(cid, false);
-        } catch (e) { alert("Couldn't replace the link (" + (e.code || e.message) + ")."); }
-      }));
+      const act = (sel, fn) => body.querySelectorAll(sel).forEach(b => b.addEventListener("click", async () => { try { await fn(b); } catch (e) { alert("Couldn't update (" + (e.code || e.message) + ")."); } }));
+      const who = r => r === "client" ? "family" : "babysitter";
+      act("[data-toggle]", async b => {
+        const r = b.dataset.toggle, off = !!k[r + "Disabled"];
+        if (!off && !confirm(`Deactivate the ${who(r)}'s link? Their devices lose access immediately. You can activate it again later.`)) return;
+        await updateDoc(doc(db, "chatKeys", cid), { [r + "Disabled"]: !off }); await after("Chat link " + (off ? "activated" : "deactivated") + " (" + who(r) + ")");
+      });
+      act("[data-pinsave]", async b => {
+        const r = b.dataset.pinsave, v = body.querySelector(`[data-pin="${r}"]`).value.trim();
+        if (v && !/^\d{4,6}$/.test(v)) { alert("Use 4 to 6 digits, or leave it empty for no code."); return; }
+        await updateDoc(doc(db, "chatKeys", cid), { [r + "Pin"]: v }); await after("Chat access code " + (v ? "set" : "removed") + " (" + who(r) + ")");
+      });
+      act("[data-pinphone]", async b => { const r = b.dataset.pinphone; await updateDoc(doc(db, "chatKeys", cid), { [r + "Pin"]: last4(k[r + "Phone"]) }); await after("Chat access code set (" + who(r) + ")"); });
+      act("[data-pinclear]", async b => {
+        const r = b.dataset.pinclear;
+        if (!confirm(`Remove the ${who(r)}'s access code? Anyone with the link could then join (up to 2 devices).`)) return;
+        await updateDoc(doc(db, "chatKeys", cid), { [r + "Pin"]: "" }); await after("Chat access code removed (" + who(r) + ")");
+      });
+      act("[data-rmdev]", async b => {
+        const [r, slot, uid] = b.dataset.rmdev.split("|");
+        if (!confirm(`Remove this ${who(r)} device? It loses access straight away. The link still works for a new device.`)) return;
+        const bt = writeBatch(db); bt.delete(doc(db, "chats", cid, "slots", slot)); if (uid) bt.delete(doc(db, "chats", cid, "members", uid)); await bt.commit();
+        await after("Chat device removed (" + who(r) + ")");
+      });
+      act("[data-reset]", async b => {
+        const r = b.dataset.reset;
+        if (!confirm(`Sign out all of the ${who(r)}'s devices? The same link keeps working and can be opened again.`)) return;
+        await resetChatDevices(cid, r); await after("Chat devices reset (" + who(r) + ")");
+      });
+      act("[data-rotate]", async b => {
+        const r = b.dataset.rotate;
+        if (!confirm(`Replace the ${who(r)}'s link? The old link stops working immediately and you'll need to send the new one.`)) return;
+        await updateDoc(doc(db, "chatKeys", cid), { [r + "Key"]: randToken(32) }); await resetChatDevices(cid, r);
+        await after("Chat link replaced (" + who(r) + ")");
+      });
+      act("[data-exp]", async b => {
+        const days = +b.dataset.exp;
+        const base = Math.max(Date.now(), exp || 0);
+        await updateDoc(doc(db, "chatKeys", cid), { expiresAt: days ? Timestamp.fromMillis(base + days * 86400000) : null });
+        await after(days ? "Chat links extended +" + days + " days" : "Chat links set to never expire");
+      });
     } catch (e) {
       console.error("chat links:", e);
       body.innerHTML = `<div class="p-4 text-sm" style="color:#ef4444">Couldn't load the chat (${escapeHtml(e.code || e.message)}).</div>`;
@@ -3455,17 +3676,64 @@ function setTabLoading(containerId, on) {
     b.delete(doc(db, "chats", cid, "slots", role + "_2"));
     await b.commit();
   }
+  async function setChatPaused(cid, pause) {
+    const c = chatById(cid);
+    try { await updateDoc(doc(db, "chats", cid), { status: pause ? "paused" : "active" }); logActivity(pause ? "Chat paused" : "Chat resumed", (c && c.bookingId) || "", c ? chatTitle(c) : cid); }
+    catch (e) { alert("Couldn't update the chat (" + (e.code || e.message) + ")."); }
+  }
   async function setChatArchived(cid, archive) {
     const c = chatById(cid);
-    if (archive && !confirm("Archive this chat? The family and babysitter will see it as ended and can't send messages. You can reopen it later.")) return;
+    if (archive && !confirm("Close this chat? Both links stop working and the family and babysitter see it as closed. You can reopen it later.")) return;
     try {
       const b = writeBatch(db);
       b.update(doc(db, "chats", cid), { status: archive ? "archived" : "active", unreadStaff: false });
       b.update(doc(db, "chatKeys", cid), { active: !archive });
       await b.commit();
-      logActivity(archive ? "Chat archived" : "Chat reopened", (c && c.bookingId) || "", c ? (c.familyName + " ↔ " + c.sitterName) : cid);
-      if (archive) { chatFilter = "active"; const f = document.getElementById("chat-filter"); if (f) f.value = "active"; closeChatPane(); }
+      logActivity(archive ? "Chat closed" : "Chat reopened", (c && c.bookingId) || "", c ? chatTitle(c) : cid);
+      chatFilter = "active"; { const f = document.getElementById("chat-filter"); if (f) f.value = "active"; }
+      if (archive) closeChatPane(); else renderChatList();   // a reopened chat stays in view
     } catch (e) { alert("Couldn't update the chat (" + (e.code || e.message) + ")."); }
+  }
+  // Admin only: wipe the chat, its messages, photos, devices and keys.
+  async function deleteChatForever(cid) {
+    if (!isAdmin) return;
+    const c = chatById(cid);
+    if (!confirm(`Permanently delete the chat “${c ? chatTitle(c) : cid}”? All messages, photos and locations are erased for everyone. This can't be undone.`)) return;
+    if (!confirm("Are you sure? Consider Export first if you might need the history.")) return;
+    try {
+      for (const sub of ["messages", "files", "live", "slots", "members"]) {
+        const s = await getDocs(collection(db, "chats", cid, sub));
+        let b = writeBatch(db), n = 0;
+        for (const r of s.docs) { b.delete(r.ref); if (++n % 400 === 0) { await b.commit(); b = writeBatch(db); } }
+        if (n % 400) await b.commit();
+      }
+      const b = writeBatch(db); b.delete(doc(db, "chatKeys", cid)); b.delete(doc(db, "chats", cid)); await b.commit();
+      logActivity("Chat deleted", (c && c.bookingId) || "", c ? chatTitle(c) + " · #" + (c.orderId || "") : cid);
+      closeChatPane();
+    } catch (e) { alert("Couldn't delete the chat (" + (e.code || e.message) + "). Only admins can delete chats."); }
+  }
+  // Transcript download (the loaded history, up to the last 400 messages).
+  function exportChat(cid) {
+    const c = chatById(cid); if (!c) return;
+    const ksa = v => new Date(chatTs(v) || Date.now()).toLocaleString("en-GB", { timeZone: "Asia/Riyadh", day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
+    const lines = [
+      "Valeo Family Chat: " + chatTitle(c),
+      "Order: #" + (c.orderId || "n/a") + " (" + (c.orderIdType || "") + ")" + (c.plan ? "   Plan: " + c.plan : "") + (c.package ? "   Package: " + c.package : "") + (c.agency ? "   Partner: " + agencyDisplay(c.agency) : ""),
+      "Exported " + ksa(Date.now()) + " (KSA) by " + (currentUserEmail || "staff"), ""
+    ];
+    chatMsgs.forEach(m => {
+      const who = m.role === "client" ? (c.familyName || "Family") : m.role === "sitter" ? (c.sitterName || "Babysitter") : "Valeo Support" + (m.by ? " (" + m.by + ")" : "");
+      const type = m.type || "text";
+      const body = m.removed ? "[message removed" + (m.removedBy ? " by " + m.removedBy : "") + "]"
+        : type === "file" ? "[" + (m.fileKind === "image" ? "photo" : "file") + ": " + (m.fileName || "") + "]" + (m.text ? " " + m.text : "")
+        : type === "location" ? "[" + (m.live ? "live location" : "location") + ": https://www.google.com/maps?q=" + m.lat + "," + m.lng + "]"
+        : m.text;
+      lines.push("[" + ksa(m.at) + "] " + who + ": " + body);
+    });
+    const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = "valeo-chat-" + String(c.familyName || "family").replace(/[^\w]+/g, "-") + "-" + (c.orderId || cid) + ".txt";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    logActivity("Chat exported", c.bookingId || "", chatTitle(c));
   }
 
   { const b = document.getElementById("view-chats"); if (b) b.addEventListener("click", () => setView("chats")); }
