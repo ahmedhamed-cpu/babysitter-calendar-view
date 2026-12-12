@@ -3163,6 +3163,14 @@ function setTabLoading(containerId, on) {
     return d;
   }
   const waSend = (raw, text) => { const n = waNumber(raw); return n ? "https://wa.me/" + n + "?text=" + encodeURIComponent(text) : ""; };
+  // Stable "which family" key for one ongoing chat per family + babysitter.
+  // B2B orders (e.g. Mumzworld) often have no User ID, so fall back to phone, then name.
+  async function chatFamilyKey(userId, phone, name) {
+    if (userId) return "uid:" + String(userId).trim().toLowerCase();
+    const n = waNumber(phone); if (n && n.length >= 9) return "ph:" + n;
+    const k = String(name || "").toLowerCase().normalize("NFKC").replace(/\s+/g, " ").trim();
+    return k && k !== "family" ? "nm:" + k : "";
+  }
   // Same detector as chat.html: phone numbers (8+ digits, incl. Arabic digits), emails, social apps.
   function chatHasContact(text) {
     const s = String(text || "");
@@ -3278,7 +3286,7 @@ function setTabLoading(containerId, on) {
         <button type="button" id="chat-back" class="chat-back" title="Back to chats">‹</button>
         <div class="min-w-0 flex-1">
           <div class="font-bold text-sm truncate">${escapeHtml(c.familyName || "Family")} ↔ ${escapeHtml(c.sitterName || "Babysitter")} ${ag} ${archived ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:var(--chip)">ARCHIVED</span>' : ""}</div>
-          <div class="text-[11px] muted2 truncate">${c.city ? escapeHtml(c.city) + " · " : ""}User ID ${escapeHtml(c.userId || "n/a")} · ${seen("Family", c.clientReadAt)} · ${seen("Babysitter", c.sitterReadAt)}</div>
+          <div class="text-[11px] muted2 truncate">${c.city ? escapeHtml(c.city) + " · " : ""}${c.userId ? "User ID " + escapeHtml(c.userId) + " · " : ""}${seen("Family", c.clientReadAt)} · ${seen("Babysitter", c.sitterReadAt)}</div>
         </div></div>
       <div class="flex flex-wrap gap-1.5 mt-2">
         <a class="chat-act" id="chat-wa-client" target="_blank" rel="noopener noreferrer" ${waC ? `href="${escapeHtml(waC)}"` : 'aria-disabled="true"'} title="${k && !k.clientPhone ? "No family number saved. Add it under Links & devices." : "Opens WhatsApp with the message ready to send"}">📲 Notify family</a>
@@ -3332,27 +3340,31 @@ function setTabLoading(containerId, on) {
     const d = booking.data;
     const userId = String(fieldVal(d, FIELD.userId) || "").trim();
     const nurseRaw = String(fieldVal(d, FIELD.nurseName) || "").trim();
-    if (!userId) { alert("This booking has no User ID, so the chat can't be linked to the family. Check the order in nimda."); return; }
     if (!nurseRaw || /^unassigned$/i.test(nurseRaw)) { alert("Assign a babysitter to this booking first."); return; }
     const sitterSlug = idKey(nurseRaw), sitterName = displayName(nurseRaw);
     const btn = document.getElementById("modal-start-chat"), label = btn.innerHTML;
     btn.disabled = true; btn.textContent = "Opening chat…";
     try {
-      const existing = await getDocs(query(collection(db, "chats"), where("userId", "==", userId), where("sitterSlug", "==", sitterSlug), where("status", "==", "active")));
+      // Who is the family? Best stable key available: User ID, else phone number, else customer name.
+      // The key is stored only in chatKeys (staff-only), so a phone-based key never reaches the babysitter.
+      let clientPhone = "";
+      try { const p = await getDoc(doc(db, COLLECTION_NAME, booking.id, "private", "contact")); clientPhone = p.exists() ? String(p.data().clientPhone || "") : ""; } catch (e) {}
+      if (!clientPhone) clientPhone = String(fieldVal(d, FIELD.customerPhone) || "").trim();
+      const familyName = String(fieldVal(d, FIELD.customer) || "").trim();
+      const familyKey = await chatFamilyKey(userId, clientPhone, familyName);
+      if (!familyKey) { alert("This booking has no User ID, phone number or customer name, so the chat can't be linked to a family. Check the order in nimda."); return; }
+      const existing = await getDocs(query(collection(db, "chatKeys"), where("familyKey", "==", familyKey), where("sitterSlug", "==", sitterSlug), where("active", "==", true)));
       let cid;
       if (!existing.empty) cid = existing.docs[0].id;
       else {
         cid = randToken(20);
-        let clientPhone = "";
-        try { const p = await getDoc(doc(db, COLLECTION_NAME, booking.id, "private", "contact")); clientPhone = p.exists() ? String(p.data().clientPhone || "") : ""; } catch (e) {}
         const nc = nurseContact(nurseRaw);
         const sitterPhone = nc ? String(nc.whatsapp || nc.phone || "") : "";
-        const familyName = String(fieldVal(d, FIELD.customer) || "Family").trim();
         const agency = homeCareOf(nurseRaw) || fieldVal(d, FIELD.homecare) || "";
         const b = writeBatch(db);
-        b.set(doc(db, "chats", cid), { userId, familyName, sitterSlug, sitterName, agency, city: fieldVal(d, FIELD.city) || "", bookingId: booking.id,
+        b.set(doc(db, "chats", cid), { userId, familyName: familyName || "Family", sitterSlug, sitterName, agency, city: fieldVal(d, FIELD.city) || "", bookingId: booking.id,
           status: "active", createdAt: serverTimestamp(), createdBy: currentUserEmail || "", lastMessageAt: serverTimestamp(), lastMessagePreview: "", lastSender: "", unreadStaff: false });
-        b.set(doc(db, "chatKeys", cid), { clientKey: randToken(32), sitterKey: randToken(32), active: true, clientPhone, sitterPhone });
+        b.set(doc(db, "chatKeys", cid), { clientKey: randToken(32), sitterKey: randToken(32), active: true, clientPhone, sitterPhone, familyKey, sitterSlug });
         await b.commit();
         logActivity("Chat started", booking.id, familyName + " ↔ " + sitterName);
       }
