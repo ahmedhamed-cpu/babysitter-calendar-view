@@ -3143,7 +3143,11 @@ function setTabLoading(containerId, on) {
   // One ongoing chat per family (User ID) + babysitter. Families and babysitters open it by secret
   // link on chat.html (no login); staff read, reply, notify and manage links here.
   // Data: chats/{cid} (+ messages, slots, members) and chatKeys/{cid} (keys + phones, staff-only).
-  const CHAT_PAGE = "https://ops.feelvaleo.com/chat.html";
+  // chat.html lives next to this dashboard, so links follow whichever site the dashboard is on
+  // (Vercel while testing, ops.feelvaleo.com in production). Deploy chat.html alongside it.
+  const CHAT_PAGE = (location.protocol === "http:" || location.protocol === "https:")
+    ? new URL("chat.html", location.origin + location.pathname).href
+    : "https://ops.feelvaleo.com/chat.html";
   const CHAT_RETENTION_DAYS = 180;
   let chatsList = [], chatsUnsub = null, chatSel = null, chatMsgs = [], chatMsgsUnsub = null, chatSelKeys = null;
   let chatFilter = "active", chatSearch = "", chatScrollEnd = false;
