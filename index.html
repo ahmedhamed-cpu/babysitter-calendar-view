@@ -79,6 +79,20 @@
     transform:translateY(-1px); box-shadow:0 6px 18px var(--active-glow);
   }
   .view-btn:focus-visible { outline:2px solid var(--ring); outline-offset:2px; }
+  /* Tab strip fits any window width / zoom level: tabs that don't fit move into "More" (desktop + tablet). */
+  .view-tabs.desktop-tabs { display:flex; flex-wrap:nowrap; max-width:100%; min-width:0; }
+  .view-btn { white-space:nowrap; flex:0 0 auto; }
+  .view-btn.fit-hidden { display:none !important; }
+  .tabs-caret { font-size:10px; opacity:.7; margin-left:2px; }
+  .tabs-more-menu { position:fixed; z-index:65; min-width:210px; max-height:70vh; overflow-y:auto; padding:6px; background:var(--card);
+    border:1px solid var(--border); border-radius:14px; box-shadow:0 14px 34px rgba(0,0,0,.18); animation:tabsMoreIn .16s ease-out; }
+  @keyframes tabsMoreIn { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+  .tabs-more-item { display:flex; align-items:center; gap:8px; width:100%; text-align:left; padding:9px 12px; border-radius:10px;
+    font-size:13.5px; font-weight:600; color:var(--text-2); background:none; border:none; cursor:pointer; }
+  .tabs-more-item:hover, .tabs-more-item:focus-visible { background:var(--surface); color:var(--text); outline:none; }
+  .tabs-more-item[data-active="true"] { background:var(--btn-active-bg); color:var(--btn-active-text); }
+  .tabs-more-item .tm-badge { margin-left:auto; font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:999px; color:#fff; }
+  @media (min-width:769px) and (max-width:1440px) { .view-btn { padding:0 12px; font-size:13px; } .view-tabs { padding:4px; } }
   summary { list-style:none; } summary::-webkit-details-marker { display:none; }
   .week-cell, .week-day-head { transition:background .12s ease; }
   .conflict { outline:2px solid #ef4444; outline-offset:-1px; }
@@ -317,7 +331,7 @@
   /* ---------- Responsive: tablet & mobile ---------- */
   @media (max-width: 900px) {
     /* View tabs scroll horizontally instead of wrapping into a tall block */
-    .view-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .view-tabs { flex-wrap: nowrap; max-width: 100%; }
     .view-tabs::-webkit-scrollbar { display: none; }
     .view-btn { white-space: nowrap; flex: 0 0 auto; }
   }
@@ -530,7 +544,9 @@
       <button id="view-available" class="view-btn staff-tab-only" data-view="available" data-active="false">Available <span id="available-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#10b981;color:#fff">0</span></button>
       <button id="view-incentives" class="view-btn admin-tab-only" data-view="incentives" data-active="false">Incentives</button>
       <button id="view-profiles" class="view-btn admin-tab-only" data-view="profiles" data-active="false">Profiles</button>
+      <button id="tabs-more" class="view-btn tabs-more hidden" type="button" aria-haspopup="true" aria-expanded="false"><span id="tabs-more-label">More</span> <span class="tabs-caret">&#9662;</span><span id="tabs-more-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#ef4444;color:#fff">0</span></button>
     </div>
+    <div id="tabs-more-menu" class="tabs-more-menu hidden" role="menu"></div>
     <div id="range-inputs" class="hidden items-center gap-2 text-sm muted">
       <span>From</span><input type="date" id="range-from" class="icon-input h-9 px-2 rounded-lg border brd text-sm" />
       <span>To</span><input type="date" id="range-to" class="icon-input h-9 px-2 rounded-lg border brd text-sm" />
@@ -6238,7 +6254,70 @@ function setTabLoading(containerId, on) {
   rangeTo.addEventListener("change", renderGrid);
   function shiftDate(delta) { const d = new Date(datePicker.value+"T00:00:00Z"); d.setUTCDate(d.getUTCDate()+(viewMode==="week"?delta*7:delta)); datePicker.value = dateKey(d); renderGrid(); }
 
-   function setView(mode) {
+   // ---- Tab strip fit: keep one row; tabs that don't fit go into "More" (the active tab always stays visible) ----
+  let tabsFitRaf = 0;
+  const scheduleFitTabs = () => { cancelAnimationFrame(tabsFitRaf); tabsFitRaf = requestAnimationFrame(fitTabs); };
+  function tabLabel(btn) { const c = btn.cloneNode(true); c.querySelectorAll("span").forEach(x => x.remove()); return c.textContent.replace(/\s+/g, " ").trim(); }
+  function tabBadge(btn) { const b = btn.querySelector('span[id$="-badge"]'); return b && !b.classList.contains("hidden") && b.textContent.trim() && b.textContent.trim() !== "0" ? b : null; }
+  function fitTabs() {
+    const bar = document.querySelector(".view-tabs.desktop-tabs"), more = document.getElementById("tabs-more");
+    if (!bar || !more) return;
+    const tabs = [...bar.querySelectorAll(".view-btn[data-view]")];
+    tabs.forEach(t => t.classList.remove("fit-hidden"));
+    more.classList.add("hidden"); more.setAttribute("data-active", "false");
+    if (getComputedStyle(bar).display === "none") { closeTabsMore(); return; }      // phones use the drawer instead
+    const visible = tabs.filter(t => getComputedStyle(t).display !== "none");      // only tabs this login may see
+    const fits = () => bar.scrollWidth <= bar.clientWidth + 1;
+    if (fits()) { syncTabsMore([]); return; }
+    more.classList.remove("hidden");
+    const hidden = new Set();
+    for (const t of visible.slice().reverse()) {                                   // hide from the end, keep the active tab
+      if (fits()) break;
+      if (t.getAttribute("data-active") === "true") continue;
+      t.classList.add("fit-hidden"); hidden.add(t);
+    }
+    const active = visible.find(t => t.getAttribute("data-active") === "true");
+    if (!fits() && active && !hidden.has(active) && visible.length > 1) { active.classList.add("fit-hidden"); hidden.add(active); more.setAttribute("data-active", "true"); }
+    syncTabsMore(visible.filter(t => hidden.has(t)));
+  }
+  function syncTabsMore(hidden) {
+    const more = document.getElementById("tabs-more"), menu = document.getElementById("tabs-more-menu");
+    const lbl = document.getElementById("tabs-more-label"), mb = document.getElementById("tabs-more-badge");
+    if (!hidden.length) { more.classList.add("hidden"); closeTabsMore(); return; }
+    const act = hidden.find(t => t.getAttribute("data-active") === "true");
+    lbl.textContent = act ? tabLabel(act) : "More";
+    const total = hidden.reduce((n, t) => { const b = tabBadge(t); return n + (b ? (parseInt(b.textContent, 10) || 1) : 0); }, 0);
+    mb.textContent = total; mb.classList.toggle("hidden", !total);
+    menu.innerHTML = hidden.map(t => { const b = tabBadge(t);
+      return `<button type="button" class="tabs-more-item" role="menuitem" data-go="${t.getAttribute("data-view")}" data-active="${t.getAttribute("data-active")}">${escapeHtml(tabLabel(t))}${b ? `<span class="tm-badge" style="background:${b.style.background || "#ef4444"};color:${b.style.color || "#fff"}">${escapeHtml(b.textContent.trim())}</span>` : ""}</button>`; }).join("");
+    if (!menu.classList.contains("hidden")) placeTabsMore();
+  }
+  function placeTabsMore() {
+    const more = document.getElementById("tabs-more"), menu = document.getElementById("tabs-more-menu"), r = more.getBoundingClientRect();
+    menu.style.top = Math.round(r.bottom + 6) + "px";
+    menu.style.left = Math.round(Math.max(8, Math.min(r.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8))) + "px";
+  }
+  function closeTabsMore() { const m = document.getElementById("tabs-more-menu"), b = document.getElementById("tabs-more"); if (m) m.classList.add("hidden"); if (b) b.setAttribute("aria-expanded", "false"); }
+  { const more = document.getElementById("tabs-more"), menu = document.getElementById("tabs-more-menu");
+    if (more && menu) {
+      more.addEventListener("click", e => { e.stopPropagation(); const open = menu.classList.contains("hidden"); closeTabsMore(); if (open) { menu.classList.remove("hidden"); more.setAttribute("aria-expanded", "true"); placeTabsMore(); } });
+      menu.addEventListener("click", e => { const it = e.target.closest("[data-go]"); if (!it) return; closeTabsMore(); const t = document.querySelector(`.desktop-tabs .view-btn[data-view="${it.dataset.go}"]`); if (t) t.click(); });
+      document.addEventListener("pointerdown", e => { if (!e.target.closest("#tabs-more-menu") && !e.target.closest("#tabs-more")) closeTabsMore(); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") closeTabsMore(); });
+      window.addEventListener("scroll", closeTabsMore, { passive: true });
+    }
+    const bar = document.querySelector(".view-tabs.desktop-tabs");
+    if (bar && window.ResizeObserver) new ResizeObserver(scheduleFitTabs).observe(bar.parentElement);
+    window.addEventListener("resize", scheduleFitTabs);
+    if (bar && window.MutationObserver) {                       // badges appearing/changing can push tabs out
+      const mo = new MutationObserver(scheduleFitTabs);
+      bar.querySelectorAll('.view-btn[data-view] span[id$="-badge"]').forEach(sp => mo.observe(sp, { attributes: true, attributeFilter: ["class"], childList: true, characterData: true, subtree: true }));
+      mo.observe(document.body, { attributes: true, attributeFilter: ["class"] });   // role classes after sign-in
+    }
+    try { document.fonts && document.fonts.ready.then(scheduleFitTabs); } catch (e) {}
+    scheduleFitTabs(); }
+
+  function setView(mode) {
     if (isHomecare && !["day","week","range","tickets","neworders"].includes(mode)) mode = "day";      // homecare partners
     if (isB2B && !["day","week","range"].includes(mode)) mode = "day";                                // B2B partner clients
     if (!isAdmin && ["compliance","revenue","activity","analytics","profiles","incentives"].includes(mode)) mode = "day";
@@ -6249,7 +6328,7 @@ function setTabLoading(containerId, on) {
     if (mode !== "chats" && viewMode === "chats") { if (chatMsgsUnsub) { chatMsgsUnsub(); chatMsgsUnsub = null; } try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
     // Tickets + New Orders are for admins and homecare partners only — never support.
     if (currentRole === "support" && mode === "tickets") mode = "day";                             // support: tickets stay admin/homecare only
-    viewMode = mode; document.querySelectorAll(".view-btn[data-view]").forEach(b => b.setAttribute("data-active", b.getAttribute("data-view")===mode?"true":"false")); renderGrid();
+    viewMode = mode; document.querySelectorAll(".view-btn[data-view]").forEach(b => b.setAttribute("data-active", b.getAttribute("data-view")===mode?"true":"false")); renderGrid(); scheduleFitTabs();
     // keep mobile drawer + bottom nav in sync, and close the drawer after choosing
     document.querySelectorAll("#m-drawer-links .m-drawer-link[data-view], #m-bottomnav .m-nav-item[data-view]").forEach(b => b.setAttribute("data-active", b.getAttribute("data-view")===mode?"true":"false"));
     closeMobileDrawer();
