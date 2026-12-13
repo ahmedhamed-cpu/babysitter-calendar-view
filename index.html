@@ -107,6 +107,12 @@
   body.role-homecare .staff-only { display:none !important; }  /* staff-only areas hidden from homecare */
   body.role-homecare .viewer-only { display:none !important; } /* homecare gets its own minimal UI, not the viewer note */
   body.role-homecare .hc-hide { display:none !important; }     /* homecare: only the Sick Leave status button */
+  /* B2B partner client (e.g. Mumzworld): read-only calendar of their own bookings + tracking links. */
+  body.role-b2b .staff-tab-only, body.role-b2b .staff-only, body.role-b2b .viewer-only, body.role-b2b .hc-hide, body.role-b2b .admin-only, body.role-b2b .admin-tab-only { display:none !important; }
+  body.role-b2b .view-btn[data-view]:not([data-view="day"]):not([data-view="week"]):not([data-view="range"]) { display:none !important; }
+  body.role-b2b #cat-medical, body.role-b2b #cat-sub, body.role-b2b #sync-btn, body.role-b2b #sync-stamp, body.role-b2b #new-ticket-btn,
+  body.role-b2b .status-set-block, body.role-b2b #modal-open-ticket, body.role-b2b #modal-call-nurse, body.role-b2b #modal-wa-nurse,
+  body.role-b2b #modal-homecare-row, body.role-b2b #modal-phone-row { display:none !important; }
   /* Admin/staff: the header date shimmers in a continuous loop — subtle design polish. */
   @keyframes dateShimmer { 0% { background-position: 200% center; } 100% { background-position: -200% center; } }
   body:not(.role-homecare) #subtitle {
@@ -215,6 +221,47 @@
   .chat-card-acts { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
   .chat-card-acts a, .chat-card-acts button { font-size:11.5px; font-weight:700; padding:5px 9px; border-radius:8px; background:rgba(127,127,127,.16); text-decoration:none; color:inherit; }
   .chat-fileicon { width:32px; height:32px; border-radius:8px; background:var(--gold); color:#1A2238; display:flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:800; flex-shrink:0; }
+  #dir-modal .modal-card { text-align:left; }
+  .dir-add, .dir-row { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto auto; gap:6px; align-items:center; width:100%; }
+  .dir-add { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto; padding:10px; border-radius:12px; background:var(--surface); border:1px solid var(--border-2); }
+  .dir-row { padding:6px 8px; border-radius:10px; border:1px solid var(--border-2); }
+  .dir-add input, .dir-row input, #dir-search { width:100%; min-width:0; }
+  .dir-row .dir-name { font-weight:600; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dir-row.nomatch .dir-name::after { content:" (no booking match)"; font-weight:500; font-size:10.5px; color:#d97706; }
+  @media (max-width:700px) { .dir-add, .dir-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .chat-ava { width:38px; height:38px; border-radius:50%; object-fit:cover; border:2px solid var(--gold); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-weight:800; background:var(--gold-soft); color:var(--text); }
+  .chat-acts { display:inline-flex; gap:1px; margin-inline-start:6px; opacity:0; transition:opacity .12s; }
+  .chat-row:hover .chat-acts, .chat-acts:focus-within { opacity:1; }
+  @media (hover:none) { .chat-acts { opacity:.85; } }
+  .chat-mact { font-size:10.5px; font-weight:700; padding:1px 5px; border-radius:5px; color:var(--text-2); }
+  .chat-mact:hover { background:var(--surface); }
+  .chat-acts .chat-rm { opacity:1; margin:0; color:#dc2626; }
+  .chat-reacts { display:flex; flex-wrap:wrap; gap:4px; margin-top:3px; }
+  .chat-rchip { font-size:12.5px; line-height:1; padding:3px 7px; border-radius:999px; background:var(--card); border:1px solid var(--border); display:inline-flex; gap:3px; align-items:center; }
+  .chat-rchip small { font-size:10px; font-weight:800; color:var(--text-2); }
+  .chat-rchip.me { border-color:var(--gold-dark); background:var(--gold-soft); }
+  .chat-react-bar { position:fixed; z-index:90; display:flex; gap:2px; padding:4px; background:var(--card); border:1px solid var(--border); border-radius:999px; box-shadow:0 10px 30px rgba(0,0,0,.2); }
+  .chat-react-bar button { font-size:20px; width:36px; height:36px; border-radius:50%; transition:transform .12s; }
+  .chat-react-bar button:hover { background:var(--surface); transform:scale(1.15); }
+  .chat-react-bar button.me { background:var(--gold-soft); box-shadow:inset 0 0 0 1.5px var(--gold-dark); }
+  .chat-row.praise { align-self:center; align-items:center; max-width:90%; }
+  .chat-praise { background:linear-gradient(135deg, var(--gold-soft), var(--card)) !important; border:1px solid var(--gold-soft-bd) !important; color:var(--text) !important; text-align:center; white-space:normal; }
+  .chat-praise-tags { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; margin-top:6px; }
+  .chat-praise-tags span { font-size:11.5px; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--card); border:1px solid var(--gold-soft-bd); }
+  .chat-voice { white-space:normal; }
+  .chat-vbtn { font-size:12.5px; font-weight:700; padding:6px 10px; border-radius:8px; background:rgba(127,127,127,.18); }
+  .chat-voice audio { height:36px; max-width:270px; display:block; }
+  .chat-edit textarea { width:min(440px, 70vw); font:inherit; font-size:14px; padding:8px 10px; border-radius:10px; border:1px solid var(--gold-dark); background:var(--card); color:var(--text); }
+  .chat-inbox { padding:8px 14px; border-bottom:1px solid var(--border); background:color-mix(in srgb, #3b82f6 7%, var(--card)); display:flex; flex-direction:column; gap:6px; max-height:40%; overflow-y:auto; flex-shrink:0; }
+  .chat-inbox-h { font-size:11.5px; font-weight:800; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .chat-inbox-row { font-size:12px; padding:8px 10px; border-radius:10px; background:var(--card); border:1px solid var(--border); }
+  .chat-inbox-row.open { border-color:#3b82f6; box-shadow:inset 3px 0 0 #3b82f6; }
+  .chat-inbox-text { margin-top:4px; font-size:12.5px; white-space:pre-wrap; background:var(--surface); border-radius:8px; padding:6px 8px; }
+  .chat-stars { color:#f59e0b; letter-spacing:1px; }
+  .chat-rec { display:flex; align-items:center; gap:8px; font-size:12px; padding:6px 14px; background:rgba(239,68,68,.08); border-top:1px solid rgba(239,68,68,.25); }
+  .chat-rec-dot { width:9px; height:9px; border-radius:50%; background:#ef4444; animation:chatBlink 1s infinite; }
+  @keyframes chatBlink { 50% { opacity:.25; } }
+  #chat-mic:disabled { opacity:.4; }
   .chat-dev { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; padding:5px 8px; border-radius:8px; background:var(--card); border:1px solid var(--border-2); margin-bottom:4px; }
   @media (max-width:768px) {
     .chat-shell { grid-template-columns:1fr; height:calc(100vh - 190px); }
@@ -801,7 +848,7 @@
         <div class="p-3 flex gap-2 items-center" style="border-bottom:1px solid var(--border)">
           <input id="chat-search" type="text" placeholder="Search family or babysitter…" class="icon-input h-9 px-3 rounded-lg border brd text-sm flex-1 min-w-0" />
           <select id="chat-filter" class="icon-input h-9 px-2 rounded-lg border brd text-sm">
-            <option value="active">Open</option><option value="unread">Unread</option><option value="flagged">Flagged</option><option value="paused">Paused</option><option value="archived">Closed</option>
+            <option value="active">Open</option><option value="unread">Unread</option><option value="requests">Requests 📞</option><option value="flagged">Flagged</option><option value="paused">Paused</option><option value="archived">Closed</option>
           </select>
         </div>
         <div id="chat-items" class="chat-items"></div>
@@ -811,18 +858,45 @@
         <div id="chat-pane" class="hidden">
           <div id="chat-head" class="chat-head"></div>
           <div id="chat-live" class="chat-live hidden"></div>
+          <div id="chat-inbox" class="chat-inbox hidden"></div>
           <div id="chat-msgs" class="chat-msgs"></div>
+          <div id="chat-rec-info" class="chat-rec hidden"><span class="chat-rec-dot"></span>Recording <b>0:00</b> · tap ■ to send <button id="chat-rec-x" type="button" class="chat-act">✕ Cancel</button></div>
           <div class="chat-compose">
             <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Reply as Valeo Support…"></textarea>
+            <button id="chat-mic" type="button" class="h-10 w-10 rounded-lg text-base border brd" title="Record a voice note">🎤</button>
             <button id="chat-send" class="h-10 px-4 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">Send</button>
           </div>
         </div>
       </section>
     </div>
-    <p class="text-xs muted2 mt-3">Visible to Valeo staff only (admin + support), never to partner agencies. Staff replies show to both sides as "Valeo Support". ⚑ = the message contains a phone number, email or social account. Removing messages and deleting chats is admin-only.</p>
+    <p class="text-xs muted2 mt-3">Visible to Valeo staff only (admin + support), never to partner agencies. Staff replies show to both sides as "Valeo Support". ⚑ = the message contains a phone number, email or social account. Admin and support can edit, remove or react to any message (hover a message); deleting a whole chat is admin-only. 📞 = the family asked Valeo to contact them.</p>
   </div>
 
   <!-- Chat links + devices modal -->
+  <div id="dir-modal" class="modal-backdrop hidden">
+    <div class="modal-card card rounded-2xl p-5 w-full" style="max-width:780px;max-height:90vh;overflow-y:auto">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="font-bold text-lg">&#128199; Babysitter phone directory</h3>
+        <button id="dir-close" class="muted2 text-xl leading-none" type="button">&times;</button>
+      </div>
+      <p class="text-xs muted2 mb-3">Stored securely in Firestore, not in the page. Valeo staff see every number; each homecare partner sees only its own agency's babysitters (set the agency correctly). Used for the Call / WhatsApp buttons and chat invites.</p>
+      <div class="dir-add">
+        <input id="dir-new-name" list="dir-names" class="icon-input h-9 px-2 rounded-lg border brd text-sm" placeholder="Babysitter name (as in bookings)">
+        <input id="dir-new-agency" list="dir-agencies" class="icon-input h-9 px-2 rounded-lg border brd text-sm" placeholder="Agency">
+        <input id="dir-new-phone" type="tel" class="icon-input h-9 px-2 rounded-lg border brd text-sm" placeholder="Phone +9665…">
+        <input id="dir-new-wa" type="tel" class="icon-input h-9 px-2 rounded-lg border brd text-sm" placeholder="WhatsApp (if different)">
+        <button id="dir-add-btn" type="button" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">Add</button>
+      </div>
+      <div class="flex items-center gap-2 my-3">
+        <input id="dir-search" class="icon-input h-9 px-3 rounded-lg border brd text-sm flex-1" placeholder="Search name, agency or number">
+        <button id="dir-import" type="button" class="h-9 px-3 rounded-lg border brd text-sm">&#11014; Import file</button>
+        <input id="dir-import-file" type="file" accept=".json,application/json" class="hidden">
+      </div>
+      <div id="dir-list" class="grid gap-1.5"></div>
+      <datalist id="dir-names"></datalist><datalist id="dir-agencies"></datalist>
+    </div>
+  </div>
+
   <div id="chatlink-modal" class="modal-backdrop hidden">
     <div class="modal-card card rounded-2xl p-5 w-full" style="max-width:560px;max-height:90vh;overflow-y:auto">
       <div class="flex items-center justify-between mb-1">
@@ -1002,6 +1076,7 @@
 
   <!-- BABYSITTER PROFILES -->
   <div id="profiles-container" class="hidden">
+    <div class="flex justify-end mb-2 admin-only"><button id="dir-open" type="button" class="h-9 px-3 rounded-lg border brd text-sm font-semibold">&#128199; Phone directory</button></div>
     <div id="profiles-summary" class="flex flex-wrap gap-2 mb-4"></div>
     <div id="profiles-list"></div>
     <p id="profiles-note" class="text-xs muted2 mt-3"></p>
@@ -1034,11 +1109,11 @@
     <div id="mpane-status">
       <div class="space-y-2 text-sm muted mb-4">
         <div class="flex justify-between gap-3"><span>Order ID</span><span class="font-mono text-xs muted2 truncate" id="modal-order-id">&mdash;</span></div>
-        <div class="flex justify-between"><span>Customer phone</span><a id="modal-customer-phone" class="text-right font-medium" style="color:var(--gold-dark)">&mdash;</a></div>
+        <div class="flex justify-between" id="modal-phone-row"><span>Customer phone</span><a id="modal-customer-phone" class="text-right font-medium" style="color:var(--gold-dark)">&mdash;</a></div>
         <div class="flex justify-between"><span>Time</span><span id="modal-time">&mdash;</span></div>
         <div class="flex justify-between"><span>Duration</span><span id="modal-duration">&mdash;</span></div>
         <div class="flex justify-between"><span>Package</span><span id="modal-package" class="text-right">&mdash;</span></div>
-        <div class="flex justify-between"><span>Home care</span><span id="modal-homecare" class="text-right">&mdash;</span></div>
+        <div class="flex justify-between" id="modal-homecare-row"><span>Home care</span><span id="modal-homecare" class="text-right">&mdash;</span></div>
         <div class="flex justify-between"><span>City</span><span id="modal-city" class="text-right">&mdash;</span></div>
         <div class="flex justify-between"><span>B2B partner</span><span id="modal-b2b" class="text-right">&mdash;</span></div>
         <div class="flex justify-between"><span>Booking type</span><span id="modal-btype" class="text-right">&mdash;</span></div>
@@ -1081,6 +1156,8 @@
       </div>
 
       <div id="modal-locations" class="mt-4 grid grid-cols-2 gap-2">
+        <a id="modal-track-nurse" target="_blank" rel="noopener noreferrer" class="hidden col-span-2 block text-center px-3 py-2.5 rounded-lg text-sm font-bold hover:opacity-90" style="background:#10b981;color:#fff">&#128205; Track nurse (live)</a>
+        <p id="modal-track-wait" class="hidden col-span-2 text-xs muted2 italic text-center">&#128205; The live tracking link appears here once the nurse app creates it (about 30 minutes before the visit).</p>
         <a id="modal-client-loc" target="_blank" rel="noopener noreferrer" class="hidden col-span-2 block text-center px-3 py-2 rounded-lg text-sm font-semibold border brd hover:opacity-80" style="color:var(--text)">&#127968; Client location &amp; ETA</a>
         <a id="modal-call-nurse" class="hidden block text-center px-3 py-2 rounded-lg text-sm font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">&#128222; Call nurse</a>
         <a id="modal-wa-nurse" target="_blank" rel="noopener noreferrer" class="hidden block text-center px-3 py-2 rounded-lg text-sm font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">&#128172; WhatsApp nurse</a>
@@ -1270,6 +1347,8 @@
     homecare:    ["Home Care","HomeCare","Home_Care","Home Care Name","HomeCareName","homeCare","Agency","Partner","Home Care Partner","Provider","Vendor"],
     city:        ["City","city","Emirate","emirate","Area","area","Location","location","Region","region","Zone","zone"],
     bookingType: ["Booking Type","BookingType","Booking_Type","bookingType","Babysitter Type","Booking Frequency","Frequency","Engagement","Engagement Type","Plan","Subscription","Recurrence","Daily/Monthly","Type"],
+    // Nurse-app live tracking link (add it to the n8n "Stamp" node as trackingUrl once its source is confirmed)
+    trackingUrl: ["trackingUrl","trackingLink","Tracking Link","Tracking URL","Nurse Tracking Link","Nurse Tracking URL","nurseTrackingUrl","liveTrackingUrl","Live Tracking Link","tracking_url","tracking_link"],
     b2bPartner:  ["B2B Partner","B2B Partner Name","B2B_Partner","b2bPartner","B2B","B2B Name","Corporate Partner","Corporate Client","Corporate","Account Name","Company Name","Client Company"],
     nurseStarted:   ["Nurse Started At (KSA)","Nurse Started At","NurseStartedAt","nurseStartedAt","Nurse Start Time","Nurse Login Time","Started At","Shift Started At"],
     nurseLocation:  ["Nurse Live Location","Nurse Location","Nurse Map","Nurse Location URL","Nurse Live Location URL","Nurse Map URL","Live Location","Nurse ETA"],
@@ -1534,7 +1613,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
    function passCategory(d) {
       const c = subcategoryOf(d) || categoryOf(d);
     // Homecare can ONLY ever see babysitting / elderly care — never medical or other.
-    if (isHomecare) return BABYSITTING_CATS.has(c);
+    if (isHomecare || isB2B) return BABYSITTING_CATS.has(c);
     if (catMajor === "babysitting") return BABYSITTING_CATS.has(c);
     // Medical major: only true medical sub-categories; optional sub-filter narrows further.
     if (!MEDICAL_CATS.has(c)) return false;
@@ -1543,79 +1622,10 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   const slug = name => String(name).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
   const rosterMap = {}; ROSTER.forEach(r => { rosterMap[slug(r.name)] = r; });
 
-  // Babysitter contact directory (baked in). Attached to each nurse via fuzzy
-  // identity (idKey), so spelling differences between this list and the booking
-  // names still resolve. Phone = tel: link, WhatsApp = wa.me link (digits only).
-  const NURSE_CONTACTS = [
-    { name:"Aga kendik mangelen", phone:"+966531289769", whatsapp:"+966531289769" },
-    { name:"Aiza", phone:"+966508305259", whatsapp:"+966508305259" },
-    { name:"Alaa mohamed", phone:"+966532593632", whatsapp:"+966532593632" },
-    { name:"Almalyn", phone:"+966544581073", whatsapp:"+966544581073" },
-    { name:"Aloha H Saldivar", phone:"+966502566941", whatsapp:"+966502566941" },
-    { name:"Anabel", phone:"+966575258393", whatsapp:"+966575258393" },
-    { name:"Angelita C. Valdez", phone:"+966565877408", whatsapp:"+966565877408" },
-    { name:"Arua Abdullah", phone:"+966532242483", whatsapp:"+966532242483" },
-    { name:"Asmaliya Dica Disoma", phone:"+966508071482", whatsapp:"+966508071482" },
-    { name:"Bai Alleha Manonsol", phone:"+966590370031", whatsapp:"+966590370031" },
-    { name:"Baico Tilar Dipolo", phone:"+966565137748", whatsapp:"+966565137748" },
-    { name:"Bayan abd elaziz", phone:"+966567792724", whatsapp:"+9667792724" },
-    { name:"Criselda Pando Peralta", phone:"+966563475283", whatsapp:"+966563475283" },
-    { name:"Dhyana Breeze Catalma", phone:"+966549658349", whatsapp:"+966549658349" },
-    { name:"Divina", phone:"+966575253442", whatsapp:"+966575253442" },
-    { name:"Elma", phone:"+966500914210", whatsapp:"+966500914210" },
-    { name:"Ema Aja Isnain", phone:"+966539240094", whatsapp:"+966539240094" },
-    { name:"Esmalia LARIOSA GELACIO", phone:"+966549128961", whatsapp:"+966549128961" },
-    { name:"Eva ngeline Aller a Ocampo", phone:"+966572514515", whatsapp:"+966572514515" },
-    { name:"Evangeline Pelosas", phone:"+966577419143", whatsapp:"+966577419143" },
-    { name:"Florevel Tigle Inicial", phone:"+966501074368", whatsapp:"+966501074368" },
-    { name:"Floriza Bihas Alviz", phone:"+966561779230", whatsapp:"+966561779230" },
-    { name:"Gillian", phone:"+966556529302", whatsapp:"+966556529302" },
-    { name:"Honey Lane B. Tamondong", phone:"+966506799815", whatsapp:"+966506799815" },
-    { name:"Jazmen A. Daliasen", phone:"+966545031383", whatsapp:"+966545031383" },
-    { name:"JE-ANN Z. PABELLANO", phone:"+966538814287", whatsapp:"+966538814287" },
-    { name:"Jean Montesilio", phone:"+966542814464", whatsapp:"+966542814464" },
-    { name:"Jennifer M. Royo", phone:"+966546094815", whatsapp:"+966546094815" },
-    { name:"Jocelyn Buang Aplasen", phone:"+966506661294", whatsapp:"+966506661294" },
-    { name:"Liezel Boncasin", phone:"+966575136070", whatsapp:"+966575136070" },
-    { name:"Lilibeth Nortes", phone:"+966575152700", whatsapp:"+966575152700" },
-    { name:"Loren a B. Abog", phone:"+966542813926", whatsapp:"+966542813926" },
-    { name:"Ma ry Ka ye", phone:"+966598606830", whatsapp:"+966598606830" },
-    { name:"Mahmoud fawzy", phone:"+966591690509", whatsapp:"+966591690509" },
-    { name:"Mahomud amin", phone:"+966509964983", whatsapp:"+966548093228" },
-    { name:"Marcelyn Matayao", phone:"+966509178432", whatsapp:"+966509178432" },
-    { name:"Margie", phone:"+966559209879", whatsapp:"+966559209879" },
-    { name:"Margie Billanon Gabaisen", phone:"+966541023796", whatsapp:"+966541023796" },
-    { name:"Maria Fe", phone:"+966575734278", whatsapp:"+966575734278" },
-    { name:"Mariam A Salik", phone:"+966572139872", whatsapp:"+966572139872" },
-    { name:"Maribel Jimenez", phone:"+966551465429", whatsapp:"+966551465429" },
-    { name:"Maricel alaman", phone:"+966546035581", whatsapp:"+966546035581" },
-    { name:"Maricel bulan", phone:"+966551077821", whatsapp:"+966551077821" },
-    { name:"Maricel Llanzana", phone:"+9665509447925", whatsapp:"+9665509447925" },
-    { name:"Mary Cris Cansica", phone:"+9660553749369", whatsapp:"+9660553749369" },
-    { name:"Mary Donna Manjares Valdez", phone:"+966533051454", whatsapp:"+966533051454" },
-    { name:"MaryAnn Demetrio", phone:"+966503223092", whatsapp:"+966503223092" },
-    { name:"Mona Akon Anong", phone:"+966535282285", whatsapp:"+966535282285" },
-    { name:"Mylene limgas Malan", phone:"+966557457963", whatsapp:"+966557457963" },
-    { name:"Nermeen Ahmed", phone:"+966507255405", whatsapp:"+966507255405" },
-    { name:"Noraida Mutia Madale", phone:"+966537850430", whatsapp:"+966537850430" },
-    { name:"Norfa", phone:"+966575147728", whatsapp:"+966575147728" },
-    { name:"Norfaisa Conel", phone:"+966545400927", whatsapp:"+966545400927" },
-    { name:"Racma Samad", phone:"+966547558708", whatsapp:"+966547558708" },
-    { name:"Rayjana Gubat Palman", phone:"+966572206654", whatsapp:"+966572206654" },
-    { name:"Rechelle Tarrobago Abina", phone:"+966533627748", whatsapp:"+966533627748" },
-    { name:"Ria Gutierez", phone:"+966537078638", whatsapp:"+966537078638" },
-    { name:"Rosalie L Cane", phone:"+966576756610", whatsapp:"+966576756610" },
-    { name:"Rosario Gajardo", phone:"+966542814292", whatsapp:"+966542814292" },
-    { name:"Rufa", phone:"+966534716313", whatsapp:"+966534716313" },
-    { name:"Saguira T Kanakan", phone:"+966598177409", whatsapp:"+966598177409" },
-    { name:"Salma awaad", phone:"+966541912248", whatsapp:"+966541912248" },
-    { name:"Salvacion Dumaya Blam", phone:"+966565286604", whatsapp:"+966565286604" },
-    { name:"Sharon Panganiban", phone:"+966504540098", whatsapp:"+966504540098" },
-    { name:"Sitti Nurisa", phone:"+966556588064", whatsapp:"+966556588064" },
-    { name:"Theresa A. Moscoso", phone:"+966553517410", whatsapp:"+966553517410" },
-    { name:"Veronica Fidalgo", phone:"+966546335874", whatsapp:"+966546335874" },
-    { name:"Warda Inog Zacaria", phone:"+9660570311068", whatsapp:"+9660570311068" },
-  ];
+  // Babysitter phone directory: stored in Firestore "nurseContacts" (staff see all numbers, a homecare
+  // partner sees only its own agency's babysitters), so no phone number is ever in this page's source.
+  // Admins manage it from the Profiles tab: 📇 Phone directory. Matched to nurses by exact identity (idKey).
+  let NURSE_CONTACTS = [];
 
   // ---------- NAME REPAIR ----------
   // Some names arrive from the source with corrupted spacing (spaces broken INTO
@@ -2336,7 +2346,7 @@ function setTabLoading(containerId, on) {
   function nurseLabelHTML(nurseName, hasConflict) {
     const hc = homeCareOf(nurseName);
     // Homecare users don't need the agency repeated on every row (it's always theirs).
-    const showHc = hc && !isHomecare;
+    const showHc = hc && !isHomecare && !isB2B;
     return `<span class="h-3 w-3 rounded-full shrink-0" style="background:${colorFor(nurseName)}"></span>
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-1">
@@ -2383,12 +2393,17 @@ function setTabLoading(containerId, on) {
   // arbitrary period, so they fetch exactly their period once and cache it.
   const periodCache = new Map();   // "loKey|hiKey|role|agency" -> array of {id,data}
   async function fetchPeriod(loKey, hiKey) {
-    const cacheKey = `${loKey}|${hiKey}|${currentRole}|${currentAgency}`;
+    const cacheKey = `${loKey}|${hiKey}|${currentRole}|${currentAgency}|${currentB2B}`;
     if (periodCache.has(cacheKey)) return periodCache.get(cacheKey);
     // loKey/hiKey are "YYYY-MM-DD" strings → convert to Date bounds (inclusive).
     const lo = new Date(loKey + "T00:00:00Z");
     const hi = new Date(hiKey + "T23:59:59Z");
      const loNum = keyToNum(loKey), hiNum = keyToNum(hiKey);
+    if (isB2B) {   // partner client: their bookings only; date filter in the browser (no extra Firestore index needed)
+      const snapB = await getDocs(query(collection(db, COLLECTION_NAME), where("b2bPartnerName", "==", currentB2B)));
+      const outB = []; snapB.forEach(rec => { const n = Number(rec.data().slotDateNum) || keyToNum(bDateKey({ data: rec.data() }) || ""); if (n >= loNum && n <= hiNum) outB.push({ id: rec.id, data: rec.data() }); });
+      periodCache.set(cacheKey, outB); return outB;
+    }
     const src = isHomecare
       ? query(collection(db, COLLECTION_NAME),
           where("homecare", "==", currentAgency),
@@ -3168,6 +3183,103 @@ function setTabLoading(containerId, on) {
   }
   let activitySearch = "";
 
+  // ======================= BABYSITTER PHONE DIRECTORY (Firestore "nurseContacts") =======================
+  let contactsUnsub = null, dirSearch = "";
+  const contactId = name => slug(cleanNurseName(name)).slice(0, 120) || "unknown";
+  const contactAgencyFor = name => { const k = idKey(name); return (babysitterDocs[k] && babysitterDocs[k].agency) || (rosterMap[slug(cleanNurseName(name))] || {}).agency || homeCareOf(name) || ""; };
+  const cleanPhone = v => String(v || "").replace(/[^\d+]/g, "").replace(/(?!^)\+/g, "").slice(0, 20);
+  function startContactsListener() {
+    if (contactsUnsub || !(isStaff || (isHomecare && currentAgency))) return;   // B2B partner clients: never
+    const src = isStaff ? collection(db, "nurseContacts") : query(collection(db, "nurseContacts"), where("agency", "==", currentAgency));
+    contactsUnsub = onSnapshot(src, snap => {
+      const out = [];
+      snap.forEach(r => { const v = r.data() || {}; if (v.name) out.push({ id: r.id, name: String(v.name), phone: String(v.phone || ""), whatsapp: String(v.whatsapp || v.phone || ""), agency: String(v.agency || "") }); });
+      NURSE_CONTACTS = out; rebuildNameIndex();
+      const m = document.getElementById("dir-modal"); if (m && !m.classList.contains("hidden")) renderDirectory();
+    }, err => console.warn("phone directory:", err && err.code));
+  }
+  function openDirectory() {
+    if (!isAdmin) return;
+    dirSearch = ""; document.getElementById("dir-search").value = "";
+    const names = new Set(); Object.values(babysitterDocs).forEach(d => d.name && names.add(displayName(d.name))); allBookings.forEach(b => { const n = fieldVal(b.data, FIELD.nurseName); if (n && !/^unassigned$/i.test(n)) names.add(displayName(n)); });
+    document.getElementById("dir-names").innerHTML = [...names].sort().map(n => `<option value="${escapeHtml(n)}">`).join("");
+    const ags = new Set(); Object.values(babysitterDocs).forEach(d => d.agency && ags.add(d.agency)); NURSE_CONTACTS.forEach(c => c.agency && ags.add(c.agency));
+    document.getElementById("dir-agencies").innerHTML = [...ags].sort().map(a => `<option value="${escapeHtml(a)}">`).join("");
+    document.getElementById("dir-modal").classList.remove("hidden"); renderDirectory();
+  }
+  function renderDirectory() {
+    const q = dirSearch.trim().toLowerCase();
+    const known = new Set(); allBookings.forEach(b => { const n = fieldVal(b.data, FIELD.nurseName); if (n) known.add(idKey(n)); }); Object.keys(babysitterDocs).forEach(k => known.add(k));
+    const list = NURSE_CONTACTS.slice().sort((a, b) => a.name.localeCompare(b.name)).filter(c => !q || (c.name + " " + c.agency + " " + c.phone).toLowerCase().includes(q));
+    const box = document.getElementById("dir-list");
+    box.innerHTML = list.length ? list.map(c => `<div class="dir-row${known.has(idKey(c.name)) ? "" : " nomatch"}" data-id="${escapeHtml(c.id)}">
+        <span class="dir-name" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</span>
+        <input data-f="agency" list="dir-agencies" class="icon-input h-8 px-2 rounded-lg border brd text-xs" value="${escapeHtml(c.agency)}" placeholder="Agency (needed for partner access)">
+        <input data-f="phone" type="tel" class="icon-input h-8 px-2 rounded-lg border brd text-xs" value="${escapeHtml(c.phone)}">
+        <input data-f="whatsapp" type="tel" class="icon-input h-8 px-2 rounded-lg border brd text-xs" value="${escapeHtml(c.whatsapp)}">
+        <button type="button" class="chat-act" data-dir-save>Save</button><button type="button" class="chat-act danger" data-dir-del title="Delete">&#128465;</button></div>`).join("")
+      : `<div class="p-4 text-center text-sm muted2">${NURSE_CONTACTS.length ? "No match." : "No numbers yet. Use <b>Import file</b> once with the file Ahmed received, or add them one by one above."}</div>`;
+    const noAg = NURSE_CONTACTS.filter(c => !c.agency).length;
+    if (noAg && !q) box.insertAdjacentHTML("afterbegin", `<div class="text-[11px]" style="color:#d97706">${noAg} number(s) have no agency, so only Valeo staff can see them.</div>`);
+  }
+  async function saveContact(name, agency, phone, whatsapp) {
+    const id = contactId(name);
+    await setDoc(doc(db, "nurseContacts", id), { name: cleanNurseName(name), agency: String(agency || "").trim(), phone: cleanPhone(phone), whatsapp: cleanPhone(whatsapp || phone),
+      updatedAt: serverTimestamp(), updatedBy: currentUserEmail || "" }, { merge: true });
+    return id;
+  }
+  { const o = document.getElementById("dir-open"); if (o) o.addEventListener("click", openDirectory); }
+  { const x = document.getElementById("dir-close"); if (x) x.addEventListener("click", () => document.getElementById("dir-modal").classList.add("hidden")); }
+  { const m = document.getElementById("dir-modal"); if (m) m.addEventListener("click", e => { if (e.target === m) m.classList.add("hidden"); }); }
+  { const q = document.getElementById("dir-search"); if (q) q.addEventListener("input", e => { dirSearch = e.target.value; renderDirectory(); }); }
+  { const nm = document.getElementById("dir-new-name"); if (nm) nm.addEventListener("change", () => { const ag = document.getElementById("dir-new-agency"); if (!ag.value) ag.value = contactAgencyFor(nm.value); }); }
+  { const ad = document.getElementById("dir-add-btn"); if (ad) ad.addEventListener("click", async () => {
+    const name = document.getElementById("dir-new-name").value.trim(), phone = document.getElementById("dir-new-phone").value;
+    if (!name || cleanPhone(phone).replace(/\D/g, "").length < 9) { alert("Enter the babysitter's name and a full phone number."); return; }
+    try {
+      await saveContact(name, document.getElementById("dir-new-agency").value || contactAgencyFor(name), phone, document.getElementById("dir-new-wa").value);
+      ["dir-new-name","dir-new-agency","dir-new-phone","dir-new-wa"].forEach(id => { document.getElementById(id).value = ""; });
+      logActivity("Phone directory: number added", "", cleanNurseName(name));
+    } catch (e) { alert("Couldn't save (" + (e.code || e.message) + "). Only admins can edit the directory."); }
+  }); }
+  { const box = document.getElementById("dir-list"); if (box) box.addEventListener("click", async e => {
+    const row = e.target.closest(".dir-row"); if (!row) return;
+    const c = NURSE_CONTACTS.find(x => x.id === row.dataset.id); if (!c) return;
+    if (e.target.closest("[data-dir-save]")) {
+      const v = f => row.querySelector(`[data-f="${f}"]`).value;
+      if (cleanPhone(v("phone")).replace(/\D/g, "").length < 9) { alert("Enter a full phone number."); return; }
+      try {
+        await setDoc(doc(db, "nurseContacts", c.id), { agency: v("agency").trim(), phone: cleanPhone(v("phone")), whatsapp: cleanPhone(v("whatsapp") || v("phone")), updatedAt: serverTimestamp(), updatedBy: currentUserEmail || "" }, { merge: true });
+        logActivity("Phone directory: number updated", "", c.name);
+      } catch (err) { alert("Couldn't save (" + (err.code || err.message) + ")."); }
+    }
+    if (e.target.closest("[data-dir-del]")) {
+      if (!confirm(`Delete ${c.name}'s number from the directory?`)) return;
+      try { await deleteDoc(doc(db, "nurseContacts", c.id)); logActivity("Phone directory: number deleted", "", c.name); }
+      catch (err) { alert("Couldn't delete (" + (err.code || err.message) + ")."); }
+    }
+  }); }
+  { const ib = document.getElementById("dir-import"), fi = document.getElementById("dir-import-file");
+    if (ib && fi) { ib.addEventListener("click", () => fi.click());
+      fi.addEventListener("change", async () => {
+        const f = fi.files && fi.files[0]; fi.value = ""; if (!f) return;
+        let arr; try { arr = JSON.parse(await f.text()); } catch (e) { alert("That file isn't a valid directory file (JSON)."); return; }
+        if (!Array.isArray(arr)) { alert("That file isn't a directory list."); return; }
+        const rows = arr.filter(r => r && r.name && cleanPhone(r.phone || r.whatsapp).replace(/\D/g, "").length >= 9);
+        if (!rows.length) { alert("No usable entries found."); return; }
+        if (!confirm(`Import ${rows.length} phone number(s)? Existing entries with the same name are updated.`)) return;
+        try {
+          for (let i = 0; i < rows.length; i += 400) {
+            const bt = writeBatch(db);
+            rows.slice(i, i + 400).forEach(r => bt.set(doc(db, "nurseContacts", contactId(r.name)), { name: cleanNurseName(r.name), agency: String(r.agency || contactAgencyFor(r.name) || ""),
+              phone: cleanPhone(r.phone || r.whatsapp), whatsapp: cleanPhone(r.whatsapp || r.phone), updatedAt: serverTimestamp(), updatedBy: currentUserEmail || "" }, { merge: true }));
+            await bt.commit();
+          }
+          logActivity("Phone directory: imported", "", rows.length + " numbers");
+          alert(`Imported ${rows.length} number(s). You can now delete the import file from your computer.`);
+        } catch (e) { alert("Import failed (" + (e.code || e.message) + "). Only admins can import, and the new Firestore rules must be published."); }
+      }); } }
+
   // ======================= FAMILY <-> BABYSITTER CHAT (admin + support) =======================
   // One ongoing chat per family + babysitter, tagged with the booking's order details. Families and
   // babysitters open it by secret link (+ access code) on chat.html; staff run everything from here.
@@ -3182,7 +3294,21 @@ function setTabLoading(containerId, on) {
   const CHAT_LINK_DAYS = 30;        // new links expire after 30 days unless staff extend them
   let chatsList = [], chatsUnsub = null, chatSel = null, chatMsgs = [], chatMsgsUnsub = null, chatSelKeys = null;
   let chatLiveUnsub = null, chatLive = {}, chatFilter = "active", chatSearch = "", chatScrollEnd = false;
-  const chatFileCache = new Map();
+  let chatInbox = [], chatInboxUnsub = null, chatSelInbox = [], chatSelInboxUnsub = null, chatShowDone = false;
+  let chatEditing = null, chatMembers = {};
+  const chatFileCache = new Map(), chatBlobUrls = new Map();
+  const CHAT_REACTIONS = ["❤️", "👍", "👏", "🙌", "🙏", "😢", "👎"];
+  const CHAT_PRAISE = { ontime: "⏰ On time", caring: "💛 Kind & caring", kids: "🧸 Kids loved her", fun: "🎨 Fun activities", tidy: "🧺 Clean & tidy", comms: "💬 Great communication", safe: "🛡️ Safe & attentive" };
+  const CHAT_INBOX_LABEL = { booking: "Change or cancel a booking", billing: "Billing & payment", concern: "A concern about a visit", other: "Something else" };       // call-back reasons
+  const CHAT_FB_LABEL = { sitter: "The babysitter", booking: "Booking & schedule", app: "App & payment", other: "Something else" };                                     // feedback topics
+  const chatInboxTopic = x => (x.type === "feedback" ? CHAT_FB_LABEL : CHAT_INBOX_LABEL)[x.topic] || x.topic || "";
+  const CHAT_WHEN = { asap: "As soon as possible", morning: "Morning", afternoon: "Afternoon", evening: "Evening" };
+  const chatDur = s => { s = Math.max(0, Math.round(Number(s) || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  // Chat is for Valeo's own (B2C) families only: never for a B2B partner's clients (e.g. Mumzworld bookings).
+  function isB2BBooking(d) { const v = String(fieldVal(d, FIELD.b2bPartner) || "").trim(); return !!v && !/^(-|n\/?a|none|null|b2c|valeo|direct)$/i.test(v); }
+  // Babysitter photo for the family's chat header: roster photo, else her public gallery profile is read by the chat page itself.
+  const chatSitterPhoto = slug => { const u = (babysitterDocs && babysitterDocs[slug]) || (typeof bsUniverse !== "undefined" && bsUniverse[slug]) || {}; const p = String(u.photoUrl || "").trim(); return /^https:\/\//i.test(p) ? p : ""; };
+  const chatProfileId = name => "bs_" + String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60);
 
   function randToken(n) {
     const a = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
@@ -3233,7 +3359,7 @@ function setTabLoading(containerId, on) {
   }
   const chatAgo = ms => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 45 ? "just now" : s < 3600 ? Math.round(s/60) + " min ago" : Math.round(s/3600) + " h ago"; };
   const chatById = id => chatsList.find(c => c.id === id) || null;
-  const chatTitle = c => (c.familyName || "Family") + " & " + (c.sitterName || "Babysitter");
+  const chatTitle = c => (c.familyName || "Family") + " × Valeo Babysitter " + (c.sitterName || "");
   const chatStatusPill = c => c.status === "paused" ? '<span class="chat-pill paused">⏸ Paused</span>' : c.status === "archived" ? '<span class="chat-pill closed">Closed</span>' : "";
   const chatOrderChip = (c, small) => c.orderId ? `<span class="chat-tag order" title="${escapeHtml(c.orderIdType || "")}${c.mainOrderMissing ? " (main order ID isn't synced yet, showing the child order)" : ""}">#${escapeHtml(c.orderId)}${small ? "" : ` <small>${escapeHtml(c.orderIdType || "")}</small>`}</span>` : "";
 
@@ -3268,17 +3394,21 @@ function setTabLoading(containerId, on) {
     ? `Hello, you have a new message from ${c.sitterName || "your babysitter"} on Valeo. Open your chat:\n${link}\n\nلديك رسالة جديدة من ${c.sitterName || "جليسة الأطفال"} عبر فاليو. افتح المحادثة:\n${link}`
     : `Hi ${c.sitterName || ""}, you have a new message from the ${c.familyName || ""} family on Valeo. Open your chat:\n${link}`;
 
-  // ---- live list of chats (staff) ----
+  // ---- live list of chats (staff) + open family requests (call-backs, feedback) ----
+  function updateChatsBadge() {
+    const unread = chatsList.filter(c => c.status !== "archived" && c.unreadStaff).length;
+    const n = unread + chatInbox.length;
+    const bd = document.getElementById("chats-badge");
+    if (bd) { bd.textContent = n; bd.classList.toggle("hidden", !n); bd.title = `${unread} unread chat(s), ${chatInbox.length} open request(s)`; }
+    try { syncMobileBadges(); } catch (e) {}
+  }
   function startChatsListener() {
     if (!isStaff || chatsUnsub) return;
     try {
       chatsUnsub = onSnapshot(query(collection(db, "chats"), orderBy("lastMessageAt", "desc"), limit(300)), snap => {
         const out = []; snap.forEach(r => out.push({ id: r.id, ...r.data({ serverTimestamps: "estimate" }) }));
         chatsList = out;
-        const unread = out.filter(c => c.status !== "archived" && c.unreadStaff).length;
-        const bd = document.getElementById("chats-badge");
-        if (bd) { bd.textContent = unread; bd.classList.toggle("hidden", !unread); }
-        try { syncMobileBadges(); } catch (e) {}
+        updateChatsBadge();
         if (viewMode === "chats") {
           renderChatList();
           const cur = chatById(chatSel);
@@ -3286,6 +3416,11 @@ function setTabLoading(containerId, on) {
           else if (chatSel && snap.size && !out.some(c => c.id === chatSel)) closeChatPane();   // deleted elsewhere
         }
       }, err => console.warn("chats listener:", err && err.code));
+      chatInboxUnsub = onSnapshot(query(collection(db, "chatInbox"), where("status", "==", "open"), limit(300)), snap => {
+        const out = []; snap.forEach(r => out.push({ id: r.id, ...r.data({ serverTimestamps: "estimate" }) }));
+        chatInbox = out; updateChatsBadge();
+        if (viewMode === "chats") renderChatList();
+      }, err => console.warn("chat inbox listener:", err && err.code));
     } catch (e) { console.warn("chats listener setup:", e); }
   }
 
@@ -3304,6 +3439,7 @@ function setTabLoading(containerId, on) {
       if (chatFilter === "unread") return !!c.unreadStaff;
       if (chatFilter === "flagged") return !!c.flaggedAt;
       if (chatFilter === "paused") return c.status === "paused";
+      if (chatFilter === "requests") return chatInbox.some(x => x.chatId === c.id);
       return true;
     }).filter(c => !q || [c.familyName, c.sitterName, c.agency, c.userId, c.orderId, c.package, c.plan, ...(c.orderRefs || [])].join(" ").toLowerCase().includes(q));
     if (!list.length) {
@@ -3316,14 +3452,14 @@ function setTabLoading(containerId, on) {
       return `<button type="button" class="chat-item${c.id === chatSel ? " sel" : ""}" data-chat="${escapeHtml(c.id)}">
         <div class="flex items-center gap-2"><span class="font-semibold text-sm truncate flex-1">${escapeHtml(chatTitle(c))}</span><span class="text-[10px] muted2 shrink-0">${chatWhen(c.lastMessageAt)}</span></div>
         <div class="flex items-center gap-1.5 mt-1 flex-wrap">${chatOrderChip(c, true)}${c.plan ? `<span class="chat-tag">${escapeHtml(c.plan)}</span>` : ""}${chatStatusPill(c)}</div>
-        <div class="flex items-center gap-2 mt-1"><span class="text-xs muted truncate flex-1">${prev}</span>${c.flaggedAt ? '<span class="chat-flag" title="Contact details were shared">⚑</span>' : ""}${(c.unreadStaff && c.status !== "archived") ? '<span class="chat-dot" title="Unread"></span>' : ""}</div>
+        <div class="flex items-center gap-2 mt-1"><span class="text-xs muted truncate flex-1">${prev}</span>${chatInbox.some(x => x.chatId === c.id && x.type === "callback") ? '<span title="The family asked Valeo to contact them">📞</span>' : ""}${chatInbox.some(x => x.chatId === c.id && x.type === "feedback") ? '<span title="New feedback for Valeo">📝</span>' : ""}${c.flaggedAt ? '<span class="chat-flag" title="Contact details were shared">⚑</span>' : ""}${(c.unreadStaff && c.status !== "archived") ? '<span class="chat-dot" title="Unread"></span>' : ""}</div>
       </button>`;
     }).join("");
     wrap.querySelectorAll("[data-chat]").forEach(b => b.addEventListener("click", () => selectChat(b.getAttribute("data-chat"))));
   }
 
   async function selectChat(cid) {
-    chatSel = cid; chatSelKeys = null; chatMsgs = []; chatLive = {}; chatScrollEnd = true;
+    chatSel = cid; chatSelKeys = null; chatMsgs = []; chatLive = {}; chatScrollEnd = true; chatEditing = null; chatSelInbox = []; chatMembers = {}; chatShowDone = false;
     try { history.replaceState(null, "", "#chats=" + cid); } catch (e) {}
     document.getElementById("chat-shell").classList.add("has-sel");
     document.getElementById("chat-empty").classList.add("hidden");
@@ -3332,6 +3468,14 @@ function setTabLoading(containerId, on) {
     document.getElementById("chat-msgs").innerHTML = '<div class="p-6 text-center text-sm muted2">Loading…</div>';
     if (chatMsgsUnsub) { chatMsgsUnsub(); chatMsgsUnsub = null; }
     if (chatLiveUnsub) { chatLiveUnsub(); chatLiveUnsub = null; }
+    if (chatSelInboxUnsub) { chatSelInboxUnsub(); chatSelInboxUnsub = null; }
+    renderChatInbox();
+    chatSelInboxUnsub = onSnapshot(query(collection(db, "chatInbox"), where("chatId", "==", cid)), snap => {
+      if (chatSel !== cid) return;
+      const out = []; snap.forEach(r => out.push({ id: r.id, ...r.data({ serverTimestamps: "estimate" }) }));
+      chatSelInbox = out; renderChatInbox();
+    }, err => console.warn("chat requests:", err && err.code));
+    getDocs(collection(db, "chats", cid, "members")).then(ms => { if (chatSel !== cid) return; ms.forEach(r => { chatMembers[r.id] = (r.data() || {}).role; }); renderChatMsgs(); }).catch(() => {});
     chatMsgsUnsub = onSnapshot(query(collection(db, "chats", cid, "messages"), orderBy("at"), limitToLast(400)), snap => {
       if (chatSel !== cid) return;
       const out = []; snap.forEach(r => out.push({ id: r.id, ...r.data({ serverTimestamps: "estimate" }) }));
@@ -3343,13 +3487,17 @@ function setTabLoading(containerId, on) {
       chatLive = live; renderChatLive();
     }, err => console.warn("chat live:", err && err.code));
     try { const k = await getDoc(doc(db, "chatKeys", cid)); if (chatSel === cid) chatSelKeys = k.exists() ? k.data() : null; } catch (e) { chatSelKeys = null; }
-    if (chatSel === cid) renderChatHeader();
+    if (chatSel === cid) { renderChatHeader(); renderChatInbox(); }
     const c = chatById(cid); if (c && c.unreadStaff) updateDoc(doc(db, "chats", cid), { unreadStaff: false }).catch(() => {});
+    // Keep the family's view of the babysitter's photo current once photos are loaded into the roster.
+    if (c && c.sitterSlug) { const ph = chatSitterPhoto(c.sitterSlug); if (ph && ph !== c.sitterPhoto) updateDoc(doc(db, "chats", cid), { sitterPhoto: ph, sitterProfileId: c.sitterProfileId || chatProfileId(c.sitterName) }).catch(() => {}); }
   }
   function closeChatPane() {
     if (chatMsgsUnsub) { chatMsgsUnsub(); chatMsgsUnsub = null; }
     if (chatLiveUnsub) { chatLiveUnsub(); chatLiveUnsub = null; }
-    chatSel = null; chatSelKeys = null; chatMsgs = []; chatLive = {};
+    if (chatSelInboxUnsub) { chatSelInboxUnsub(); chatSelInboxUnsub = null; }
+    staffRecCancel(); chatStopAudio();
+    chatSel = null; chatSelKeys = null; chatMsgs = []; chatLive = {}; chatSelInbox = []; chatEditing = null;
     const sh = document.getElementById("chat-shell"); if (sh) sh.classList.remove("has-sel");
     const pane = document.getElementById("chat-pane"); if (pane) pane.classList.add("hidden");
     const em = document.getElementById("chat-empty"); if (em) em.classList.remove("hidden");
@@ -3368,8 +3516,9 @@ function setTabLoading(containerId, on) {
     const waS = k && !closed ? waSend(k.sitterPhone, chatNotifyText("sitter", c, chatLinkFor(c.id, "sitter", k.sitterKey))) : "";
     h.innerHTML = `<div class="flex items-start gap-2">
         <button type="button" id="chat-back" class="chat-back" title="Back to chats">‹</button>
+        ${(c.sitterPhoto || chatSitterPhoto(c.sitterSlug)) ? `<img class="chat-ava" src="${escapeHtml(c.sitterPhoto || chatSitterPhoto(c.sitterSlug))}" alt="${escapeHtml(c.sitterName || "")}" title="The family sees this photo">` : `<span class="chat-ava">${escapeHtml(String(c.sitterName || "B").slice(0, 1).toUpperCase())}</span>`}
         <div class="min-w-0 flex-1">
-          <div class="text-[10px] font-extrabold tracking-widest" style="color:var(--gold-dark)">VALEO FAMILY CHAT</div>
+          <div class="text-[10px] font-extrabold tracking-widest" style="color:var(--gold-dark)">🍼 VALEO FAMILY CHAT</div>
           <div class="font-bold text-base truncate">${escapeHtml(chatTitle(c))} ${chatStatusPill(c)}</div>
           <div class="flex flex-wrap gap-1.5 mt-1">${chatOrderChip(c)}${c.plan ? `<span class="chat-tag">${escapeHtml(c.plan)}</span>` : ""}${c.package ? `<span class="chat-tag">${escapeHtml(c.package)}</span>` : ""}${ag}${c.b2bPartner ? `<span class="chat-tag">B2B · ${escapeHtml(c.b2bPartner)}</span>` : ""}${c.city ? `<span class="chat-tag">${escapeHtml(c.city)}</span>` : ""}</div>
           <div class="text-[11px] muted2 mt-1 truncate">${seen("Family", c.clientReadAt)}${off("client")} · ${seen("Babysitter", c.sitterReadAt)}${off("sitter")}${exp ? ` · links ${exp > Date.now() ? "expire" : "expired"} ${new Date(exp).toLocaleDateString("en-GB", { day:"numeric", month:"short" })}` : ""}${(c.orderRefs || []).length > 1 ? ` · ${(c.orderRefs || []).length} orders linked` : ""}</div>
@@ -3390,8 +3539,8 @@ function setTabLoading(containerId, on) {
     document.getElementById("chat-export").addEventListener("click", () => exportChat(c.id));
     { const del = document.getElementById("chat-delete"); if (del) del.addEventListener("click", () => deleteChatForever(c.id)); }
     ["chat-wa-client", "chat-wa-sitter"].forEach(id => { const a = document.getElementById(id); if (a && a.getAttribute("href")) a.addEventListener("click", () => logActivity("Chat notify sent (" + (id === "chat-wa-client" ? "family" : "babysitter") + ")", c.bookingId || "", chatTitle(c))); });
-    const ta = document.getElementById("chat-input"), sb = document.getElementById("chat-send");
-    ta.disabled = closed; sb.disabled = closed;
+    const ta = document.getElementById("chat-input"), sb = document.getElementById("chat-send"), mic = document.getElementById("chat-mic");
+    ta.disabled = closed; sb.disabled = closed; if (mic) mic.disabled = closed;
     ta.placeholder = closed ? "Chat is closed. Reopen it to reply." : paused ? "Chat is paused for the family and babysitter. You can still post as Valeo Support…" : "Reply as Valeo Support…";
   }
 
@@ -3428,10 +3577,18 @@ function setTabLoading(containerId, on) {
   function chatMsgBody(m) {
     const type = m.type || "text";
     if (m.removed) return `<div class="chat-bubble removed">🚫 Message removed${m.removedBy ? " by " + escapeHtml(String(m.removedBy).split("@")[0]) : ""}</div>`;
+    if (chatEditing === m.id) return `<div class="chat-edit"><textarea id="chat-edit-ta" rows="2" maxlength="2000">${escapeHtml(m.text || "")}</textarea><div class="flex gap-1.5 mt-1.5 justify-end"><button type="button" class="chat-act" data-edit-cancel="1">Cancel</button><button type="button" class="chat-act" data-edit-save="${escapeHtml(m.id)}" style="background:var(--gold);border-color:var(--gold);color:#12151C">Save edit</button></div></div>`;
+    if (type === "praise") {
+      const c = chatById(chatSel) || {};
+      const tags = (m.tags || []).map(k => CHAT_PRAISE[k]).filter(Boolean);
+      return `<div class="chat-bubble chat-praise"><b>🌟 The ${escapeHtml(c.familyName || "")} family praised ${escapeHtml(c.sitterName || "")} 🌟</b>${tags.length ? `<div class="chat-praise-tags">${tags.map(x => `<span>${escapeHtml(x)}</span>`).join("")}</div>` : ""}${m.text ? `<div class="mt-1 italic" dir="auto">“${chatFmt(m.text)}”</div>` : ""}<div class="text-[10.5px] muted2 mt-1">Counts toward her incentives (Incentives tab)</div></div>`;
+    }
     if (type === "file") {
       const cap = m.text ? `<div class="mt-1" dir="auto">${chatFmt(m.text)}</div>` : "";
-      if (m.fileKind === "image" && m.thumb) return `<div class="chat-bubble chat-media"><button type="button" data-file="${escapeHtml(m.fileId)}" title="Open full size"><img src="${escapeHtml(m.thumb)}" alt="Photo" loading="lazy"></button>${cap}</div>`;
-      return `<div class="chat-bubble chat-card"><div class="flex items-center gap-2"><span class="chat-fileicon">${escapeHtml((String(m.fileName || "").split(".").pop() || "FILE").slice(0, 4).toUpperCase())}</span><span class="min-w-0"><b class="block truncate">${escapeHtml(m.fileName || "File")}</b><span class="text-[11px] opacity-70">${Math.max(1, Math.round((m.size || 0) / 1024))} KB</span></span></div>${cap}<div class="chat-card-acts"><button type="button" data-file="${escapeHtml(m.fileId)}">⬇ Download</button></div></div>`;
+      const parts = Number(m.parts) || 1;
+      if (m.fileKind === "audio") return `<div class="chat-bubble chat-voice"><button type="button" class="chat-vbtn" data-voice="${escapeHtml(m.fileId)}" data-parts="${parts}">▶ Play voice note · ${chatDur(m.dur)}</button><audio class="hidden" controls preload="none" data-audio="${escapeHtml(m.fileId)}"></audio>${cap}</div>`;
+      if (m.fileKind === "image" && m.thumb) return `<div class="chat-bubble chat-media"><button type="button" data-file="${escapeHtml(m.fileId)}" data-parts="${parts}" title="Open full size"><img src="${escapeHtml(m.thumb)}" alt="Photo" loading="lazy"></button>${cap}</div>`;
+      return `<div class="chat-bubble chat-card"><div class="flex items-center gap-2"><span class="chat-fileicon">${escapeHtml((String(m.fileName || "").split(".").pop() || "FILE").slice(0, 4).toUpperCase())}</span><span class="min-w-0"><b class="block truncate">${escapeHtml(m.fileName || "File")}</b><span class="text-[11px] opacity-70">${Math.max(1, Math.round((m.size || 0) / 1024))} KB</span></span></div>${cap}<div class="chat-card-acts"><button type="button" data-file="${escapeHtml(m.fileId)}" data-parts="${parts}">⬇ Download</button></div></div>`;
     }
     if (type === "location") {
       const until = chatTs(m.until);
@@ -3440,6 +3597,19 @@ function setTabLoading(containerId, on) {
     }
     const flagged = m.flagged === true || chatHasContact(m.text);   // re-checked here: never trust the sender's flag alone
     return `<div class="chat-bubble${flagged ? " flagged" : ""}" dir="auto">${chatFmt(m.text)}</div>`;
+  }
+  function chatWhoUid(uid) {
+    const c = chatById(chatSel) || {};
+    if (auth.currentUser && uid === auth.currentUser.uid) return "You";
+    const r = chatMembers[uid] || (chatMsgs.find(m => m.uid === uid) || {}).role;
+    return r === "client" ? (c.familyName || "Family") : r === "sitter" ? (c.sitterName || "Babysitter") : "Valeo";
+  }
+  function chatReactsHTML(m) {
+    const groups = {};
+    Object.entries(m.reactions || {}).forEach(([uid, e]) => { if (CHAT_REACTIONS.includes(e)) (groups[e] = groups[e] || []).push(uid); });
+    const keys = CHAT_REACTIONS.filter(e => groups[e]); if (!keys.length) return "";
+    const me = auth.currentUser && auth.currentUser.uid;
+    return `<div class="chat-reacts">${keys.map(e => `<button type="button" class="chat-rchip${groups[e].includes(me) ? " me" : ""}" data-react="${escapeHtml(m.id)}" data-e="${e}" title="${escapeHtml(groups[e].map(chatWhoUid).join(", "))}">${e}${groups[e].length > 1 ? `<small>${groups[e].length}</small>` : ""}</button>`).join("")}</div>`;
   }
   function renderChatMsgs() {
     const box = document.getElementById("chat-msgs"); if (!box) return;
@@ -3453,43 +3623,189 @@ function setTabLoading(containerId, on) {
       const role = (m.role === "client" || m.role === "sitter") ? m.role : "staff";
       const who = role === "client" ? (c.familyName || "Family") : role === "sitter" ? (c.sitterName || "Babysitter") : ("Valeo Support" + (m.by ? " · " + String(m.by).split("@")[0] : ""));
       const flagged = !m.removed && (m.flagged === true || chatHasContact(m.text));
-      const rm = (isAdmin && !m.removed) ? `<button type="button" class="chat-rm" data-rm="${escapeHtml(m.id)}" title="Remove this message for everyone">🗑 Remove</button>` : "";
-      items.push({ key: "m-" + m.id, html: `<div class="chat-row ${role}"><div class="chat-who">${escapeHtml(who)} · ${d.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" })}${flagged ? ' · <span class="chat-flag">⚑ contact details</span>' : ""}${rm}</div>${chatMsgBody(m)}</div>` });
+      const type = m.type || "text";
+      const canEdit = isStaff && !m.removed && type !== "location" && !(type === "file" && m.fileKind === "audio" && !m.text) && chatEditing !== m.id;
+      const acts = (isStaff && !m.removed && chatEditing !== m.id) ? `<span class="chat-acts">` +
+        `<button type="button" class="chat-mact" data-react-open="${escapeHtml(m.id)}" title="React">☺+</button>` +
+        (canEdit ? `<button type="button" class="chat-mact" data-edit="${escapeHtml(m.id)}" title="Edit this message for everyone">✏️ Edit</button>` : "") +
+        `<button type="button" class="chat-mact chat-rm" data-rm="${escapeHtml(m.id)}" title="Remove this message for everyone">🗑 Remove</button></span>` : "";
+      const edited = m.editedAt && !m.removed ? ` · <span title="Edited by ${escapeHtml(String(m.editedBy || "Valeo"))}">edited</span>` : "";
+      items.push({ key: "m-" + m.id, html: `<div class="chat-row ${role}${type === "praise" ? " praise" : ""}" data-mid="${escapeHtml(m.id)}"><div class="chat-who">${escapeHtml(who)} · ${d.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" })}${edited}${flagged ? ' · <span class="chat-flag">⚑ contact details</span>' : ""}${acts}</div>${chatMsgBody(m)}${m.removed ? "" : chatReactsHTML(m)}</div>` });
     });
     chatPatchList(box, items);
     if (near || chatScrollEnd) { box.scrollTop = box.scrollHeight; chatScrollEnd = false; }
+    const ta = document.getElementById("chat-edit-ta"); if (ta && document.activeElement !== ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
   }
-  // Message actions (delegated): open photo/file, remove message (admin).
-  function chatDataUrlToBlobUrl(dataUrl) {
+  // Stored files (photos, documents, voice notes); large ones are stored in parts.
+  async function chatGetFile(fid, parts) {
+    if (chatFileCache.has(fid)) return chatFileCache.get(fid);
+    const n = Math.max(1, Math.min(8, Number(parts) || 1));
+    const snaps = await Promise.all([...Array(n).keys()].map(i => getDoc(doc(db, "chats", chatSel, "files", i ? fid + "_" + i : fid))));
+    if (!snaps[0].exists()) return null;
+    const f = { ...snaps[0].data() }; if (n > 1) f.data = snaps.map(x => (x.exists() ? x.data().data : "")).join("");
+    chatFileCache.set(fid, f); return f;
+  }
+  function chatDataUrlToBlobUrl(dataUrl, key) {
+    if (key && chatBlobUrls.has(key)) return chatBlobUrls.get(key);
     const [head, b64] = String(dataUrl).split(","); const mime = (head.match(/data:([^;]+)/) || [])[1] || "application/octet-stream";
     const bin = atob(b64 || ""); const arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return URL.createObjectURL(new Blob([arr], { type: mime }));
+    const url = URL.createObjectURL(new Blob([arr], { type: mime })); if (key) chatBlobUrls.set(key, url); return url;
   }
+  function chatStopAudio() { document.querySelectorAll("#chat-msgs audio").forEach(a => { try { a.pause(); } catch (e) {} }); }
+  async function chatRemoveMessage(m) {
+    if (!confirm("Remove this message for everyone? The family and babysitter will see “This message was removed by Valeo”.")) return;
+    try {
+      const upd = { text: "", removed: true, removedBy: currentUserEmail || "staff", removedAt: serverTimestamp(), flagged: false };
+      if (m.thumb) upd.thumb = deleteField();
+      if (m.wave) upd.wave = deleteField();
+      if (m.type === "location") { upd.lat = deleteField(); upd.lng = deleteField(); upd.acc = deleteField(); }
+      await updateDoc(doc(db, "chats", chatSel, "messages", m.id), upd);
+      if (m.fileId) {
+        for (let i = 0; i < Math.max(1, Number(m.parts) || 1); i++) await deleteDoc(doc(db, "chats", chatSel, "files", i ? m.fileId + "_" + i : m.fileId)).catch(() => {});
+        chatFileCache.delete(m.fileId);
+      }
+      const c = chatById(chatSel); logActivity("Chat message removed", (c && c.bookingId) || "", (c ? chatTitle(c) : chatSel) + (m.text ? " · was: " + String(m.text).slice(0, 120) : ""));
+    } catch (err) { alert("Couldn't remove the message (" + (err.code || err.message) + ")."); }
+  }
+  async function chatSaveEdit(mid) {
+    const m = chatMsgs.find(x => x.id === mid), ta = document.getElementById("chat-edit-ta"); if (!m || !ta) return;
+    const text = ta.value.trim().slice(0, 2000);
+    if (!text && (m.type || "text") === "text") { alert("A message can't be empty. Use Remove instead."); return; }
+    if (text === (m.text || "")) { chatEditing = null; renderChatMsgs(); return; }
+    try {
+      await updateDoc(doc(db, "chats", chatSel, "messages", mid), { text, flagged: chatHasContact(text), editedAt: serverTimestamp(), editedBy: currentUserEmail || "staff" });
+      const c = chatById(chatSel); logActivity("Chat message edited", (c && c.bookingId) || "", (c ? chatTitle(c) : chatSel) + " · before: " + String(m.text || "").slice(0, 120));
+      chatEditing = null; renderChatMsgs();
+    } catch (err) { alert("Couldn't save the edit (" + (err.code || err.message) + ")."); }
+  }
+  async function chatToggleReact(mid, e) {
+    const m = chatMsgs.find(x => x.id === mid), uid = auth.currentUser && auth.currentUser.uid;
+    if (!m || m.removed || !uid || !CHAT_REACTIONS.includes(e)) return;
+    const off = (m.reactions || {})[uid] === e;
+    m.reactions = { ...(m.reactions || {}) }; if (off) delete m.reactions[uid]; else m.reactions[uid] = e; renderChatMsgs();
+    try { await updateDoc(doc(db, "chats", chatSel, "messages", mid), { ["reactions." + uid]: off ? deleteField() : e }); }
+    catch (err) { alert("Couldn't react (" + (err.code || err.message) + ")."); }
+  }
+  function chatOpenReactBar(mid, anchor) {
+    let bar = document.getElementById("chat-react-bar");
+    if (!bar) { bar = document.createElement("div"); bar.id = "chat-react-bar"; bar.className = "chat-react-bar"; document.body.appendChild(bar);
+      bar.addEventListener("click", ev => { const b = ev.target.closest("[data-e]"); if (b) { bar.classList.add("hidden"); chatToggleReact(bar.dataset.mid, b.dataset.e); } });
+      document.addEventListener("pointerdown", ev => { if (!ev.target.closest("#chat-react-bar") && !ev.target.closest("[data-react-open]")) bar.classList.add("hidden"); }); }
+    const m = chatMsgs.find(x => x.id === mid), mine = m && auth.currentUser ? (m.reactions || {})[auth.currentUser.uid] : null;
+    bar.dataset.mid = mid; bar.innerHTML = CHAT_REACTIONS.map(e => `<button type="button" data-e="${e}" class="${mine === e ? "me" : ""}">${e}</button>`).join("");
+    bar.classList.remove("hidden");
+    const r = anchor.getBoundingClientRect(); bar.style.left = Math.max(8, Math.min(r.left, innerWidth - bar.offsetWidth - 8)) + "px"; bar.style.top = Math.max(8, r.top - bar.offsetHeight - 6) + "px";
+  }
+  // Message actions (delegated): open photo/file, play voice note, react, edit, remove (admin + support).
   { const box = document.getElementById("chat-msgs"); if (box) box.addEventListener("click", async e => {
-    const fb = e.target.closest("[data-file]"), rb = e.target.closest("[data-rm]");
-    if (fb && chatSel) {
+    if (!chatSel) return;
+    const t = sel => e.target.closest(sel);
+    if (t("[data-react-open]")) { chatOpenReactBar(t("[data-react-open]").dataset.reactOpen, t("[data-react-open]")); return; }
+    if (t("[data-react]")) { chatToggleReact(t("[data-react]").dataset.react, t("[data-react]").dataset.e); return; }
+    if (t("[data-edit]")) { chatEditing = t("[data-edit]").dataset.edit; renderChatMsgs(); return; }
+    if (t("[data-edit-cancel]")) { chatEditing = null; renderChatMsgs(); return; }
+    if (t("[data-edit-save]")) { chatSaveEdit(t("[data-edit-save]").dataset.editSave); return; }
+    if (t("[data-rm]")) { const m = chatMsgs.find(x => x.id === t("[data-rm]").dataset.rm); if (m && isStaff) chatRemoveMessage(m); return; }
+    const vb = t("[data-voice]");
+    if (vb) {
+      const fid = vb.dataset.voice, au = box.querySelector(`audio[data-audio="${CSS.escape(fid)}"]`);
       try {
-        let f = chatFileCache.get(fb.dataset.file);
-        if (!f) { const s = await getDoc(doc(db, "chats", chatSel, "files", fb.dataset.file)); f = s.exists() ? s.data() : null; if (f) chatFileCache.set(fb.dataset.file, f); }
+        vb.textContent = "Loading…";
+        const f = await chatGetFile(fid, vb.dataset.parts); if (!f) { vb.textContent = "Voice note no longer available"; return; }
+        chatStopAudio(); au.src = chatDataUrlToBlobUrl(f.data, fid); au.classList.remove("hidden"); vb.classList.add("hidden");
+        await au.play().catch(err => { if (err && err.name === "NotSupportedError") { const a = document.createElement("a"); a.href = au.src; a.download = f.name || "voice-note"; a.click(); } });
+      } catch (err) { console.warn("voice:", err); vb.textContent = "Couldn't load the voice note"; }
+      return;
+    }
+    const fb = t("[data-file]");
+    if (fb) {
+      try {
+        const f = await chatGetFile(fb.dataset.file, fb.dataset.parts);
         if (!f) { alert("This file is no longer available."); return; }
-        const url = chatDataUrlToBlobUrl(f.data);
+        const url = chatDataUrlToBlobUrl(f.data, fb.dataset.file);
         if (f.kind === "image") window.open(url, "_blank", "noopener");
         else { const a = document.createElement("a"); a.href = url; a.download = f.name || "file"; document.body.appendChild(a); a.click(); a.remove(); }
       } catch (err) { console.warn("open chat file:", err); alert("Couldn't open the file."); }
     }
-    if (rb && chatSel && isAdmin) {
-      const m = chatMsgs.find(x => x.id === rb.dataset.rm); if (!m) return;
-      if (!confirm("Remove this message for everyone? The family and babysitter will see “This message was removed by Valeo”.")) return;
-      try {
-        const upd = { text: "", removed: true, removedBy: currentUserEmail || "admin", removedAt: serverTimestamp(), flagged: false };
-        if (m.thumb) upd.thumb = deleteField();
-        if (m.type === "location") { upd.lat = deleteField(); upd.lng = deleteField(); upd.acc = deleteField(); }
-        await updateDoc(doc(db, "chats", chatSel, "messages", m.id), upd);
-        if (m.fileId) { await deleteDoc(doc(db, "chats", chatSel, "files", m.fileId)).catch(() => {}); chatFileCache.delete(m.fileId); }
-        const c = chatById(chatSel); logActivity("Chat message removed", (c && c.bookingId) || "", c ? chatTitle(c) : chatSel);
-      } catch (err) { alert("Couldn't remove the message (" + (err.code || err.message) + "). Only admins can remove messages."); }
-    }
+  });
+  box && box.addEventListener("keydown", e => { if (e.target.id === "chat-edit-ta" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); const b = box.querySelector("[data-edit-save]"); if (b) chatSaveEdit(b.dataset.editSave); } if (e.target.id === "chat-edit-ta" && e.key === "Escape") { chatEditing = null; renderChatMsgs(); } }); }
+
+  // Family requests for this chat (call-backs + feedback to Valeo). Private: the babysitter never sees these.
+  function renderChatInbox() {
+    const el = document.getElementById("chat-inbox"); if (!el) return;
+    const c = chatById(chatSel) || {}, k = chatSelKeys || {};
+    const items = chatSelInbox.slice().sort((a, b) => (a.status === "open" ? 0 : 1) - (b.status === "open" ? 0 : 1) || chatTs(b.at) - chatTs(a.at));
+    const open = items.filter(x => x.status === "open"), done = items.filter(x => x.status !== "open");
+    if (!items.length) { el.innerHTML = ""; el.classList.add("hidden"); return; }
+    const row = x => {
+      const when = x.at ? new Date(chatTs(x.at)).toLocaleString("en-GB", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : "";
+      const phone = x.phone || k.clientPhone || "";
+      const greet = `Hello, this is Valeo Care about your request (${CHAT_INBOX_LABEL[x.topic] || "your booking"}). How can we help?`;
+      const head = x.type === "callback"
+        ? `<b>📞 Call-back request</b> · ${escapeHtml(CHAT_INBOX_LABEL[x.topic] || x.topic || "")} · prefers <b>${x.contact === "whatsapp" ? "WhatsApp" : "a call"}</b> · ${escapeHtml(CHAT_WHEN[x.when] || "")}`
+        : `<b>📝 Feedback</b> <span class="chat-stars" title="${x.rating}/5">${"★".repeat(x.rating || 0)}${"☆".repeat(5 - (x.rating || 0))}</span> · ${escapeHtml(chatInboxTopic(x))}`;
+      const btns = x.status === "open"
+        ? `${x.type === "callback" && phone ? `<a class="chat-act" href="tel:${escapeHtml(String(phone).replace(/[^\d+]/g, ""))}">📞 Call</a><a class="chat-act" target="_blank" rel="noopener noreferrer" href="${escapeHtml(waSend(phone, greet))}">💬 WhatsApp</a>` : ""}<button type="button" class="chat-act" data-inbox-done="${escapeHtml(x.id)}" style="background:var(--gold);border-color:var(--gold);color:#12151C">✓ Mark done</button>`
+        : `<span class="muted2">Done${x.handledBy ? " by " + escapeHtml(String(x.handledBy).split("@")[0]) : ""}</span><button type="button" class="chat-act" data-inbox-reopen="${escapeHtml(x.id)}">Reopen</button>`;
+      return `<div class="chat-inbox-row${x.status === "open" ? " open" : ""}"><div class="flex flex-wrap items-center gap-1.5">${head}<span class="muted2">· ${when}</span></div>${x.text ? `<div class="chat-inbox-text" dir="auto">${escapeHtml(x.text)}</div>` : ""}${x.type === "callback" ? `<div class="text-[11px] muted2">Number: ${escapeHtml(phone || "not saved (add it under Links & access)")}${x.phone ? " (given by the family)" : ""}</div>` : ""}<div class="flex flex-wrap gap-1.5 mt-1.5 items-center text-[11px]">${btns}</div></div>`;
+    };
+    el.innerHTML = `<div class="chat-inbox-h">🔒 Family requests to Valeo <span class="muted2">(the babysitter can't see these)</span>${done.length ? ` <button type="button" class="chat-act" data-inbox-toggle="1">${chatShowDone ? "Hide" : "Show"} handled (${done.length})</button>` : ""}</div>${open.map(row).join("")}${chatShowDone ? done.map(row).join("") : ""}`;
+    el.classList.toggle("hidden", !open.length && !chatShowDone && !done.length);
+  }
+  { const el = document.getElementById("chat-inbox"); if (el) el.addEventListener("click", async e => {
+    const d = e.target.closest("[data-inbox-done]"), r = e.target.closest("[data-inbox-reopen]"), tg = e.target.closest("[data-inbox-toggle]");
+    if (tg) { chatShowDone = !chatShowDone; renderChatInbox(); return; }
+    const id = d ? d.dataset.inboxDone : r ? r.dataset.inboxReopen : null; if (!id) return;
+    try {
+      await updateDoc(doc(db, "chatInbox", id), d ? { status: "done", handledBy: currentUserEmail || "staff", handledAt: serverTimestamp() } : { status: "open" });
+      const c = chatById(chatSel); logActivity(d ? "Family request handled" : "Family request reopened", (c && c.bookingId) || "", c ? chatTitle(c) : "");
+    } catch (err) { alert("Couldn't update the request (" + (err.code || err.message) + ")."); }
   }); }
+
+  // Staff voice notes from the dashboard (same format as the chat page).
+  let staffRec = null;
+  async function staffRecStart() {
+    const c = chatById(chatSel); if (!c || c.status === "archived" || staffRec) return;
+    if (!navigator.mediaDevices || !window.MediaRecorder) { alert("Voice notes aren't supported in this browser."); return; }
+    let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } }); } catch (e) { alert("Microphone is blocked. Allow it for this site in your browser settings."); return; }
+    const mime = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (x) { return false; } }) || "";
+    let mr; try { mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 }); } catch (e) { mr = new MediaRecorder(stream); }
+    staffRec = { mr, stream, chunks: [], start: Date.now(), cid: c.id, timer: null };
+    mr.ondataavailable = ev => { if (ev.data && ev.data.size) staffRec && staffRec.chunks.push(ev.data); };
+    mr.start(250);
+    const info = document.getElementById("chat-rec-info"), mic = document.getElementById("chat-mic");
+    info.classList.remove("hidden"); mic.textContent = "■"; mic.title = "Stop and send";
+    staffRec.timer = setInterval(() => { if (!staffRec) return; const s = (Date.now() - staffRec.start) / 1000; info.querySelector("b").textContent = chatDur(s); if (s >= 180) staffRecFinish(true); }, 250);
+  }
+  function staffRecReset() {
+    if (!staffRec) return; clearInterval(staffRec.timer); try { staffRec.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+    staffRec = null; const info = document.getElementById("chat-rec-info"), mic = document.getElementById("chat-mic");
+    if (info) info.classList.add("hidden"); if (mic) { mic.textContent = "🎤"; mic.title = "Record a voice note"; }
+  }
+  function staffRecCancel() { if (!staffRec) return; const r = staffRec; r.mr.ondataavailable = null; try { r.mr.stop(); } catch (e) {} staffRecReset(); }
+  async function staffRecFinish(send) {
+    if (!staffRec) return; const r = staffRec; const dur = (Date.now() - r.start) / 1000;
+    await new Promise(res => { r.mr.onstop = res; try { r.mr.stop(); } catch (e) { res(); } setTimeout(res, 1500); });
+    staffRecReset();
+    if (!send || dur < .8 || !r.chunks.length) return;
+    const full = r.mr.mimeType || "audio/webm", type = full.split(";")[0], blob = new Blob(r.chunks, { type: full });
+    if (blob.size > 3.5 * 1024 * 1024) { alert("That voice note is too long."); return; }
+    const data = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
+    const fid = randToken(20), mid = randToken(20), expireAt = Timestamp.fromMillis(Date.now() + CHAT_RETENTION_DAYS * 86400000), uid = auth.currentUser.uid;
+    const parts = []; for (let i = 0; i < data.length; i += 900000) parts.push(data.slice(i, i + 900000));
+    const name = "Voice note." + (/mp4|aac/.test(type) ? "m4a" : "webm");
+    try {
+      const b = writeBatch(db);
+      parts.forEach((d, i) => b.set(doc(db, "chats", r.cid, "files", i ? fid + "_" + i : fid), { data: d, name, mime: type, size: blob.size, kind: "audio", role: "staff", uid, at: serverTimestamp(), expireAt, part: i, parts: parts.length }));
+      b.set(doc(db, "chats", r.cid, "messages", mid), { type: "file", text: "", role: "staff", uid, at: serverTimestamp(), flagged: false, name: "Valeo Support", by: currentUserEmail || "", expireAt,
+        fileId: fid, fileName: name, fileKind: "audio", mime: type, size: blob.size, thumb: "", parts: parts.length, dur: Math.round(dur), wave: "" });
+      await b.commit();
+      chatFileCache.set(fid, { data, name, kind: "audio" }); chatScrollEnd = true;
+      await updateDoc(doc(db, "chats", r.cid), { lastMessageAt: serverTimestamp(), lastMessagePreview: "🎤 Voice note (" + chatDur(dur) + ")", lastSender: "staff", unreadStaff: false });
+    } catch (e) { console.error("staff voice:", e); alert("Couldn't send the voice note (" + (e.code || e.message) + ")."); }
+  }
+  { const m = document.getElementById("chat-mic"); if (m) m.addEventListener("click", () => (staffRec ? staffRecFinish(true) : staffRecStart())); }
+  { const x = document.getElementById("chat-rec-x"); if (x) x.addEventListener("click", staffRecCancel); }
 
   async function sendStaffChat() {
     const ta = document.getElementById("chat-input"), text = ta.value.trim().slice(0, 2000);
@@ -3511,6 +3827,7 @@ function setTabLoading(containerId, on) {
     const userId = String(fieldVal(d, FIELD.userId) || "").trim();
     const nurseRaw = String(fieldVal(d, FIELD.nurseName) || "").trim();
     if (!nurseRaw || /^unassigned$/i.test(nurseRaw)) { alert("Assign a babysitter to this booking first."); return; }
+    if (isB2BBooking(d)) { alert("Family chat is only for Valeo's own clients, not for B2B partner bookings (" + fieldVal(d, FIELD.b2bPartner) + ")."); return; }
     const sitterSlug = idKey(nurseRaw), sitterName = displayName(nurseRaw);
     const btn = document.getElementById("modal-start-chat"), label = btn.innerHTML;
     btn.disabled = true; btn.textContent = "Opening chat…";
@@ -3525,7 +3842,9 @@ function setTabLoading(containerId, on) {
       if (!familyKey) { alert("This booking has no User ID, phone number or customer name, so the chat can't be linked to a family. Check the order in nimda."); return; }
       const tags = chatBookingTags(booking);
       const tagFields = { orderId: tags.orderId, orderIdType: tags.orderIdType, mainOrderMissing: tags.mainOrderMissing, plan: tags.plan, package: tags.package,
-                          b2bPartner: tags.b2bPartner, bookingId: booking.id };
+                          b2bPartner: tags.b2bPartner, bookingId: booking.id, title: (familyName || "Family") + " × Valeo Babysitter " + sitterName,
+                          sitterProfileId: chatProfileId(sitterName) };
+      { const ph = chatSitterPhoto(sitterSlug); if (ph) tagFields.sitterPhoto = ph; }
       if (tags.refs.length) tagFields.orderRefs = arrayUnion(...tags.refs);
       const existing = await getDocs(query(collection(db, "chatKeys"), where("familyKey", "==", familyKey), where("sitterSlug", "==", sitterSlug), where("active", "==", true)));
       let cid;
@@ -3539,7 +3858,6 @@ function setTabLoading(containerId, on) {
         const agency = homeCareOf(nurseRaw) || fieldVal(d, FIELD.homecare) || "";
         const b = writeBatch(db);
         b.set(doc(db, "chats", cid), { userId, familyName: familyName || "Family", sitterSlug, sitterName, agency, city: fieldVal(d, FIELD.city) || "", ...tagFields,
-          title: (familyName || "Family") + " & " + sitterName,
           status: "active", createdAt: serverTimestamp(), createdBy: currentUserEmail || "", lastMessageAt: serverTimestamp(), lastMessagePreview: "", lastSender: "", unreadStaff: false });
         b.set(doc(db, "chatKeys", cid), { clientKey: randToken(32), sitterKey: randToken(32), active: true, clientPhone, sitterPhone, familyKey, sitterSlug,
           clientPin: last4(clientPhone), sitterPin: last4(sitterPhone), clientDisabled: false, sitterDisabled: false,
@@ -3707,6 +4025,7 @@ function setTabLoading(containerId, on) {
         for (const r of s.docs) { b.delete(r.ref); if (++n % 400 === 0) { await b.commit(); b = writeBatch(db); } }
         if (n % 400) await b.commit();
       }
+      { const inb = await getDocs(query(collection(db, "chatInbox"), where("chatId", "==", cid))); const bi = writeBatch(db); inb.forEach(r => bi.delete(r.ref)); if (inb.size) await bi.commit(); }
       const b = writeBatch(db); b.delete(doc(db, "chatKeys", cid)); b.delete(doc(db, "chats", cid)); await b.commit();
       logActivity("Chat deleted", (c && c.bookingId) || "", c ? chatTitle(c) + " · #" + (c.orderId || "") : cid);
       closeChatPane();
@@ -3725,11 +4044,18 @@ function setTabLoading(containerId, on) {
       const who = m.role === "client" ? (c.familyName || "Family") : m.role === "sitter" ? (c.sitterName || "Babysitter") : "Valeo Support" + (m.by ? " (" + m.by + ")" : "");
       const type = m.type || "text";
       const body = m.removed ? "[message removed" + (m.removedBy ? " by " + m.removedBy : "") + "]"
+        : type === "praise" ? "[praise: " + (m.tags || []).map(k => CHAT_PRAISE[k] || k).join(", ") + "]" + (m.text ? " " + m.text : "")
+        : type === "file" && m.fileKind === "audio" ? "[voice note " + chatDur(m.dur) + "]" + (m.text ? " " + m.text : "")
         : type === "file" ? "[" + (m.fileKind === "image" ? "photo" : "file") + ": " + (m.fileName || "") + "]" + (m.text ? " " + m.text : "")
         : type === "location" ? "[" + (m.live ? "live location" : "location") + ": https://www.google.com/maps?q=" + m.lat + "," + m.lng + "]"
         : m.text;
-      lines.push("[" + ksa(m.at) + "] " + who + ": " + body);
+      const rx = Object.values(m.reactions || {}).join(" ");
+      lines.push("[" + ksa(m.at) + "] " + who + ": " + body + (m.editedAt && !m.removed ? " (edited)" : "") + (rx ? "   [" + rx + "]" : ""));
     });
+    if (chatSelInbox.length) {
+      lines.push("", "Private requests to Valeo (not visible to the babysitter):");
+      chatSelInbox.slice().sort((a, b) => chatTs(a.at) - chatTs(b.at)).forEach(x => lines.push("[" + ksa(x.at) + "] " + (x.type === "callback" ? "Call-back: " + chatInboxTopic(x) + ", by " + (x.contact || "call") + ", " + (CHAT_WHEN[x.when] || "") : "Feedback " + (x.rating || 0) + "/5: " + chatInboxTopic(x)) + (x.text ? " · " + x.text : "") + " · " + (x.status === "open" ? "OPEN" : "done")));
+    }
     const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" }));
     const a = document.createElement("a"); a.href = url; a.download = "valeo-chat-" + String(c.familyName || "family").replace(/[^\w]+/g, "-") + "-" + (c.orderId || cid) + ".txt";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
@@ -3779,6 +4105,8 @@ function setTabLoading(containerId, on) {
   const INCENTIVE_RULES = {
     // manual (admin-logged) — secondary bonuses only; plan conversions/upsells go through the conversion log
     google_review:    { label: "Google review earned",       sar: 40, manual: true },
+    // auto from the family chat: each praise = 10 SAR, max 5 a month, only on a day she had an attended visit
+    family_praise:    { label: "Family praise via chat",     sar: 10, manual: false, perMonthMax: 5 },
     positive_feedback:{ label: "Standout positive feedback", sar: 20, manual: true },
     // auto (computed from bookings)
     perfect_attend:   { label: "Perfect attendance (month)", sar: 50, manual: false },
@@ -3815,6 +4143,14 @@ function setTabLoading(containerId, on) {
       snap.forEach(r => incConversions.push({ id:r.id, ...r.data() }));
     } catch(e){ console.warn("conversions read:", e && e.code); }
 
+    // 2b) Family praise from the chat (families can praise once a day; stored by KSA day as YYYYMMDD).
+    let incPraise = [];
+    try {
+      const pLo = Number(incMonth.replace("-", "")) * 100 + 1, pHi = pLo + 30;
+      const snap = await getDocs(query(collection(db, "praise"), where("day", ">=", pLo), where("day", "<=", pHi)));
+      snap.forEach(r => incPraise.push({ id:r.id, ...r.data() }));
+    } catch(e){ console.warn("praise read:", e && e.code); }
+
     // 3) Auto performance metrics from that month's bookings.
     const [y,mo] = incMonth.split("-").map(Number);
     const lo = new Date(Date.UTC(y, mo-1, 1)), hi = new Date(Date.UTC(y, mo, 0));
@@ -3823,7 +4159,7 @@ function setTabLoading(containerId, on) {
 
     const stat = {};   // slug -> { name, hours, attended, absent, noshow, delayed }
     const rosterBySlug = babysitterDocs;
-    const ensure = (slug, name) => (stat[slug] = stat[slug] || { slug, name, hours:0, attended:0, absent:0, noshow:0, delayed:0 });
+    const ensure = (slug, name) => (stat[slug] = stat[slug] || { slug, name, hours:0, attended:0, absent:0, noshow:0, delayed:0, days:new Set() });
     rows.forEach(b => {
       const sub = subcategoryOf(b.data);
       if (!(sub === "Babysitter" || sub === "Elderly Care")) return;
@@ -3831,7 +4167,7 @@ function setTabLoading(containerId, on) {
       if (!slug || !rosterBySlug[slug]) return;
       const e = ensure(slug, rosterBySlug[slug].name || nm);
       const st = effStatus(b.data);
-      if (st === "Attended") { e.attended++; e.hours += durationMin(b.data)/60; }
+      if (st === "Attended") { e.attended++; e.hours += durationMin(b.data)/60; const dk = bDateKey(b); if (dk) e.days.add(keyToNum(dk)); }
       if (st === "Absent") e.absent++;
       if (st === "No Show") e.noshow++;
       const delayRaw = fieldVal(b.data, ["Delay In Delivery (Mins)","Delay In Delivery (In Minutes)","Delay in delivery (In minutes)","delay","Delay"]);
@@ -3867,6 +4203,16 @@ function setTabLoading(containerId, on) {
       const rule = INCENTIVE_RULES[m.type]; const label = (rule?rule.label:m.type) + (m.ref?` · ${m.ref}`:"");
       addPerf(m.slug, m.name || rosterBySlug[m.slug]?.name || m.slug, label, Number(m.sar)||0, !!(m.ref && String(m.ref).trim()));
     });
+    // performance: family praise from the chat (system-verified). Credited only on a day she had an attended visit.
+    { const byS = {}; incPraise.forEach(p => { if (p.sitterSlug) (byS[p.sitterSlug] = byS[p.sitterSlug] || []).push(p); });
+      const rule = INCENTIVE_RULES.family_praise;
+      Object.entries(byS).forEach(([slug, list]) => {
+        const name = rosterBySlug[slug]?.name || (stat[slug] && stat[slug].name) || slug;
+        const matched = list.filter(p => stat[slug] && stat[slug].days.has(Number(p.day)));
+        const credited = Math.min(matched.length, rule.perMonthMax);
+        if (credited) addPerf(slug, name, `🌟 ${rule.label} ×${credited}` + (matched.length > credited ? ` (max ${rule.perMonthMax}/month)` : ""), credited * rule.sar);
+        if (list.length > matched.length) addPerf(slug, name, `🌟 Family praise ×${list.length - matched.length} not credited (no attended visit that day)`, 0);
+      }); }
 
     // combined cap: earned conversions + performance, capped at 500. pending shown separately.
     Object.values(results).forEach(r => {
@@ -5549,7 +5895,7 @@ function setTabLoading(containerId, on) {
     if (wa) { waEl.href = wa; waEl.classList.remove("hidden"); } else { waEl.classList.add("hidden"); waEl.removeAttribute("href"); }
     // Family <-> babysitter chat: staff only, babysitting/elderly-care bookings only.
     { const sc = document.getElementById("modal-start-chat");
-      if (sc) { const sub = subcategoryOf(d); sc.classList.toggle("hidden", !(isStaff && (sub === "Babysitter" || sub === "Elderly Care"))); } }
+      if (sc) { const sub = subcategoryOf(d); sc.classList.toggle("hidden", !(isStaff && (sub === "Babysitter" || sub === "Elderly Care") && !isB2BBooking(d))); } }
 {
   const sl = document.getElementById("modal-sick-doc");
   if (d.sickLeaveDoc && d.sickLeaveDoc.url) {
@@ -5560,7 +5906,15 @@ function setTabLoading(containerId, on) {
     sl.removeAttribute("href");
   }
 }
-    document.getElementById("modal-loc-none").classList.toggle("hidden", isUrl(cLoc) || !!tel || !!wa);
+    // Track nurse: the nurse-app tracking link (generated ~30 min before the visit), synced into the booking.
+    let trackOk = false;
+    { const tr = document.getElementById("modal-track-nurse"), tw = document.getElementById("modal-track-wait");
+      const tu = String(fieldVal(d, FIELD.trackingUrl) || "").trim(); trackOk = /^https:\/\/[^\s"'<>]+$/i.test(tu);
+      if (trackOk) { tr.href = tu; tr.classList.remove("hidden"); } else { tr.classList.add("hidden"); tr.removeAttribute("href"); }
+      const st = parseSlotDateTime(d), nowMs = nowR().getTime(), endMs = st ? st.getTime() + durationMin(d) * 60000 : 0;
+      tw.classList.toggle("hidden", trackOk || !(st && nowMs >= st.getTime() - 45 * 60000 && nowMs <= endMs)); }
+    if (isB2B) document.getElementById("modal-homecare").textContent = "Valeo";
+    document.getElementById("modal-loc-none").classList.toggle("hidden", isUrl(cLoc) || !!tel || !!wa || trackOk);
 
     // ----- Compliance section -----
     modalCompliance = Object.assign({ onTime:"", selfieShared:"", selfieTimestamp:"", uniformCorrect:"", jobCompleted:"" }, complianceOf(d) || {});
@@ -5886,6 +6240,7 @@ function setTabLoading(containerId, on) {
 
    function setView(mode) {
     if (isHomecare && !["day","week","range","tickets","neworders"].includes(mode)) mode = "day";      // homecare partners
+    if (isB2B && !["day","week","range"].includes(mode)) mode = "day";                                // B2B partner clients
     if (!isAdmin && ["compliance","revenue","activity","analytics","profiles","incentives"].includes(mode)) mode = "day";
     if (!isStaff && mode === "requests") mode = "day";
     if (!isStaff && mode === "available") mode = "day";
@@ -5943,6 +6298,7 @@ function setTabLoading(containerId, on) {
   // Which views each role may open (mirrors setView gates).
   function canOpen(view) {
     if (isHomecare) return ["day","week","range","utilisation","tickets","neworders"].includes(view);
+    if (isB2B) return ["day","week","range"].includes(view);
     if (currentRole === "support") return !["compliance","revenue","activity","analytics","profiles","incentives","tickets"].includes(view);
     return true; // admin
   }
@@ -5960,7 +6316,7 @@ function setTabLoading(containerId, on) {
     wrap.querySelectorAll(".m-drawer-link[data-view]").forEach(b => b.addEventListener("click", () => setView(b.getAttribute("data-view"))));
 
     // Bottom nav: up to 5 core views the role can open.
-    const coreOrder = isHomecare
+    const coreOrder = isB2B ? ["day","week","range"] : isHomecare
       ? ["day","neworders","tickets","utilisation","week"]
       : (currentRole === "support"
           ? ["day","neworders","available","requests","utilisation"]
@@ -6470,8 +6826,7 @@ function setTabLoading(containerId, on) {
   let appStarted = false;
   function startApp() {
     if (appStarted) return; appStarted = true;
-    startTicketsListener();
-    startNewOrdersListener();
+    if (!isB2B) { startTicketsListener(); startNewOrdersListener(); }   // partner clients: bookings only
     startRequestsListener();
     // Background: compute the unassigned-orders count so the tab's red dot shows immediately (staff only).
     if (isStaff) { setTimeout(() => { loadUnassigned().catch(()=>{}); }, 3000); }
@@ -6481,7 +6836,7 @@ function setTabLoading(containerId, on) {
       const m = (location.hash || "").match(/^#chats(?:=([A-Za-z0-9]{16,40}))?$/);
       if (m) { if (m[1]) chatSel = m[1]; setTimeout(() => setView("chats"), 300); }
     }
-    startCostListeners();
+    if (!isB2B) startCostListeners();
     // Admin-only audit trail listener (rules restrict reads to admins).
     if (isAdmin) {
       try {
@@ -6499,7 +6854,9 @@ function setTabLoading(containerId, on) {
     // Staff stream the whole collection; homecare stream only their agency's babysitting
     // rows (required by the security rules). Date filtering happens CLIENT-SIDE via
     // parseSlotDateTime(bookedSlotDate) — robust to any slotDateNum/timestamp issue.
-    const bookingsSource = isHomecare
+    const bookingsSource = isB2B
+      ? query(collection(db, COLLECTION_NAME), where("b2bPartnerName", "==", currentB2B))   // partner client: only their own bookings
+      : isHomecare
       ? query(collection(db, COLLECTION_NAME),
           where("homecare", "==", currentAgency))
       : collection(db, COLLECTION_NAME);
@@ -6591,7 +6948,8 @@ function setTabLoading(containerId, on) {
     const rosterSource = isHomecare
       ? query(collection(db, "babysitters"), where("agency", "==", currentAgency))
       : collection(db, "babysitters");
-    onSnapshot(rosterSource, (snap) => {
+    startContactsListener();
+    if (!isB2B) onSnapshot(rosterSource, (snap) => {
       const m = {};
       snap.forEach(rec => { const x = rec.data(); m[rec.id] = { slug:rec.id, name:x.name||"", agency:x.agency||"", city:x.city||"", active: x.active !== false, order: typeof x.order === "number" ? x.order : undefined, engagement: x.engagement||"", engagementManual: x.engagementManual === true, photoUrl: x.photoUrl||"", shiftPrefs: Array.isArray(x.shiftPrefs)?x.shiftPrefs:[], experience: x.experience||"", cvUrl: x.cvUrl||"", availableManual: x.availableManual === true }; });
       babysitterDocs = m;
@@ -6624,6 +6982,9 @@ function setTabLoading(containerId, on) {
   let currentRole = "homecare";
   let currentAgency = "";
   let isAdmin = false, isStaff = false, isHomecare = false, canPublish = false;
+  // B2B partner client (e.g. Mumzworld): read-only Day/Week/Range for their own bookings only.
+  // Set with Cloud Shell: role "b2b" + partner "<exact b2bPartnerName value>".
+  let isB2B = false, currentB2B = "";
   let currentUserEmail = "";
 
   const loginOverlay = document.getElementById("login-overlay");
@@ -6707,31 +7068,41 @@ function setTabLoading(containerId, on) {
       // Role comes from the Firebase custom claim (the source of truth, set once via Cloud Shell).
       // The email list is only a fallback if no claim is present yet. This means roles are managed
       // in ONE place — the claim — with no need to edit this file when people join or leave.
-      let claimRole = null, claimAgency = "";
-      try { const _r = await user.getIdTokenResult(true); claimRole = _r.claims.role || null; claimAgency = _r.claims.agency || ""; canPublish = (claimRole === "admin") || _r.claims.canPublish === true; }
+      let claimRole = null, claimAgency = "", claimPartner = "";
+      try { const _r = await user.getIdTokenResult(true); claimRole = _r.claims.role || null; claimAgency = _r.claims.agency || ""; claimPartner = typeof _r.claims.partner === "string" ? _r.claims.partner.trim() : ""; canPublish = (claimRole === "admin") || _r.claims.canPublish === true; }
       catch(e){ canPublish = false; }
-      currentRole = (claimRole === "admin" || claimRole === "support" || claimRole === "homecare")
+      currentRole = (claimRole === "admin" || claimRole === "support" || claimRole === "homecare" || claimRole === "b2b")
         ? claimRole
         : roleOf(currentUserEmail);   // fallback for accounts without a claim yet
       isAdmin  = currentRole === "admin";
       isStaff  = currentRole === "admin" || currentRole === "support";
       isHomecare = currentRole === "homecare";
+      isB2B = currentRole === "b2b";
+      currentB2B = isB2B ? claimPartner : "";
+      if (isB2B) canPublish = false;
       if (isAdmin) canPublish = true;
       document.body.classList.toggle("can-publish", canPublish);
       // Agency comes from the claim (set via Cloud Shell); hardcoded map is only a fallback.
       currentAgency = isHomecare ? (claimAgency || HOMECARE_AGENCY[currentUserEmail.toLowerCase()] || "") : "";
-      document.body.classList.remove("role-admin", "role-support", "role-homecare", "viewer");
+      document.body.classList.remove("role-admin", "role-support", "role-homecare", "role-b2b", "viewer");
       document.body.classList.add("role-" + currentRole);
       try { buildMobileNav(); } catch(e){ console.warn("mobile nav:", e); }
       if (!isAdmin) document.body.classList.add("viewer");   // .admin-only stays admin-exclusive
       loginOverlay.classList.add("hidden");
       const so = document.getElementById("signout-btn");
       so.classList.remove("hidden");
-      const roleLabel = isAdmin ? "admin" : (isStaff ? "support" : ("homecare" + (currentAgency ? " · " + currentAgency : "")));
+      const roleLabel = isAdmin ? "admin" : (isStaff ? "support" : isB2B ? ("partner · " + currentB2B) : ("homecare" + (currentAgency ? " · " + currentAgency : "")));
       so.title = "Sign out (" + (user.email || "") + " · " + roleLabel + ")";
       // Header co-brand badge: homecare partners see "Valeo <> {partner}".
       { const cb = document.getElementById("cobrand-badge");
-        if (cb) { if (isHomecare && currentAgency) { cb.textContent = "Valeo \u2194 " + agencyDisplay(currentAgency); cb.classList.remove("hidden"); } else cb.classList.add("hidden"); } }
+        if (cb) { if (isHomecare && currentAgency) { cb.textContent = "Valeo \u2194 " + agencyDisplay(currentAgency); cb.classList.remove("hidden"); }
+          else if (isB2B && currentB2B) { cb.textContent = "Valeo \u2194 " + currentB2B; cb.classList.remove("hidden"); } else cb.classList.add("hidden"); } }
+      if (isB2B && !currentB2B) {
+        loginError.textContent = "This account isn't linked to a partner yet. Please contact Valeo ops.";
+        loginError.classList.remove("hidden");
+        signOut(auth).catch(()=>{});
+        return;
+      }
       if (isHomecare && !currentAgency) {
         // A non-staff email with no agency mapping: deny rather than leak all data.
         loginError.textContent = "This account isn't linked to a home care partner yet. Please contact Valeo ops.";
