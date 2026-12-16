@@ -1092,7 +1092,16 @@
 
   <!-- BABYSITTER PROFILES -->
   <div id="profiles-container" class="hidden">
-    <div class="flex justify-end mb-2 admin-only"><button id="dir-open" type="button" class="h-9 px-3 rounded-lg border brd text-sm font-semibold">&#128199; Phone directory</button></div>
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+      <label class="text-sm muted flex items-center gap-2">Show
+        <select id="prof-window" class="icon-input h-9 px-2 rounded-lg border brd text-sm">
+          <option value="12">Deployed in the last 12 months</option>
+          <option value="6">Deployed in the last 6 months</option>
+          <option value="all">All profiles</option>
+        </select></label>
+      <button id="dir-open" type="button" class="admin-only h-9 px-3 rounded-lg border brd text-sm font-semibold">&#128199; Phone directory</button>
+    </div>
+    <div id="prof-window-note" class="text-xs muted2 mb-3"></div>
     <div id="profiles-summary" class="flex flex-wrap gap-2 mb-4"></div>
     <div id="profiles-list"></div>
     <p id="profiles-note" class="text-xs muted2 mt-3"></p>
@@ -1696,7 +1705,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     allBookings.forEach(b => { const n = fieldVal(b.data, FIELD.nurseName); if (n) raws.add(String(n)); });
     NURSE_CONTACTS.forEach(c => raws.add(c.name));
     const rosterClean = ROSTER.map(r => cleanNurseName(r.name));
-    nameKeyMap = new Map(); nameDisplay = new Map();
+    nameKeyMap = new Map(); nameDisplay = new Map(); idKeyCache = new Map();
     const groups = {};   // exact normalized-clean name -> [cleaned display candidates]
     raws.forEach(n => {
       const clean = cleanNurseName(n);
@@ -1721,7 +1730,13 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   const telLink = raw => { const d = String(raw||"").replace(/[^\d+]/g, ""); return d ? ("tel:" + (d[0]==="+"?d:"+"+d.replace(/^\+/,""))) : ""; };
   const waLink  = raw => { const d = String(raw||"").replace(/\D/g, ""); return d ? ("https://wa.me/" + d) : ""; };
   const nurseContact = name => nurseContactByKey[idKey(name)] || null;
-  const idKey = name => nameKeyMap.get(normName(cleanNurseName(name))) || slug(cleanNurseName(name));
+  let idKeyCache = new Map();   // cleared whenever the name index is rebuilt
+  const idKey = name => {
+    if (typeof name !== "string") return nameKeyMap.get(normName(cleanNurseName(name))) || slug(cleanNurseName(name));
+    let k = idKeyCache.get(name);
+    if (k === undefined) { k = nameKeyMap.get(normName(cleanNurseName(name))) || slug(cleanNurseName(name)); idKeyCache.set(name, k); }
+    return k;
+  };
   const displayName = name => nameDisplay.get(idKey(name)) || cleanNurseName(name);
 
   // ---------- FIELD ACCESS ----------
@@ -2257,16 +2272,25 @@ function setTabLoading(containerId, on) {
     if (t.includes("day") || t.includes("daily") || t.includes("hour") || t.includes("one")) return "Daily";
     return "";
   }
-  function autoEngagement(name) {
-    const key = idKey(name);
+  // Per-babysitter booking facts, built in ONE pass and reused until the bookings or names change:
+  // nearest booking to today (capacity tag) and the latest booking date (Profiles "deployed" filter).
+  let nurseFactsFor = null, nurseFactsNK = null, nurseFacts = new Map();
+  function getNurseFacts() {
+    if (nurseFactsFor === allBookings && nurseFactsNK === nameKeyMap) return nurseFacts;
+    nurseFactsFor = allBookings; nurseFactsNK = nameKeyMap; nurseFacts = new Map();
     const now = nowR().getTime();
-    let best = null, bestDist = Infinity;
     allBookings.forEach(b => {
-      if (idKey(fieldVal(b.data, FIELD.nurseName) || "") !== key) return;
       const dt = parseSlotDateTime(b.data); if (!dt) return;
-      const dist = Math.abs(dt.getTime() - now);
-      if (dist < bestDist) { bestDist = dist; best = b; }        // booking nearest to today
+      const k = idKey(fieldVal(b.data, FIELD.nurseName) || ""), t = dt.getTime(), dist = Math.abs(t - now);
+      let f = nurseFacts.get(k); if (!f) { f = { nearest: null, nearestDist: Infinity, last: 0 }; nurseFacts.set(k, f); }
+      if (dist < f.nearestDist) { f.nearestDist = dist; f.nearest = b; }                         // booking nearest to today
+      if (t > f.last) f.last = t;                                                                   // latest booking (past or upcoming)
     });
+    return nurseFacts;
+  }
+  function autoEngagement(name) {
+    const f = getNurseFacts().get(idKey(name));
+    const best = f ? f.nearest : null;
     if (!best) return "";
     return tierToTag(fieldVal(best.data, FIELD.bookingType) || best.data.bookingDurationTier);
   }
@@ -3303,9 +3327,10 @@ function setTabLoading(containerId, on) {
   // Admin-only: remove a message, delete a whole chat. Everything else: admin + support.
   // chat.html lives next to this dashboard, so links follow whichever site the dashboard is on
   // (Vercel while testing, ops.feelvaleo.com in production). Deploy chat.html alongside it.
-  const CHAT_PAGE = (location.protocol === "http:" || location.protocol === "https:")
-    ? new URL("chat.html", location.origin + location.pathname).href
-    : "https://ops.feelvaleo.com/chat.html";
+  // Chat links: ops.feelvaleo.com/chat in production; anywhere else (e.g. the Vercel test site) the chat.html next to the dashboard.
+  const CHAT_PAGE = location.hostname === "ops.feelvaleo.com" ? "https://ops.feelvaleo.com/chat"
+    : (location.protocol === "http:" || location.protocol === "https:") ? new URL("chat.html", location.origin + location.pathname).href
+    : "https://ops.feelvaleo.com/chat";
   const CHAT_RETENTION_DAYS = 180;
   const CHAT_LINK_DAYS = 30;        // new links expire after 30 days unless staff extend them
   let chatsList = [], chatsUnsub = null, chatSel = null, chatMsgs = [], chatMsgsUnsub = null, chatSelKeys = null;
@@ -5712,8 +5737,17 @@ function setTabLoading(containerId, on) {
   { const cp=document.getElementById("pub-copy"); if(cp) cp.addEventListener("click", ()=>{ const l=document.getElementById("pub-link"); l.select(); try{navigator.clipboard.writeText(l.value);}catch(e){document.execCommand("copy");} cp.textContent="Copied!"; setTimeout(()=>cp.textContent="Copy",1500); }); }
   // =========================================================================
 
+  // Profiles show babysitters with a booking in the chosen window (or an upcoming one) by default.
+  let profWindow = (() => { try { const v = localStorage.getItem("prof_window"); return ["6","12","all"].includes(v) ? v : "12"; } catch (e) { return "12"; } })();
+  { const sel = document.getElementById("prof-window"); if (sel) { sel.value = profWindow;
+      sel.addEventListener("change", () => { profWindow = sel.value; try { localStorage.setItem("prof_window", profWindow); } catch (e) {} if (viewMode === "profiles") renderProfiles(); }); } }
   function renderProfiles() {
     let all = Object.values(bsUniverse).sort((a,b) => (a.agency||"~").localeCompare(b.agency||"~") || a.name.localeCompare(b.name));
+    const universeCount = all.length;
+    if (profWindow !== "all" && !searchText) {   // a search always looks through every profile
+      const since = nowR().getTime() - Number(profWindow) * 30.44 * 86400000, facts = getNurseFacts();
+      all = all.filter(u => { const f = facts.get(u.slug) || facts.get(idKey(u.name)); return f && f.last >= since; });
+    }
     // Homecare partners only see (and manage) their own agency's babysitters.
     if (isHomecare) all = all.filter(u => (u.agency || "").toLowerCase() === (currentAgency || "").toLowerCase());
     // Toolbar filters now apply to Profiles too — fast agency/city/engagement narrowing.
@@ -5729,6 +5763,10 @@ function setTabLoading(containerId, on) {
 
     const tile = (l,v,c) => `<div class="kpi"><div class="k-label">${l}</div><div class="k-val" style="${c?`color:${c}`:""}">${v}</div></div>`;
     const byAgency = {}; all.forEach(u => { const a = u.agency || "Unassigned agency"; byAgency[a] = (byAgency[a]||0)+1; });
+    { const note = document.getElementById("prof-window-note");
+      if (note) note.innerHTML = searchText ? `Searching all ${universeCount} profiles.`
+        : profWindow === "all" ? `Showing all ${universeCount} profiles.`
+        : `Showing <b>${all.length}</b> of ${universeCount} profiles: babysitters with a booking in the last ${profWindow} months or an upcoming one. Choose <b>All profiles</b> to see everyone.`; }
     document.getElementById("profiles-summary").innerHTML =
       tile("Total babysitters", all.length) + tile("Active", activeCount, "#10b981") + tile("Inactive", all.length-activeCount, (all.length-activeCount)?"#ef4444":"") +
       Object.keys(byAgency).sort().map(a => tile(a, byAgency[a])).join("");
@@ -6940,9 +6978,10 @@ function setTabLoading(containerId, on) {
           where("homecare", "==", currentAgency))
       : collection(db, COLLECTION_NAME);
 
-    onSnapshot(bookingsSource, (snapshot) => {
+    const processBookings = (snapshot) => {
       const out = [];
       const seen = new Set();
+      const outIdx = new Map();   // order id -> position in out (fast de-duplication)
       snapshot.forEach(rec => {
   const data = rec.data();
   // HARD EXCLUDE cancelled orders everywhere. The n8n delete workflow removes
@@ -6975,11 +7014,12 @@ function setTabLoading(containerId, on) {
         // doc-ids). Keep the freshest by syncRun so counts match real order counts.
         const _ok = String(fieldVal(data, FIELD.orderId) || rec.id).trim();
         if (seen.has(_ok)) {
-          const pi = out.findIndex(o => o._ok === _ok);
+          const pi = outIdx.has(_ok) ? outIdx.get(_ok) : -1;
           if (pi >= 0 && Number(data.syncRun||0) >= Number(out[pi].data.syncRun||0)) out[pi] = { id: rec.id, data, _ok };
           return;
         }
         seen.add(_ok);
+        outIdx.set(_ok, out.length);
         out.push({ id: rec.id, data, _ok });
       });
       allBookings = out;
@@ -7015,6 +7055,16 @@ function setTabLoading(containerId, on) {
       rebuildNameIndex();
       rebuildColors();
       renderGrid();
+    };
+    // The n8n sync writes bookings one by one; re-drawing the whole dashboard for each write froze the
+    // page. Now: the first load draws immediately, later changes are batched (0.5 s quiet, at most every 3 s).
+    let bkLatest = null, bkTimer = null, bkMaxTimer = null, bkFirstDone = false;
+    const bkFlush = () => { clearTimeout(bkTimer); clearTimeout(bkMaxTimer); bkTimer = bkMaxTimer = null; const snap = bkLatest; bkLatest = null; if (snap) processBookings(snap); };
+    onSnapshot(bookingsSource, (snapshot) => {
+      bkLatest = snapshot;
+      if (!bkFirstDone) { bkFirstDone = true; bkFlush(); return; }
+      clearTimeout(bkTimer); bkTimer = setTimeout(bkFlush, 500);
+      if (!bkMaxTimer) bkMaxTimer = setTimeout(bkFlush, 3000);
     }, (error) => {
       console.error("Firestore listener error:", error);
       if (error.code === "permission-denied")
