@@ -1426,7 +1426,8 @@
                       orderId: c.orderId || "", orderIdType: c.orderIdType || "", plan: c.plan || "", flagged: !!x.flagged,
                       topic: x.topic || "", contact: x.contact || "", when: x.when || "", rating: x.rating || 0, tags: x.tags || 0,
                       at: new Date().toISOString(), open: DASHBOARD_URL + "#chats=" + CID };
-    fetch(ALERT_WEBHOOK, { method:"POST", mode:"no-cors", headers:{ "Content-Type":"text/plain;charset=UTF-8" }, body: JSON.stringify(payload) }).catch(()=>{});
+    // keepalive: the alert still goes out if the page is closed or the phone locks right after sending.
+    fetch(ALERT_WEBHOOK, { method:"POST", mode:"no-cors", keepalive:true, headers:{ "Content-Type":"text/plain;charset=UTF-8" }, body: JSON.stringify(payload) }).catch(()=>{});
   }
 
   window.addEventListener("pagehide", () => { if (live.watch != null) stopLive(); cancelRec(); });
