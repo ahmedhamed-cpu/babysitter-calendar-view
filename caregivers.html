@@ -100,17 +100,35 @@ const COLLECTION = "publicProfiles";
 const REQUESTS = "profileRequests";
 const TICKET_WEBHOOK = "https://feelvaleo.app.n8n.cloud/webhook/babysitter-ticket"; // notifies sales on Slack
 
-// Standard packages for the request form dropdown
-const REQUEST_PACKAGES = [
-  "Hourly Babysitting : 4 Hours",
-  "Hourly Babysitting : 6 Hours",
-  "Hourly Babysitting : 8 Hours",
-  "Hourly Babysitting : 10 Hours",
-  "Weekly plan",
-  "Monthly plan",
-  "Elderly Care",
-  "Other / not sure"
+// Request form packages: one day, weekly or monthly (4 weeks), 6 to 12 hours a day;
+// weekly and monthly at 5, 6 or 7 days a week.
+const PLAN_TYPES = [
+  { v:"day",     label:"One day (hourly)" },
+  { v:"weekly",  label:"Weekly" },
+  { v:"monthly", label:"Monthly (4 weeks)" },
+  { v:"elderly", label:"Elderly care" },
+  { v:"other",   label:"Not sure yet" }
 ];
+const PLAN_HOURS = [6,7,8,9,10,11,12];
+const PLAN_DAYS  = [5,6,7];
+const TRIAL_IDS  = new Set();   // caregivers with a 4-hour trial offer: their request form also offers the trial
+const planHasHours = p => p === "day" || p === "weekly" || p === "monthly";
+const planHasDays  = p => p === "weekly" || p === "monthly";
+function packageLabel(plan, days, hours){
+  if (plan === "trial")   return "Trial visit : 4 Hours";
+  if (plan === "day")     return `Hourly Babysitting : ${hours} Hours`;
+  if (plan === "weekly")  return `Weekly Babysitting : ${days} days/week, ${hours} Hours/day`;
+  if (plan === "monthly") return `Monthly Babysitting (4 weeks) : ${days} days/week, ${hours} Hours/day`;
+  if (plan === "elderly") return "Elderly Care";
+  return "Other / not sure";
+}
+function packageSummary(plan, days, hours){
+  if (plan === "trial") return "One trial visit of 4 hours.";
+  if (plan === "day") return `One visit of ${hours} hours.`;
+  if (plan === "weekly") return `${days} visits of ${hours} hours in one week (${days*hours} hours in total).`;
+  if (plan === "monthly") return `${days*4} visits of ${hours} hours over 4 weeks (${days*4*hours} hours in total).`;
+  return "Our team will go through the options with you.";
+}
 const REQUEST_SLOTS = ["Morning (8AM-12PM)","Afternoon (12PM-4PM)","Evening (4PM-8PM)","Night (8PM-12AM)","Full day","Flexible"];
 let reqLocation = null;   // {lat, lng, url}
 const selected = new Map();   // id -> name
@@ -150,6 +168,8 @@ function openRequestForm(caregivers){
   const title = multi ? `Request ${caregivers.length} caregivers` : `Request ${esc(caregivers[0].name)}`;
   const chips = multi ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${caregivers.map(c=>`<span style="background:var(--sage-soft);color:var(--sage);font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px">${esc(c.name)}</span>`).join("")}</div>` : "";
   const today = new Date().toISOString().slice(0,10);
+  const hasTrial = caregivers.some(c => TRIAL_IDS.has(c.id));
+  const plans = hasTrial ? [...PLAN_TYPES.slice(0,3), { v:"trial", label:"Trial visit (4 hours)" }, ...PLAN_TYPES.slice(3)] : PLAN_TYPES;
   const overlay = document.createElement("div");
   overlay.id = "req-overlay";
   overlay.style.cssText = "position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(26,34,56,.55);backdrop-filter:blur(3px);overflow-y:auto";
@@ -166,9 +186,16 @@ function openRequestForm(caregivers){
         <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px">Email *</label><input id="rf-email" type="email" style="width:100%;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:11px;font-size:14px" /></div>
         <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px">Phone</label><input id="rf-phone" type="tel" style="width:100%;height:42px;padding:0 12px;border:1px solid var(--line);border-radius:11px;font-size:14px" /></div>
         <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px">Package</label>
-          <select id="rf-package" style="width:100%;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:11px;font-size:14px;background:#fff">${REQUEST_PACKAGES.map(p=>`<option>${esc(p)}</option>`).join("")}</select></div>
+          <select id="rf-plan" style="width:100%;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:11px;font-size:14px;background:#fff">${plans.map(p=>`<option value="${p.v}">${esc(p.label)}</option>`).join("")}</select></div>
+        <div id="rf-plan-detail" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div id="rf-days-wrap"><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px">Days per week</label>
+            <select id="rf-days" style="width:100%;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:11px;font-size:14px;background:#fff">${PLAN_DAYS.map(d=>`<option value="${d}">${d} days a week</option>`).join("")}</select></div>
+          <div id="rf-hours-wrap"><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px">Hours per day</label>
+            <select id="rf-hours" style="width:100%;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:11px;font-size:14px;background:#fff">${PLAN_HOURS.map(h=>`<option value="${h}">${h} hours</option>`).join("")}</select></div>
+        </div>
+        <div id="rf-plan-sum" style="font-size:12.5px;color:var(--sage);background:var(--sage-soft);border-radius:10px;padding:8px 11px;margin-top:-2px"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px">Date</label><input id="rf-date" type="date" min="${today}" value="${today}" style="width:100%;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:11px;font-size:14px" /></div>
+          <div><label id="rf-date-label" style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px">Date</label><input id="rf-date" type="date" min="${today}" value="${today}" style="width:100%;height:42px;padding:0 10px;border:1px solid var(--line);border-radius:11px;font-size:14px" /></div>
           <div><label style="font-size:12px;color:var(--muted);display:block;margin-bottom:3px">Time slot</label><select id="rf-slot" style="width:100%;height:42px;padding:0 8px;border:1px solid var(--line);border-radius:11px;font-size:14px;background:#fff">${REQUEST_SLOTS.map(s=>`<option>${esc(s)}</option>`).join("")}</select></div>
         </div>
         <div>
@@ -182,6 +209,20 @@ function openRequestForm(caregivers){
     </div>`;
   document.body.appendChild(overlay);
   const close = () => overlay.remove();
+
+  // Package: days per week only for weekly/monthly, hours per day for one day/weekly/monthly.
+  const syncPlan = () => {
+    const plan = document.getElementById("rf-plan").value;
+    const days = Number(document.getElementById("rf-days").value), hours = Number(document.getElementById("rf-hours").value);
+    const detail = document.getElementById("rf-plan-detail");
+    detail.style.display = planHasHours(plan) ? "grid" : "none";
+    detail.style.gridTemplateColumns = planHasDays(plan) ? "1fr 1fr" : "1fr";
+    document.getElementById("rf-days-wrap").style.display = planHasDays(plan) ? "" : "none";
+    document.getElementById("rf-plan-sum").textContent = packageSummary(plan, days, hours);
+    document.getElementById("rf-date-label").textContent = planHasDays(plan) ? "Start date" : "Date";
+  };
+  ["rf-plan","rf-days","rf-hours"].forEach(id => document.getElementById(id).addEventListener("change", syncPlan));
+  syncPlan();
   document.getElementById("req-x").addEventListener("click", close);
   overlay.addEventListener("click", e => { if(e.target===overlay) close(); });
 
@@ -210,7 +251,11 @@ function submitRequest(caregivers, close){
   const g = id => document.getElementById(id);
   const err = g("rf-err");
   const name = g("rf-name").value.trim(), email = g("rf-email").value.trim();
-  const phone = g("rf-phone").value.trim(), pkg = g("rf-package").value, date = g("rf-date").value, slot = g("rf-slot").value;
+  const phone = g("rf-phone").value.trim(), date = g("rf-date").value, slot = g("rf-slot").value;
+  const plan = g("rf-plan").value;
+  const days = planHasDays(plan) ? Number(g("rf-days").value) : (plan === "day" || plan === "trial" ? 1 : null);
+  const hours = planHasHours(plan) ? Number(g("rf-hours").value) : (plan === "trial" ? 4 : null);
+  const pkg = packageLabel(plan, days, hours);
   if (!name){ err.textContent = "Please enter your name."; err.style.display="block"; return; }
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ err.textContent = "Please enter a valid email."; err.style.display="block"; return; }
   if (!reqLocation){ err.textContent = "Please share your location (tap the button above)."; err.style.display="block"; return; }
@@ -235,6 +280,7 @@ Please follow up via Freshchat to confirm availability.`;
       message: msg,
       profileId: ids, profileName: names, caregiverCount: caregivers.length,
       customerName:name, customerEmail:email, customerPhone:phone, package:pkg, date, slot,
+      packagePlan:plan, packageDaysPerWeek:days, packageHoursPerDay:hours,
       locationUrl:reqLocation.url, lat:reqLocation.lat, lng:reqLocation.lng };
     fetch(TICKET_WEBHOOK, { method:"POST", mode:"no-cors", headers:{"Content-Type":"text/plain;charset=UTF-8"}, body: JSON.stringify(payload) }).catch(()=>{});
   } catch(e){}
@@ -243,7 +289,8 @@ Please follow up via Freshchat to confirm availability.`;
     setDoc(doc(db, REQUESTS, id), {
       requestId:id, caregivers: caregivers.map(c=>({id:c.id,name:c.name})), caregiverNames:names,
       customerName:name, customerEmail:email, customerPhone:phone,
-      package:pkg, date, slot, locationUrl:reqLocation.url,
+      package:pkg, packagePlan:plan, packageDaysPerWeek:days, packageHoursPerDay:hours,
+      date, slot, locationUrl:reqLocation.url,
       status:"new", createdAt:new Date().toISOString()
     }).catch(()=>{});
   } catch(e){}
@@ -340,6 +387,7 @@ async function renderGallery(){
     if (!profiles.length){ errorMsg("No caregiver profiles are available right now."); return; }
 
     const trials = profiles.filter(p => p.trialOffer);
+    trials.forEach(t => TRIAL_IDS.add(t.id));
     const featured = profiles.filter(p => p.featured);
 
     // Infinite-loop ticker announcing any trial offers
@@ -428,6 +476,7 @@ async function renderProfile(id){
     const snap = await getDoc(doc(db, COLLECTION, id));
     if (!snap.exists() || snap.data().published !== true){ errorMsg("This profile isn't available."); return; }
     const p = { id:snap.id, ...snap.data() };
+    if (p.trialOffer) TRIAL_IDS.add(p.id);
     const photo = p.photoUrl
       ? `<img src="${esc(p.photoUrl)}" alt="${esc(p.name)}" class="w-full h-full object-cover" />`
       : `<div class="w-full h-full flex items-center justify-center display text-6xl" style="background:var(--sage-soft);color:var(--sage)">${esc((p.name||"?").slice(0,1))}</div>`;
