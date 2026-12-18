@@ -219,6 +219,11 @@
   .sheet .sub{ font-size:12.5px; color:var(--text-3); line-height:1.5; margin-top:4px; }
   .sheet .lbl{ font-size:11px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; color:var(--text-3); margin:16px 0 8px; }
   .opts{ display:flex; flex-wrap:wrap; gap:7px; }
+  .cbbox{ margin-top:12px; padding:2px 12px 12px; border:1px solid var(--border-2); border-radius:14px; background:var(--surface); }
+  .cbbox .opts{ margin-top:10px; } .cbbox .opt{ background:var(--card); }
+  .cb2{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; }
+  .cbf{ display:block; min-width:0; } .cbf .lbl{ display:block; margin:12px 0 6px; }
+  .field[type=date], .field[type=time]{ min-height:44px; background:var(--card); }
   .opt{ font-size:13px; font-weight:600; padding:8px 12px; border-radius:999px; border:1px solid var(--border); background:var(--surface); transition:transform .12s var(--spring), background .12s, border-color .12s; }
   .opt:active{ transform:scale(.95); }
   .opt.on{ background:var(--gold-soft); border-color:var(--gold-dark); box-shadow:inset 0 0 0 1px var(--gold-dark); font-weight:700; }
@@ -267,6 +272,26 @@
   .lightbox .bar{ display:flex; gap:8px; }
   .lightbox .bar a,.lightbox .bar button{ background:#fff; color:var(--navy); font-weight:700; font-size:13px; padding:9px 14px; border-radius:10px; text-decoration:none; }
   .toast{ position:fixed; left:50%; bottom:calc(110px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--navy); color:#fff; font-size:13px; padding:10px 14px; border-radius:12px; box-shadow:var(--pop-shadow); z-index:60; max-width:min(92vw,420px); text-align:center; }
+  /* v4: new-message pop-up, daily report, where-is-she, renewal card */
+  .msgpop{ position:fixed; left:50%; top:calc(10px + env(safe-area-inset-top)); transform:translate(-50%,-160%); width:min(92vw,420px); display:flex; align-items:center; gap:10px; background:var(--card); color:var(--text); border:1px solid var(--gold-soft-bd); border-radius:16px; padding:10px 12px; box-shadow:var(--pop-shadow); z-index:70; transition:transform .35s var(--spring); text-align:start; }
+  .msgpop.show{ transform:translate(-50%,0); }
+  .msgpop .mpa{ width:40px; height:40px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:14px; background:var(--gold); color:var(--navy); overflow:hidden; box-shadow:0 0 0 2px var(--gold); }
+  .msgpop .mpa img{ width:100%; height:100%; object-fit:cover; }
+  .msgpop .mpt{ min-width:0; flex:1; } .msgpop .mpt b{ display:block; font-size:12.5px; } .msgpop .mpt span{ display:block; font-size:13px; color:var(--text-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .icon-btn.snd{ font-size:15px; } .icon-btn.snd.off{ opacity:.55; }
+  .mini{ display:inline-flex; align-items:center; gap:6px; margin-top:9px; font-size:12.5px; font-weight:800; padding:7px 13px; border-radius:999px; background:var(--gold); color:var(--navy); }
+  .bubble.report{ min-width:min(250px,70vw); white-space:normal; }
+  .rep .rh{ font-weight:800; font-size:13.5px; margin-bottom:6px; }
+  .rep .rr{ display:flex; gap:10px; font-size:13px; padding:4px 0; border-top:1px solid var(--border-2); }
+  .rep .rr .k{ color:var(--text-3); min-width:78px; font-weight:700; font-size:12px; padding-top:1px; }
+  .rep .pnote{ margin-top:6px; font-style:italic; }
+  .bubble.locreq{ background:var(--surface); border:1px dashed var(--border); text-align:center; white-space:normal; font-size:13px; }
+  .banner .bbtn{ font-weight:800; font-size:12px; padding:7px 11px; border-radius:999px; background:var(--gold); color:var(--navy); white-space:nowrap; }
+  .banner .bbtn.ghost{ background:transparent; border:1px solid var(--gold-dark); color:var(--text); }
+  .banner.ask{ background:var(--gold-soft); }
+  .banner.renew{ flex-wrap:wrap; background:linear-gradient(135deg, var(--gold-soft), var(--card)); }
+  .banner.renew .rb{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; width:100%; padding-inline-start:28px; }
+  .rphoto img{ display:block; max-width:100%; max-height:170px; border-radius:12px; margin-bottom:8px; }
 </style>
 </head>
 <body>
@@ -278,6 +303,7 @@
   <button class="icon-btn" id="theme-btn" type="button" aria-label="Dark mode">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
   </button>
+  <button class="icon-btn snd" id="snd-btn" type="button" aria-label="Message sounds">🔔</button>
   <button class="icon-btn lang" id="lang-btn" type="button">عربي</button>
 </header>
 <div class="fbar hidden" id="fbar"></div>
@@ -341,6 +367,7 @@
 <div class="sheet-bg hidden" id="sheet-bg"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="lightbox hidden" id="lightbox"></div>
 <div class="toast hidden" id="toast"></div>
+<button type="button" class="msgpop" id="msgpop" aria-live="polite"></button>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
@@ -412,7 +439,21 @@
       noRec:"Voice notes aren't supported in this browser. Please update it, or try Chrome or Safari.",
       recShort:"That was too short to send.", recMax:"Voice notes can be up to 3 minutes, so this one was sent.",
       cantPlay:"This voice note can't play on this device, so it's downloading instead.", recording:"Recording…",
-      praiseBtn:"Praise {n}", feedbackBtn:"Feedback to Valeo", contactBtn:"Contact Valeo", profileBtn:"Her profile",
+      praiseBtn:"Praise {n}",
+      sndOn:"Message sounds on", sndOff:"Message sounds off", newMsgFrom:"New message from {n}",
+      whereBtn:"Where is {n}?", whereSent:"We asked {n} to share her live location.", whereWait:"Already asked. {n} will share her location soon.",
+      whereAskedYou:"You asked where {n} is. Her live location shows at the top when she shares it.", whereAskedSitter:"{f} asked where you are",
+      shareLive30:"Share live location (30 min)", shareLiveBtn:"Share live location", alreadySharing:"You're already sharing your live location.",
+      reportBtn:"Daily report", reportTitle:"Today's report", reportSub:"Tap what fits. {f} gets a neat summary.",
+      rMeals:"Meals", rNap:"Nap", rActs:"Activities", rMood:"Mood", rNote:"A note for the family (optional)", rPhoto:"Add a photo (optional)",
+      rPhotoPick:"Choose a photo", rPhotoChange:"Change photo", rSend:"Send report", rNeed:"Please choose at least one item.",
+      rDone:"Report sent to {f} ✅", reportFrom:"Today's report from {n}", reportYou:"Your report for today", praiseShort:"Praise {n}",
+      meals_well:"Ate well", meals_some:"Ate some", meals_little:"Didn't eat much", nap_good:"Good nap", nap_short:"Short nap", nap_none:"No nap",
+      act_play:"Play", act_reading:"Reading", act_homework:"Homework", act_outdoor:"Outdoor", act_arts:"Arts & crafts", act_music:"Music", act_bath:"Bath", act_screen:"Screen time",
+      mood_happy:"Happy", mood_calm:"Calm", mood_tired:"Tired", mood_fussy:"Fussy",
+      renewTitle:"Your {p} plan with {n} ends {d}.", renewTitlePast:"Your {p} plan with {n} ended {d}.", renewAskM:"Renew for next month?", renewAskW:"Renew for next week?",
+      renewYes:"Renew same schedule", renewChange:"Change something", renewDone:"Renewal requested ✅ Valeo will confirm with you soon.",
+      planMonthly:"monthly", planWeekly:"weekly", feedbackBtn:"Feedback to Valeo", contactBtn:"Contact Valeo", profileBtn:"Her profile",
       promo:"Exclusive offers & discounts for Valeo families", promoCta:"Shop at {s}", ad:"Ad",
       praiseTitle:"Praise {n} for today 🌟", praiseSub:"Pick what stood out. {n} will see your praise, and it counts toward her Valeo rewards.",
       praiseWhat:"What went well?", praiseNote:"Add a few kind words (optional)", praiseSend:"Send praise 🌟",
@@ -427,6 +468,14 @@
       cbWhen:"When?", cbW_asap:"As soon as possible", cbW_morning:"Morning", cbW_afternoon:"Afternoon", cbW_evening:"Evening",
       cbPhone:"Use a different number? (optional)", cbNote:"Anything we should know? (optional)",
       cbSend:"Request a call back", cbDone:"Request sent. Valeo will contact you soon 📞", cbNeed:"Please choose what it's about.",
+      cbR_reschedule:"Change date or time", cbR_pause:"Pause the service", cbR_extend:"More hours or renew", cbR_cancel:"Cancel a visit",
+      cbVisit:"Which visit?", cbNewDate:"New date", cbNewTime:"New start time", cbNewHint:"Change the date, the time, or both.",
+      cbScope_one:"This visit only", cbScope_all:"This and all later visits",
+      cbPauseFrom:"Pause from", cbResume:"Resume on (optional)", cbResumeHint:"Not sure when to resume? Leave it empty and we'll agree it with you.",
+      cbExtWhat:"What would you like?", cbExt_hours:"More hours per day", cbExt_days:"More days per week", cbExt_renew:"Renew my plan", cbExt_upgrade:"Switch to weekly or monthly",
+      cbNeedVisit:"Please choose the visit date.", cbNeedNew:"Please choose the new date or time.", cbNeedPause:"Please choose when the pause starts.",
+      cbResumeAfter:"The resume date must be after the pause starts.", cbNeedExt:"Please choose what you'd like.", cbPast:"Please choose a date from today onward.",
+      cbSendReq:"Send request", cbDoneSched:"Request sent. Valeo will contact you soon to confirm ✅",
       verified:"Verified by Valeo", yearsExp:"{n}+ years experience", noProfile:"Her full profile will appear here soon.",
       text:"text"
     },
@@ -467,7 +516,21 @@
       noRec:"الرسائل الصوتية غير مدعومة في هذا المتصفح. يرجى تحديثه أو تجربة Chrome أو Safari.",
       recShort:"التسجيل قصير جداً لإرساله.", recMax:"الحد الأقصى للرسالة الصوتية 3 دقائق، لذلك تم إرسالها.",
       cantPlay:"لا يمكن تشغيل هذه الرسالة الصوتية على هذا الجهاز، لذلك يتم تنزيلها.", recording:"جارٍ التسجيل…",
-      praiseBtn:"امدح {n}", feedbackBtn:"ملاحظات لفاليو", contactBtn:"تواصل مع فاليو", profileBtn:"ملفها",
+      praiseBtn:"امدح {n}",
+      sndOn:"أصوات الرسائل مفعّلة", sndOff:"أصوات الرسائل متوقفة", newMsgFrom:"رسالة جديدة من {n}",
+      whereBtn:"أين {n}؟", whereSent:"طلبنا من {n} مشاركة موقعها المباشر.", whereWait:"تم الطلب بالفعل. ستشارك {n} موقعها قريباً.",
+      whereAskedYou:"سألت عن مكان {n}. سيظهر موقعها المباشر في الأعلى عندما تشاركه.", whereAskedSitter:"{f} تسأل أين أنتِ",
+      shareLive30:"شاركي الموقع المباشر (30 دقيقة)", shareLiveBtn:"مشاركة الموقع المباشر", alreadySharing:"أنتِ تشاركين موقعك المباشر بالفعل.",
+      reportBtn:"تقرير اليوم", reportTitle:"تقرير اليوم", reportSub:"اختاري ما يناسب. ستحصل {f} على ملخص مرتب.",
+      rMeals:"الوجبات", rNap:"القيلولة", rActs:"الأنشطة", rMood:"المزاج", rNote:"ملاحظة للعائلة (اختياري)", rPhoto:"أضيفي صورة (اختياري)",
+      rPhotoPick:"اختيار صورة", rPhotoChange:"تغيير الصورة", rSend:"إرسال التقرير", rNeed:"يرجى اختيار عنصر واحد على الأقل.",
+      rDone:"تم إرسال التقرير إلى {f} ✅", reportFrom:"تقرير اليوم من {n}", reportYou:"تقريرك لليوم", praiseShort:"امدح {n}",
+      meals_well:"أكل جيداً", meals_some:"أكل قليلاً", meals_little:"لم يأكل كثيراً", nap_good:"قيلولة جيدة", nap_short:"قيلولة قصيرة", nap_none:"بدون قيلولة",
+      act_play:"لعب", act_reading:"قراءة", act_homework:"واجبات", act_outdoor:"نشاط خارجي", act_arts:"فنون وأشغال", act_music:"موسيقى", act_bath:"استحمام", act_screen:"وقت الشاشة",
+      mood_happy:"سعيد", mood_calm:"هادئ", mood_tired:"متعب", mood_fussy:"متضايق",
+      renewTitle:"تنتهي باقتك {p} مع {n} في {d}.", renewTitlePast:"انتهت باقتك {p} مع {n} في {d}.", renewAskM:"هل تريد التجديد للشهر القادم؟", renewAskW:"هل تريد التجديد للأسبوع القادم؟",
+      renewYes:"جدّد بنفس الجدول", renewChange:"تغيير شيء", renewDone:"تم طلب التجديد ✅ ستؤكد معك فاليو قريباً.",
+      planMonthly:"الشهرية", planWeekly:"الأسبوعية", feedbackBtn:"ملاحظات لفاليو", contactBtn:"تواصل مع فاليو", profileBtn:"ملفها",
       promo:"عروض وخصومات حصرية لعائلات فاليو", promoCta:"تسوّق عبر {s}", ad:"إعلان",
       praiseTitle:"امدح {n} على يوم اليوم 🌟", praiseSub:"اختر ما تميّزت به. ستشاهد {n} مدحك، ويُحتسب ضمن مكافآتها لدى فاليو.",
       praiseWhat:"ما الذي أعجبك؟", praiseNote:"أضف كلمات لطيفة (اختياري)", praiseSend:"أرسل المدح 🌟",
@@ -482,6 +545,14 @@
       cbWhen:"متى؟", cbW_asap:"في أقرب وقت", cbW_morning:"صباحاً", cbW_afternoon:"بعد الظهر", cbW_evening:"مساءً",
       cbPhone:"رقم مختلف؟ (اختياري)", cbNote:"هل هناك ما يجب أن نعرفه؟ (اختياري)",
       cbSend:"اطلب اتصالاً", cbDone:"تم إرسال الطلب. ستتواصل معك فاليو قريباً 📞", cbNeed:"يرجى اختيار الموضوع.",
+      cbR_reschedule:"تغيير التاريخ أو الوقت", cbR_pause:"إيقاف الخدمة مؤقتاً", cbR_extend:"ساعات إضافية أو تجديد", cbR_cancel:"إلغاء زيارة",
+      cbVisit:"أي زيارة؟", cbNewDate:"التاريخ الجديد", cbNewTime:"وقت البدء الجديد", cbNewHint:"غيّر التاريخ أو الوقت أو كليهما.",
+      cbScope_one:"هذه الزيارة فقط", cbScope_all:"هذه الزيارة وكل الزيارات بعدها",
+      cbPauseFrom:"الإيقاف من", cbResume:"الاستئناف في (اختياري)", cbResumeHint:"غير متأكد من موعد الاستئناف؟ اتركه فارغاً وسنتفق عليه معك.",
+      cbExtWhat:"ماذا تريد؟", cbExt_hours:"ساعات أكثر يومياً", cbExt_days:"أيام أكثر أسبوعياً", cbExt_renew:"تجديد الباقة", cbExt_upgrade:"التحويل لباقة أسبوعية أو شهرية",
+      cbNeedVisit:"يرجى اختيار تاريخ الزيارة.", cbNeedNew:"يرجى اختيار التاريخ أو الوقت الجديد.", cbNeedPause:"يرجى اختيار تاريخ بدء الإيقاف.",
+      cbResumeAfter:"يجب أن يكون تاريخ الاستئناف بعد بدء الإيقاف.", cbNeedExt:"يرجى اختيار ما تريده.", cbPast:"يرجى اختيار تاريخ من اليوم فصاعداً.",
+      cbSendReq:"إرسال الطلب", cbDoneSched:"تم إرسال الطلب. ستتواصل معك فاليو قريباً للتأكيد ✅",
       verified:"موثّقة من فاليو", yearsExp:"خبرة {n}+ سنوات", noProfile:"سيظهر ملفها الكامل هنا قريباً.",
       text:"نص"
     }
@@ -562,7 +633,8 @@
   const famName = () => (state.chat && state.chat.familyName) || t("withFamily");
   const sitName = () => (state.chat && state.chat.sitterName) || t("withSitter");
   const sitFirst = () => String(sitName()).split(/\s+/)[0];
-  const sitterPhoto = () => safeUrl(state.profile && state.profile.photoUrl) || safeUrl(state.chat && state.chat.sitterPhoto);
+  const okPhoto = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(u || "")) ? String(u) : "";
+  const sitterPhoto = () => okPhoto(state.upPhoto) || safeUrl(state.profile && state.profile.photoUrl) || safeUrl(state.chat && state.chat.sitterPhoto);
 
   // ---------- Screens ----------
   const BARS = ["list","composer","tags","fbar","promo"];
@@ -638,18 +710,20 @@
   }
   function promoHidden(){ try { return Number(localStorage.getItem("vc_promo_x") || 0) > Date.now(); } catch(e){ return false; } }
   function renderFamilyBar(){
-    const isFam = ROLE === "client" && state.ready;
-    $("fbar").classList.toggle("hidden", !isFam);
+    const isFam = ROLE === "client" && state.ready, isSit = ROLE === "sitter" && state.ready;
+    const open = !(state.chat && state.chat.status === "paused");
+    $("fbar").classList.toggle("hidden", !(isFam || (isSit && open)));
     $("promo").classList.toggle("hidden", !isFam || promoHidden());
+    if (isSit) { $("fbar").innerHTML = open ? `<button class="pill gold" type="button" data-fa="report">📋 ${esc(t("reportBtn"))}</button><button class="pill" type="button" data-fa="share-live">🟢 ${esc(t("shareLiveBtn"))}</button>` : ""; return; }
     if (!isFam) return;
     const canAct = !(state.chat && state.chat.status === "paused");
     $("fbar").innerHTML = `${canAct ? `<button class="pill gold" type="button" data-fa="praise">🌟 ${esc(t("praiseBtn", { n: sitFirst() }))}</button>` : ""}
+      ${canAct ? `<button class="pill" type="button" data-fa="where">📍 ${esc(t("whereBtn", { n: sitFirst() }))}</button>` : ""}
       <button class="pill" type="button" data-fa="contact">📞 ${esc(t("contactBtn"))}</button>
-      <button class="pill" type="button" data-fa="feedback">💬 ${esc(t("feedbackBtn"))}</button>
-      <button class="pill" type="button" data-fa="profile">👶 ${esc(t("profileBtn"))}</button>`;
+      <button class="pill" type="button" data-fa="feedback">💬 ${esc(t("feedbackBtn"))}</button>`;
     $("promo").innerHTML = `<span style="font-size:17px">🎁</span><span class="grow"><b>${esc(t("promo"))}</b> · <a href="${esc(PROMO_URL)}" target="_blank" rel="noopener">${esc(t("promoCta", { s: PROMO_SITE }))} →</a></span><span class="ad">${esc(t("ad"))}</span><button class="x" type="button" data-act="promo-x" aria-label="${esc(t("close"))}">&times;</button>`;
   }
-  $("fbar").addEventListener("click", e => { const b = e.target.closest("[data-fa]"); if (!b) return; ({ praise: openPraise, contact: openContact, feedback: openFeedback, profile: openProfile })[b.dataset.fa](); });
+  $("fbar").addEventListener("click", e => { const b = e.target.closest("[data-fa]"); if (!b) return; ({ praise: openPraise, contact: openContact, feedback: openFeedback, profile: openProfile, where: askWhere, report: openReport, "share-live": shareLiveNow })[b.dataset.fa](); });
   $("promo").addEventListener("click", e => { if (e.target.closest('[data-act="promo-x"]')) { try { localStorage.setItem("vc_promo_x", String(Date.now() + 3 * 86400000)); } catch(err){} $("promo").classList.add("hidden"); } });
   $("avatar").addEventListener("click", () => { if (ROLE === "client" && state.ready) openProfile(); });
 
@@ -657,6 +731,10 @@
   async function loadProfile(){
     if (state.profileTried || ROLE !== "client" || !state.chat) return;
     state.profileTried = true;
+    const pslug = String(state.chat.sitterSlug || "").trim();
+    if (pslug && pslug.length <= 120 && !pslug.includes("/")) {
+      try { const ph = await getDoc(doc(db, "sitterPhotos", pslug)); if (ph.exists()) { state.upPhoto = ph.data().photo || ""; setHeader(); } } catch (e) { /* no uploaded photo */ }
+    }
     const pid = state.chat.sitterProfileId || ("bs_" + String(state.chat.sitterName || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60));
     if (!/^[A-Za-z0-9_]{3,80}$/.test(pid)) return;
     try { const s = await getDoc(doc(db, "publicProfiles", pid)); if (s.exists() && s.data().published !== false) state.profile = s.data(); } catch (e) { /* not published: initials / chat photo instead */ }
@@ -751,27 +829,82 @@
       });
     });
   }
-  function openContact(){
-    const st = { topic: "", contact: "call", when: "asap", phone: "", text: "" };
-    openSheet(() => {
+  // Contact the team privately. Schedule changes, pauses, cancellations and extra hours carry their dates in the
+  // request text (in English, for staff), so the dashboard shows them under the request and Slack gets a one-line summary.
+  const CB_TOPICS = ["reschedule", "pause", "extend", "cancel", "billing", "concern", "other"];
+  const CB_ICON = { reschedule: "📅", pause: "⏸️", extend: "➕", cancel: "❌", billing: "💳", concern: "⚠️", other: "💬", booking: "📅" };
+  const CB_EXT = ["hours", "days", "renew", "upgrade"];
+  const CB_EXT_EN = { hours: "more hours per day", days: "more days per week", renew: "renew the plan", upgrade: "switch to a weekly or monthly plan" };
+  const isoToday = () => String(ksaDay()).replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+  const enDate = v => { const d = new Date(v + "T00:00:00Z"); if (isNaN(d)) return String(v);
+    return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getUTCDay()] + " " + d.getUTCDate() + " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+  const enTime = v => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ""); if (!m) return v || ""; const h = +m[1]; return ((h % 12) || 12) + ":" + m[2] + (h >= 12 ? " PM" : " AM"); };
+  function cbDetail(st){
+    const scope = st.scope === "all" ? "this and all later visits" : "this visit only";
+    if (st.topic === "reschedule") return "Reschedule (" + scope + "): visit on " + enDate(st.visit) + " moved to " + (st.newDate ? enDate(st.newDate) : "the same day") + (st.newTime ? " at " + enTime(st.newTime) : "");
+    if (st.topic === "pause") return "Pause from " + enDate(st.from) + (st.until ? ", resume on " + enDate(st.until) : ", resume date not decided yet");
+    if (st.topic === "extend") return "Wants: " + CB_EXT.filter(k => st.ext.has(k)).map(k => CB_EXT_EN[k]).join(", ");
+    if (st.topic === "cancel") return "Cancel (" + scope + "): visit on " + enDate(st.visit);
+    return "";
+  }
+  function cbCheck(st){
+    const today = isoToday();
+    if (!st.topic) return "cbNeed";
+    if (st.topic === "reschedule" || st.topic === "cancel") {
+      if (!st.visit) return "cbNeedVisit";
+      if (st.visit < today) return "cbPast";
+    }
+    if (st.topic === "reschedule") { if (!st.newDate && !st.newTime) return "cbNeedNew"; if (st.newDate && st.newDate < today) return "cbPast"; }
+    if (st.topic === "pause") { if (!st.from) return "cbNeedPause"; if (st.from < today) return "cbPast"; if (st.until && st.until <= st.from) return "cbResumeAfter"; }
+    if (st.topic === "extend" && !st.ext.size) return "cbNeedExt";
+    return "";
+  }
+  function openContact(preset){
+    const pre = typeof preset === "string" ? preset : "";
+    const st = { topic: pre, contact: "call", when: "asap", phone: "", text: "", visit: "", newDate: "", newTime: "", scope: "one", from: "", until: "", ext: new Set(pre === "extend" ? ["renew"] : []) };
+    const today = isoToday();
+    const dateIn = (id, v, l) => `<label class="cbf"><span class="lbl">${esc(t(l))}</span><input class="field" id="${id}" type="date" min="${today}" value="${esc(v)}"></label>`;
+    const timeIn = (id, v, l) => `<label class="cbf"><span class="lbl">${esc(t(l))}</span><input class="field" id="${id}" type="time" step="900" value="${esc(v)}"></label>`;
+    const scopeOpts = () => `<div class="opts" id="cb-scope">${["one", "all"].map(k => `<button type="button" class="opt${st.scope === k ? " on" : ""}" data-k="${k}">${esc(t("cbScope_" + k))}</button>`).join("")}</div>`;
+    const details = () => {
+      if (st.topic === "reschedule") return `<div class="cbbox" id="cb-box">${dateIn("cb-visit", st.visit, "cbVisit")}<div class="cb2">${dateIn("cb-newdate", st.newDate, "cbNewDate")}${timeIn("cb-newtime", st.newTime, "cbNewTime")}</div><p class="sub">${esc(t("cbNewHint"))}</p>${scopeOpts()}</div>`;
+      if (st.topic === "cancel") return `<div class="cbbox" id="cb-box">${dateIn("cb-visit", st.visit, "cbVisit")}${scopeOpts()}</div>`;
+      if (st.topic === "pause") return `<div class="cbbox" id="cb-box"><div class="cb2">${dateIn("cb-from", st.from, "cbPauseFrom")}${dateIn("cb-until", st.until, "cbResume")}</div><p class="sub">${esc(t("cbResumeHint"))}</p></div>`;
+      if (st.topic === "extend") return `<div class="cbbox" id="cb-box"><span class="lbl" style="display:block;margin:12px 0 0">${esc(t("cbExtWhat"))}</span><div class="opts" id="cb-ext">${CB_EXT.map(k => `<button type="button" class="opt${st.ext.has(k) ? " on" : ""}" data-k="${k}">${esc(t("cbExt_" + k))}</button>`).join("")}</div></div>`;
+      return "";
+    };
+    const render = () => {
       sheetHTML(`<h2>📞 ${esc(t("cbTitle"))}</h2><p class="sub">🔒 ${esc(t("cbSub"))}</p>
-        <div class="lbl">${esc(t("cbReason"))}</div><div class="opts" id="cb-topic">${["booking","billing","concern","other"].map(k => `<button type="button" class="opt${st.topic === k ? " on" : ""}" data-k="${k}">${esc(t("cbR_" + k))}</button>`).join("")}</div>
+        <div class="lbl">${esc(t("cbReason"))}</div><div class="opts" id="cb-topic">${CB_TOPICS.map(k => `<button type="button" class="opt${st.topic === k ? " on" : ""}" data-k="${k}">${CB_ICON[k]} ${esc(t("cbR_" + k))}</button>`).join("")}</div>
+        ${details()}
         <div class="lbl">${esc(t("cbHow"))}</div><div class="opts" id="cb-how">${[["call","cbCall"],["whatsapp","cbWa"]].map(([k, l]) => `<button type="button" class="opt${st.contact === k ? " on" : ""}" data-k="${k}">${esc(t(l))}</button>`).join("")}</div>
         <div class="lbl">${esc(t("cbWhen"))}</div><div class="opts" id="cb-when">${["asap","morning","afternoon","evening"].map(k => `<button type="button" class="opt${st.when === k ? " on" : ""}" data-k="${k}">${esc(t("cbW_" + k))}</button>`).join("")}</div>
         <div class="lbl">${esc(t("cbPhone"))}</div><input class="field" id="cb-phone" type="tel" inputmode="tel" maxlength="20" placeholder="05XXXXXXXX" value="${esc(st.phone)}">
         <div class="lbl">${esc(t("cbNote"))}</div><textarea class="field" id="cb-text" rows="2" maxlength="500" dir="auto">${esc(st.text)}</textarea>
-        <div class="ferr" id="cb-err"></div><button class="btn" type="button" id="cb-send">${esc(t("cbSend"))}</button>`);
-      [["cb-topic","topic"],["cb-how","contact"],["cb-when","when"]].forEach(([id, f]) => $(id).addEventListener("click", e => { const b = e.target.closest(".opt"); if (!b) return; toggleOpt($(id), b, false); st[f] = b.dataset.k; $("cb-err").textContent = ""; }));
+        <div class="ferr" id="cb-err"></div><button class="btn" type="button" id="cb-send">${esc(t(["reschedule", "pause", "extend", "cancel"].includes(st.topic) ? "cbSendReq" : "cbSend"))}</button>`);
+      const err = () => { $("cb-err").textContent = ""; };
+      $("cb-topic").addEventListener("click", e => {
+        const b = e.target.closest(".opt"); if (!b || b.dataset.k === st.topic) return;
+        st.topic = b.dataset.k; render();
+        const box = $("cb-box"); if (box) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      });
+      [["cb-how","contact"],["cb-when","when"],["cb-scope","scope"]].forEach(([id, f]) => { if ($(id)) $(id).addEventListener("click", e => { const b = e.target.closest(".opt"); if (!b) return; toggleOpt($(id), b, false); st[f] = b.dataset.k; err(); }); });
+      if ($("cb-ext")) $("cb-ext").addEventListener("click", e => { const b = e.target.closest(".opt"); if (!b) return; toggleOpt($("cb-ext"), b, true); st.ext.has(b.dataset.k) ? st.ext.delete(b.dataset.k) : st.ext.add(b.dataset.k); err(); });
+      [["cb-visit","visit"],["cb-newdate","newDate"],["cb-newtime","newTime"],["cb-from","from"],["cb-until","until"]].forEach(([id, f]) => { if ($(id)) $(id).addEventListener("input", e => { st[f] = e.target.value; err(); }); });
       $("cb-phone").addEventListener("input", e => { e.target.value = e.target.value.replace(/[^\d+\s]/g, "").slice(0, 20); st.phone = e.target.value; });
       $("cb-text").addEventListener("input", e => { st.text = e.target.value; });
       $("cb-send").addEventListener("click", async () => {
-        if (!st.topic) { $("cb-err").textContent = t("cbNeed"); return; }
+        const bad = cbCheck(st);
+        if (bad) { $("cb-err").textContent = t(bad); return; }
         $("cb-send").disabled = true;
-        const ok = await submitInbox({ type: "callback", topic: st.topic, contact: st.contact, when: st.when, phone: st.phone.trim(), text: st.text.trim().slice(0, 500) });
-        if (ok) { sheetDone("📞", t("cbDone")); pingStaff("callback", { topic: st.topic, contact: st.contact, when: st.when }); }
+        const detail = cbDetail(st), note = st.text.trim().slice(0, 500);
+        const text = (detail && note ? detail + "\n" + note : (detail || note)).slice(0, 1000);
+        const ok = await submitInbox({ type: "callback", topic: st.topic, contact: st.contact, when: st.when, phone: st.phone.trim(), text });
+        if (ok) { sheetDone(detail ? "✅" : "📞", t(detail ? "cbDoneSched" : "cbDone")); pingStaff("callback", { topic: st.topic, contact: st.contact, when: st.when, detail }); }
         else { $("cb-send").disabled = false; $("cb-err").textContent = t("failed"); }
       });
-    });
+    };
+    openSheet(render);
   }
   async function submitInbox(fields){
     try { await setDoc(doc(db, "chatInbox", rid(20)), { chatId: CID, status: "open", role: ROLE, uid: state.uid, at: serverTimestamp(), ...fields }); return true; }
@@ -847,6 +980,7 @@
       renderMessages(out.length > before);
       markRead();
       notifyIfHidden(out.length - before);
+      checkIncoming(out); renderBanners();
     }, err => { console.warn("messages listener:", err && err.code); if (err && err.code === "permission-denied") { cleanup(); showEnded(); } }));
     state.unsubs.push(onSnapshot(collection(db, "chats", CID, "live"), s => {
       const live = {}; s.forEach(d => { live[d.id] = d.data({ serverTimestamps: "estimate" }); });
@@ -882,7 +1016,6 @@
     const last = state.messages[state.messages.length - 1];
     if (!last || last.role === ROLE) return;
     unseen += added; document.title = "(" + unseen + ") " + baseTitle();
-    try { navigator.vibrate && navigator.vibrate(60); } catch(e){}
   }
 
   // ---------- Rendering (keyed, so photos and players don't flicker when new messages arrive) ----------
@@ -945,6 +1078,14 @@
       return `<div class="bubble card"><div class="h">${title}</div><div class="s">${Number(m.lat).toFixed(5)}, ${Number(m.lng).toFixed(5)}${acc}</div>` +
         `<div class="acts"><a href="${mapsUrl(m.lat, m.lng)}" target="_blank" rel="noopener noreferrer">🗺️ ${esc(t("gmaps"))}</a><a href="${wazeUrl(m.lat, m.lng)}" target="_blank" rel="noopener noreferrer">🚗 ${esc(t("waze"))}</a></div></div>`;
     }
+    if (type === "report") return reportHTML(m);
+    if (type === "locreq") {
+      if (ROLE === "sitter") {
+        const fresh = Date.now() - msgMs(m) < 60 * 60000 && live.watch == null;
+        return `<div class="bubble locreq">📍 <b>${esc(t("whereAskedSitter", { f: famName() }))}</b>${fresh ? `<br><button type="button" class="mini" data-act="share-live">🟢 ${esc(t("shareLive30"))}</button>` : ""}</div>`;
+      }
+      return `<div class="bubble locreq">📍 ${esc(t("whereAskedYou", { n: sitFirst() }))}</div>`;
+    }
     return `<div class="bubble" dir="auto">${fmt(m.text)}</div>`;
   }
   const whoUid = uid => uid === state.uid ? t("you") : ({ client: famName(), sitter: sitName(), staff: t("support") })[state.uidRole[uid]] || t("support");
@@ -967,7 +1108,7 @@
     all.forEach((m, i) => {
       const d = new Date(m._pending ? Date.now() : msgMs(m)), dk = d.toDateString();
       if (dk !== lastDay) { items.push({ key: "d-" + dk, html: `<div class="day">${esc(dayLabel(d))}</div>` }); lastDay = dk; }
-      const cls = m.role === "staff" ? "staff" : (m.type === "praise" ? "center" : (m.role === ROLE ? "mine" : "theirs"));
+      const cls = m.role === "staff" ? "staff" : (m.type === "praise" || m.type === "locreq" ? "center" : (m.role === ROLE ? "mine" : "theirs"));
       let meta = esc(timeLabel(d));
       if (m._pending) meta = esc(t("sending"));
       else {
@@ -995,6 +1136,13 @@
       const mins = Math.max(1, Math.round((live.until - now) / 60000));
       out.push(`<div class="banner live"><span class="dot"></span><span class="grow"><b>${esc(t("youShare"))}</b> · ${esc(t("endsIn"))} ${mins} ${esc(t("min"))}<br><small style="opacity:.75">${esc(t("keepOpen"))}</small></span><button type="button" class="link" data-act="stop-live">${esc(t("stop"))}</button></div>`);
     }
+    const lr = pendingLocReq();
+    if (lr) out.push(`<div class="banner ask">📍 <span class="grow"><b>${esc(t("whereAskedSitter", { f: famName() }))}</b></span><button type="button" class="bbtn" data-act="share-live">🟢 ${esc(t("shareLive30"))}</button></div>`);
+    const rn = renewInfo();
+    if (rn) out.push(rn.done
+      ? `<div class="banner renew"><span class="grow">${esc(t("renewDone"))}</span><button type="button" class="link" data-act="renew-x" aria-label="${esc(t("close"))}">✕</button></div>`
+      : `<div class="banner renew"><span style="font-size:18px">🔁</span><span class="grow"><b>${esc(t(rn.past ? "renewTitlePast" : "renewTitle", { p: t(rn.tier === "Monthly" ? "planMonthly" : "planWeekly"), n: sitFirst(), d: rn.label }))}</b><br>${esc(t(rn.tier === "Monthly" ? "renewAskM" : "renewAskW"))}</span><button type="button" class="link" data-act="renew-x" aria-label="${esc(t("close"))}" style="align-self:flex-start">✕</button>
+         <div class="rb"><button type="button" class="bbtn" data-act="renew-yes">${esc(t("renewYes"))}</button><button type="button" class="bbtn ghost" data-act="renew-change">${esc(t("renewChange"))}</button></div></div>`);
     $("banners").innerHTML = out.join("");
   }
   $("banners").addEventListener("click", e => { if (e.target.closest('[data-act="stop-live"]')) stopLive(); });
@@ -1406,12 +1554,14 @@
   // Update the chat summary for staff and decide whether to alert Slack.
   async function afterSend(kind, preview, first, extra){
     const c = state.chat || {};
-    const prev = msOf(c.lastAlertAt);
+    // Slack: the first message of a new chat, contact details shared, praise, and the first message after 24 h of quiet.
+    // Every other message and reply stays in the dashboard only.
+    const prevMsg = msOf(c.lastMessageAt);
     let event = null;
     if (first) event = "new_chat";
     else if (kind === "flagged") event = "flagged";
-    else if (kind === "location" || kind === "live" || kind === "praise") event = kind;
-    else if (Date.now() - prev > ALERT_EVERY_MIN * 60000) event = "message";
+    else if (kind === "praise") event = "praise";
+    else if (!prevMsg || Date.now() - prevMsg > QUIET_MS) event = (kind === "location" || kind === "live") ? kind : "message";
     const upd = { lastMessageAt: serverTimestamp(), lastMessagePreview: String(preview || "").slice(0, 120), lastSender: ROLE, unreadStaff: true };
     if (event) upd.lastAlertAt = serverTimestamp();
     if (kind === "flagged") upd.flaggedAt = serverTimestamp();
@@ -1425,10 +1575,198 @@
     const payload = { chatId: CID, event, from: ROLE, family: c.familyName || "", sitter: c.sitterName || "", agency: c.agency || "",
                       orderId: c.orderId || "", orderIdType: c.orderIdType || "", plan: c.plan || "", flagged: !!x.flagged,
                       topic: x.topic || "", contact: x.contact || "", when: x.when || "", rating: x.rating || 0, tags: x.tags || 0,
+                      detail: String(x.detail || "").slice(0, 160),
                       at: new Date().toISOString(), open: DASHBOARD_URL + "#chats=" + CID };
     // keepalive: the alert still goes out if the page is closed or the phone locks right after sending.
     fetch(ALERT_WEBHOOK, { method:"POST", mode:"no-cors", keepalive:true, headers:{ "Content-Type":"text/plain;charset=UTF-8" }, body: JSON.stringify(payload) }).catch(()=>{});
   }
+
+  // ======================= v4: alerts, where-is-she, daily report, renewal =======================
+  const QUIET_MS = 24 * 3600000;
+
+  // --- New-message sound + pop-up (both sides) ---
+  let actx = null, popTimer = null, seenIds = null;
+  const soundOn = () => { try { return localStorage.getItem("vc_snd") !== "0"; } catch (e) { return true; } };
+  function unlockAudio(){ try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} }
+  ["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, unlockAudio, { passive: true }));
+  function chime(){
+    if (!soundOn() || !actx) return;
+    try {
+      const t0 = actx.currentTime;
+      [[880, 0], [1318.5, 0.13]].forEach(([f, d]) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(0.2, t0 + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.38);
+        o.connect(g); g.connect(actx.destination); o.start(t0 + d); o.stop(t0 + d + 0.42);
+      });
+    } catch (e) {}
+  }
+  function previewOf(m){
+    const type = m.type || "text";
+    if (type === "file") return m.fileKind === "image" ? "📷 " + t("photo") : m.fileKind === "audio" ? "🎤 " + t("voice") : "📄 " + (m.fileName || t("file"));
+    if (type === "location") return m.live ? "🟢 " + t("liveLoc") : "📍 " + t("curLoc");
+    if (type === "praise") return "🌟 " + t("praisedBy", { f: famName(), n: sitFirst() });
+    if (type === "report") return "📋 " + t("reportTitle");
+    if (type === "locreq") return "📍 " + (ROLE === "sitter" ? t("whereAskedSitter", { f: famName() }) : t("whereBtn", { n: sitFirst() }));
+    return plain(m.text || "");
+  }
+  function checkIncoming(out){
+    if (!seenIds) { seenIds = new Set(out.map(m => m.id)); return; }
+    const fresh = out.filter(m => !seenIds.has(m.id) && m.role && m.role !== ROLE && !m.removed && msgMs(m) > Date.now() - 10 * 60000);
+    out.forEach(m => seenIds.add(m.id));
+    if (fresh.length) incoming(fresh[fresh.length - 1]);
+  }
+  function incoming(m){
+    const who = m.role === "staff" ? t("support") : (m.role === "sitter" ? sitName() : famName());
+    const prev = previewOf(m);
+    chime();
+    try { navigator.vibrate && navigator.vibrate([40, 60, 40]); } catch (e) {}
+    const el = $("msgpop");
+    const photo = m.role === "sitter" && ROLE === "client" ? sitterPhoto() : "";
+    el.innerHTML = `<span class="mpa">${photo ? `<img src="${esc(photo)}" alt="">` : esc(m.role === "staff" ? "💬" : initials(who))}</span><span class="mpt"><b>${esc(t("newMsgFrom", { n: who }))}</b><span dir="auto">${esc(prev)}</span></span>`;
+    el.classList.add("show");
+    clearTimeout(popTimer); popTimer = setTimeout(() => el.classList.remove("show"), 4500);
+    if (document.visibilityState !== "visible" && "Notification" in window && Notification.permission === "granted") {
+      try { const n = new Notification(t("newMsgFrom", { n: who }), { body: prev, tag: "chat-" + CID }); n.onclick = () => { window.focus(); n.close(); }; } catch (e) {}
+    }
+  }
+  $("msgpop").addEventListener("click", () => { $("msgpop").classList.remove("show"); const l = $("list"); l.scrollTop = l.scrollHeight; });
+  function paintSnd(){ const b = $("snd-btn"), on = soundOn(); b.textContent = on ? "🔔" : "🔕"; b.classList.toggle("off", !on); b.title = t(on ? "sndOn" : "sndOff"); b.setAttribute("aria-label", b.title); }
+  $("snd-btn").addEventListener("click", () => {
+    const on = !soundOn(); try { localStorage.setItem("vc_snd", on ? "1" : "0"); } catch (e) {}
+    unlockAudio(); paintSnd(); toast(t(on ? "sndOn" : "sndOff"));
+    if (on) { setTimeout(chime, 60); try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {}); } catch (e) {} }
+  });
+  paintSnd();
+
+  // --- "Where is she?": the family asks, the babysitter gets a one-tap live-location prompt ---
+  async function askWhere(){
+    const o = state.live.sitter;
+    if (o && msOf(o.until) > Date.now()) { window.open(mapsUrl(o.lat, o.lng), "_blank", "noopener"); return; }
+    const mine = [...state.messages].reverse().find(m => m.type === "locreq" && m.uid === state.uid);
+    if (mine && Date.now() - msgMs(mine) < 10 * 60000) { toast(t("whereWait", { n: sitFirst() })); return; }
+    const ok = await sendMessage({ type: "locreq", text: "" }, "locreq", "📍 " + t("whereBtn", { n: sitFirst() }));
+    if (ok) toast(t("whereSent", { n: sitFirst() }));
+  }
+  function pendingLocReq(){
+    if (ROLE !== "sitter" || live.watch != null) return null;
+    const req = [...state.messages].reverse().find(m => m.type === "locreq" && !m.removed);
+    if (!req || Date.now() - msgMs(req) > 60 * 60000) return null;
+    if (state.messages.some(m => m.role === "sitter" && m.type === "location" && msgMs(m) >= msgMs(req))) return null;
+    return req;
+  }
+  async function shareLiveNow(){
+    if (live.watch != null) { toast(t("alreadySharing")); return; }
+    toast(t("locWait"), 8000);
+    try { const pos = await getPos(); $("toast").classList.add("hidden"); await startLive(30, pos); renderMessages(); renderBanners(); }
+    catch (err) { toast(err && err.code === 1 ? t("locDenied") : t("locFail"), 5000); }
+  }
+
+  // --- Daily report from the babysitter ---
+  const REP = { meals: [["well","🍽️"],["some","🥄"],["little","🍼"]], nap: [["good","😴"],["short","⏱️"],["none","🚫"]],
+                acts: [["play","🧸"],["reading","📚"],["homework","✏️"],["outdoor","🌳"],["arts","🎨"],["music","🎵"],["bath","🛁"],["screen","📺"]],
+                mood: [["happy","😊"],["calm","😌"],["tired","🥱"],["fussy","😣"]] };
+  const repOk = (g, k) => REP[g].some(x => x[0] === k);
+  const repLabel = (g, k) => ((REP[g].find(x => x[0] === k) || [])[1] || "") + " " + t((g === "acts" ? "act" : g) + "_" + k);
+  function reportHTML(m){
+    const r = m.report || {}, rows = [];
+    ["meals", "nap"].forEach(g => { if (repOk(g, r[g])) rows.push([t(g === "meals" ? "rMeals" : "rNap"), repLabel(g, r[g])]); });
+    const acts = (Array.isArray(r.acts) ? r.acts : []).filter(k => repOk("acts", k));
+    if (acts.length) rows.push([t("rActs"), acts.map(k => repLabel("acts", k)).join(" · ")]);
+    if (repOk("mood", r.mood)) rows.push([t("rMood"), repLabel("mood", r.mood)]);
+    const head = m.role === ROLE ? t("reportYou") : t("reportFrom", { n: sitFirst() });
+    const praise = ROLE === "client" && state.chat && state.chat.status === "active" ? `<button type="button" class="mini" data-act="praise-open">🌟 ${esc(t("praiseShort", { n: sitFirst() }))}</button>` : "";
+    return `<div class="bubble card report rep"><div class="rh">📋 ${esc(head)}</div>${rows.map(([k, v]) => `<div class="rr"><span class="k">${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}${m.text ? `<div class="pnote" dir="auto">“${fmt(m.text)}”</div>` : ""}${praise}</div>`;
+  }
+  function openReport(){
+    const st = { meals: "", nap: "", mood: "", acts: new Set(), note: "", file: null };
+    const grp = g => `<div class="opts" id="rp-${g}">${REP[g].map(([k]) => `<button type="button" class="opt${(g === "acts" ? st.acts.has(k) : st[g] === k) ? " on" : ""}" data-k="${k}">${esc(repLabel(g, k))}</button>`).join("")}</div>`;
+    const render = () => {
+      sheetHTML(`<h2>📋 ${esc(t("reportTitle"))}</h2><p class="sub">${esc(t("reportSub", { f: famName() }))}</p>
+        <div class="lbl">${esc(t("rMeals"))}</div>${grp("meals")}
+        <div class="lbl">${esc(t("rNap"))}</div>${grp("nap")}
+        <div class="lbl">${esc(t("rActs"))}</div>${grp("acts")}
+        <div class="lbl">${esc(t("rMood"))}</div>${grp("mood")}
+        <div class="lbl">${esc(t("rNote"))}</div><textarea class="field" id="rp-note" rows="2" maxlength="500" dir="auto">${esc(st.note)}</textarea>
+        <div class="lbl">📷 ${esc(t("rPhoto"))}</div>
+        <div class="rphoto">${st.file ? `<img src="${esc(st.file.thumb)}" alt="">` : ""}<label class="pill" style="cursor:pointer">${esc(t(st.file ? "rPhotoChange" : "rPhotoPick"))}<input type="file" id="rp-file" accept="image/*" hidden></label></div>
+        <div class="ferr" id="rp-err"></div><button class="btn" type="button" id="rp-send">${esc(t("rSend"))}</button>`);
+      ["meals", "nap", "mood"].forEach(g => $("rp-" + g).addEventListener("click", e => {
+        const b = e.target.closest(".opt"); if (!b) return;
+        st[g] = st[g] === b.dataset.k ? "" : b.dataset.k;
+        $("rp-" + g).querySelectorAll(".opt").forEach(o => o.classList.toggle("on", o.dataset.k === st[g])); $("rp-err").textContent = "";
+      }));
+      $("rp-acts").addEventListener("click", e => { const b = e.target.closest(".opt"); if (!b) return; toggleOpt($("rp-acts"), b, true); st.acts.has(b.dataset.k) ? st.acts.delete(b.dataset.k) : st.acts.add(b.dataset.k); $("rp-err").textContent = ""; });
+      $("rp-note").addEventListener("input", e => { st.note = e.target.value; });
+      $("rp-file").addEventListener("change", async e => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        try { st.file = await prepImage(f); render(); } catch (err) { $("rp-err").textContent = t("failed"); }
+      });
+      $("rp-send").addEventListener("click", async () => {
+        if (!st.meals && !st.nap && !st.mood && !st.acts.size && !st.note.trim() && !st.file) { $("rp-err").textContent = t("rNeed"); return; }
+        $("rp-send").disabled = true;
+        const note = st.note.trim().slice(0, 500), flagged = hasContact(note);
+        const report = { acts: REP.acts.map(x => x[0]).filter(k => st.acts.has(k)) };
+        ["meals", "nap", "mood"].forEach(g => { if (st[g]) report[g] = st[g]; });
+        const ok = await sendMessage({ type: "report", text: note, flagged, report }, flagged ? "flagged" : "report", "📋 " + t("reportTitle"));
+        if (!ok) { $("rp-send").disabled = false; $("rp-err").textContent = t("failed"); return; }
+        if (st.file) await sendAttachment("", st.file);
+        sheetDone("📋", t("rDone", { f: famName() }));
+      });
+    };
+    openSheet(render);
+  }
+  $("list").addEventListener("click", e => {
+    if (e.target.closest('[data-act="praise-open"]')) { openPraise(); return; }
+    if (e.target.closest('[data-act="share-live"]')) shareLiveNow();
+  });
+
+  // --- Renewal card: last 5 days of a weekly or monthly plan (the dashboard keeps planEnd on the chat) ---
+  function renewInfo(){
+    const c = state.chat || {};
+    if (ROLE !== "client" || c.status !== "active") return null;
+    const pl = String(c.planTier || c.plan || "");
+    const tier = /month/i.test(pl) ? "Monthly" : /week/i.test(pl) ? "Weekly" : "";
+    const end = String(c.planEnd || "");
+    if (!tier || !/^\d{4}-\d{2}-\d{2}$/.test(end) || c.renewedFor === end) return null;
+    const left = Math.round((Date.parse(end + "T00:00:00Z") - Date.parse(isoToday() + "T00:00:00Z")) / 86400000);
+    if (left < -2 || left > 5) return null;      // from 5 days before the last visit until 2 days after it
+    const key = "vc_renew_" + CID + "_" + end;
+    let st = ""; try { st = localStorage.getItem(key) || ""; } catch (e) {}
+    if (st === "x:" + isoToday()) return null;
+    if (st === "done" && !state.renewJust) return null;
+    const label = new Date(end + "T00:00:00Z").toLocaleDateString(lang === "ar" ? "ar-SA" : "en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+    return { tier, end, label, key, done: st === "done", past: left < 0 };
+  }
+  async function renewNow(){
+    const rn = renewInfo(); if (!rn || rn.done) return;
+    const c = state.chat || {};
+    const next = new Date(Date.parse(rn.end + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+    const detail = "Renew: " + rn.tier.toLowerCase() + " plan " + (rn.past ? "ended " : "ending ") + enDate(rn.end) + ", same schedule from " + enDate(rn.past ? isoToday() : next) + (c.package ? " (" + String(c.package).slice(0, 60) + ")" : "");
+    let dup = false;
+    try {
+      await setDoc(doc(db, "chatInbox", "renew_" + CID + "_" + rn.end.replace(/-/g, "")), { chatId: CID, status: "open", role: ROLE, uid: state.uid, at: serverTimestamp(), type: "callback", topic: "renew", contact: "call", when: "asap", phone: "", text: detail });
+    } catch (e) {
+      if (e && e.code === "permission-denied") dup = true;     // already requested from another phone
+      else { console.warn("renew:", e && e.code); toast(t("failed")); return; }
+    }
+    try { localStorage.setItem(rn.key, "done"); } catch (e) {}
+    state.renewJust = true; renderBanners();
+    if (!dup) pingStaff("callback", { topic: "renew", contact: "call", when: "asap", detail });
+  }
+  $("banners").addEventListener("click", e => {
+    const a = e.target.closest("[data-act]"); if (!a) return;
+    const act = a.dataset.act;
+    if (act === "share-live") shareLiveNow();
+    else if (act === "renew-yes") renewNow();
+    else if (act === "renew-change") openContact("extend");
+    else if (act === "renew-x") {
+      const rn = renewInfo();
+      if (rn && !rn.done) { try { localStorage.setItem(rn.key, "x:" + isoToday()); } catch (err) {} }
+      state.renewJust = false; renderBanners();
+    }
+  });
+  // ===============================================================================================
 
   window.addEventListener("pagehide", () => { if (live.watch != null) stopLive(); cancelRec(); });
   refreshSend();
