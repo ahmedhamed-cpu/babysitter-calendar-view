@@ -61,6 +61,20 @@
     .view-btn, .nav-btn, .kpi-btn, .booking-block, .booking-card { transform:none !important; }
   }
   .modal-backdrop { position:fixed; inset:0; background:rgba(10,14,22,0.6); display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  /* Babysitter profile photos: round gold frame wherever a babysitter shows */
+  .bs-av { position:relative; display:inline-flex; flex:0 0 auto; width:var(--av); height:var(--av); border-radius:50%; padding:max(1.5px, calc(var(--av) * .07)); background:linear-gradient(140deg, var(--gold), #FFE08A 55%, var(--gold-dark)); box-shadow:0 1px 3px rgba(0,0,0,.18); vertical-align:middle; }
+  .bs-av-c { position:relative; display:block; width:100%; height:100%; border-radius:50%; overflow:hidden; background:var(--avc); }
+  .bs-av-c::before { content:attr(data-i); position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:calc(var(--av) * .36); line-height:1; color:#fff; letter-spacing:.02em; }
+  .bs-av-c img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:var(--card); }
+  .bs-av.can-edit { cursor:pointer; }
+  .bs-av.can-edit:hover .bs-av-c { filter:brightness(.9); }
+  .bs-av.can-edit::after { content:"📷"; position:absolute; right:-3px; bottom:-3px; width:max(16px, calc(var(--av) * .38)); height:max(16px, calc(var(--av) * .38)); border-radius:50%; background:var(--card); box-shadow:0 1px 3px rgba(0,0,0,.3); display:flex; align-items:center; justify-content:center; font-size:max(9px, calc(var(--av) * .2)); }
+  .pe-stage { position:relative; width:240px; height:240px; margin:12px auto 0; border-radius:50%; overflow:hidden; background:var(--surface); box-shadow:0 0 0 4px var(--gold), 0 8px 24px rgba(0,0,0,.18); touch-action:none; cursor:grab; }
+  .pe-stage canvas { display:block; width:240px; height:240px; }
+  .pe-btn { display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:13px; padding:9px 14px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--text); }
+  .pe-gold { background:var(--gold); border-color:var(--gold); color:#12151C; }
+  .pe-danger { color:#e11d48; }
+  .chat-rep-row { display:flex; gap:8px; font-size:12px; padding:2px 0; } .chat-rep-row span:first-child { min-width:72px; opacity:.7; font-weight:700; }
   /* ---- View tabs: the signature control — pill buttons that lift on hover ---- */
   .view-tabs { background:var(--surface); border:1px solid var(--border); border-radius:15px; padding:5px; box-shadow:var(--shadow); }
   .view-btn {
@@ -809,7 +823,7 @@
       <div class="grid grid-cols-2 gap-3">
         <div><label class="text-xs muted2 block mb-1">Display name</label><input id="pub-name" class="icon-input w-full h-9 px-2 rounded-lg border brd text-sm" /></div>
         <div><label class="text-xs muted2 block mb-1">City</label><input id="pub-city" class="icon-input w-full h-9 px-2 rounded-lg border brd text-sm" /></div>
-        <div class="col-span-2"><label class="text-xs muted2 block mb-1">Photo URL</label><input id="pub-photo" class="icon-input w-full h-9 px-2 rounded-lg border brd text-sm" placeholder="https://… (Firebase Storage)" /></div>
+        <div class="col-span-2"><label class="text-xs muted2 block mb-1">Photo URL</label><input id="pub-photo" class="icon-input w-full h-9 px-2 rounded-lg border brd text-sm" placeholder="Leave empty to use her uploaded profile photo" /></div>
         <div class="col-span-2"><label class="text-xs muted2 block mb-1">Headline</label><input id="pub-headline" class="icon-input w-full h-9 px-2 rounded-lg border brd text-sm" placeholder="Certified Nanny · 6 years experience" /></div>
         <div class="col-span-2"><label class="text-xs muted2 block mb-1">Bio</label><textarea id="pub-bio" rows="3" class="icon-input w-full px-2 py-2 rounded-lg border brd text-sm"></textarea></div>
         <div><label class="text-xs muted2 block mb-1">Skills (comma-separated)</label><input id="pub-skills" class="icon-input w-full h-9 px-2 rounded-lg border brd text-sm" placeholder="Newborn care, CPR certified" /></div>
@@ -1176,7 +1190,7 @@
 <div id="status-modal" class="modal-backdrop hidden">
   <div class="card rounded-2xl shadow-xl w-[380px] max-w-[92vw] p-5 max-h-[90vh] overflow-y-auto">
     <div class="flex items-start justify-between mb-1">
-      <h3 class="font-bold text-base" id="modal-nurse-name">&mdash;</h3>
+      <h3 class="font-bold text-base flex items-center gap-2 min-w-0" id="modal-nurse-name">&mdash;</h3>
       <button id="modal-close" class="muted2 hover:opacity-70 text-xl leading-none">&times;</button>
     </div>
     <p class="text-sm muted" id="modal-customer-name">&mdash;</p>
@@ -1826,6 +1840,172 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     const map = {}; for (const k in data) map[normKey(k)] = data[k];
     for (const c of candidates) { const v = map[normKey(c)]; if (v !== undefined && v !== null && v !== "") return v; }
     return undefined;
+  }
+
+  // ---------- BABYSITTER PROFILE PHOTOS (uploaded here; round gold frame wherever she appears) ----------
+  let sitterPhotos = {}, sitterPhotosUnsub = null;     // slug -> data:image/jpeg;base64,... (collection "sitterPhotos")
+  const okPhotoUri = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(u || "")) ? String(u) : "";
+  const okPhotoUrl = u => { const v = String(u || "").trim(); return /^https:\/\/[^\s"'<>]+$/i.test(v) ? v : ""; };
+  function bsPhoto(name, slugHint, url) {
+    const k = slugHint || (name ? idKey(String(name)) : "");
+    return (k && okPhotoUri(sitterPhotos[k])) || okPhotoUrl(k && babysitterDocs[k] && babysitterDocs[k].photoUrl) || okPhotoUrl(url) || okPhotoUri(url) || "";
+  }
+  const bsInitials = n => String(n || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+  // Initials are drawn by CSS (data-i), so the visible text next to the avatar stays exactly the name.
+  function bsAvatar(name, px, o) {
+    o = o || {};
+    const nm = String(name || "").trim(); if (!nm || /^unassigned$/i.test(nm)) return "";
+    const k = o.slug || idKey(nm), src = bsPhoto(nm, k, o.url);
+    const edit = !!(o.edit && isAdmin && k);
+    const tip = edit ? (src ? "Change her photo" : "Add a photo") : nm;
+    return `<span class="bs-av${edit ? " can-edit" : ""}" style="--av:${px}px;--avc:${colorFor(nm)}" title="${escapeHtml(tip)}"${edit ? ` data-photo-edit="${escapeHtml(k)}" data-photo-name="${escapeHtml(nm)}" role="button" tabindex="0"` : ""}><span class="bs-av-c" data-i="${escapeHtml(bsInitials(nm))}">${src ? `<img src="${escapeHtml(src)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span></span>`;
+  }
+  function startSitterPhotos() {
+    if (sitterPhotosUnsub || isB2B) return;
+    sitterPhotosUnsub = onSnapshot(collection(db, "sitterPhotos"), snap => {
+      const m = {}; snap.forEach(d => { const ph = okPhotoUri((d.data() || {}).photo); if (ph) m[d.id] = ph; });
+      sitterPhotos = m; refreshPhotoViews();
+    }, err => console.warn("sitterPhotos listener:", err && err.code));
+  }
+  let photoRefreshT = null;
+  function refreshPhotoViews() {
+    clearTimeout(photoRefreshT);
+    photoRefreshT = setTimeout(() => {
+      // Tabs that re-download data pick photos up on their next refresh.
+      if (!["revenue", "utilisation", "compliance", "analytics"].includes(viewMode)) { try { renderGrid(); } catch (e) {} }
+      try { if (viewMode === "chats" && chatSel) renderChatHeader(); } catch (e) {}
+      const sm = document.getElementById("status-modal");
+      if (sm && !sm.classList.contains("hidden") && activeModalBooking) paintModalNurse(activeModalBooking);
+    }, 150);
+  }
+  function paintModalNurse(booking) {
+    const nm = displayName(fieldVal(booking.data, FIELD.nurseName) || "Unassigned");
+    document.getElementById("modal-nurse-name").innerHTML = `${bsAvatar(nm, 40, { edit: true })}<span class="min-w-0">${escapeHtml(nm)}</span>`;
+  }
+
+  // Photo editor (admins): upload, drag to centre, zoom, save as a small round-cropped JPEG; change or remove later.
+  let pe = null;
+  document.addEventListener("click", e => {
+    const a = e.target.closest && e.target.closest("[data-photo-edit]"); if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    openPhotoEditor(a.getAttribute("data-photo-edit"), a.getAttribute("data-photo-name") || "");
+  }, true);
+  document.addEventListener("keydown", e => {
+    if ((e.key === "Enter" || e.key === " ") && e.target && e.target.matches && e.target.matches("[data-photo-edit]")) { e.preventDefault(); openPhotoEditor(e.target.getAttribute("data-photo-edit"), e.target.getAttribute("data-photo-name") || ""); }
+  });
+  function openPhotoEditor(slug, name) {
+    if (!isAdmin || !slug) return;
+    let m = document.getElementById("photo-modal");
+    if (!m) {
+      m = document.createElement("div"); m.id = "photo-modal"; m.className = "modal-backdrop hidden"; m.style.zIndex = "70";
+      document.body.appendChild(m);
+      m.addEventListener("click", e => { if (e.target === m || e.target.closest('[data-pe="close"]')) closePhotoEditor(); });
+    }
+    const cur = okPhotoUri(sitterPhotos[slug]);
+    pe = { slug, name, cur, img: null, zoom: 1, dx: 0, dy: 0, drag: null };
+    m.innerHTML = `<div class="modal-card card rounded-2xl p-5 w-full" style="max-width:420px">
+      <div class="flex items-center justify-between mb-1"><h3 class="font-bold text-lg">Profile photo</h3><button type="button" class="muted2 text-xl leading-none" data-pe="close" aria-label="Close">&times;</button></div>
+      <p class="text-sm muted">${escapeHtml(name)} · shows next to her name everywhere in the dashboard, in her family chats and, if published, in the caregiver gallery.</p>
+      <div class="pe-stage" id="pe-stage"><canvas id="pe-canvas" width="480" height="480"></canvas></div>
+      <div id="pe-tools" class="hidden mt-3"><div class="flex items-center gap-2 text-xs muted2 font-semibold">Zoom <input id="pe-zoom" type="range" min="1" max="3" step="0.01" value="1" class="flex-1"></div><p class="text-[11px] muted2 mt-1">Drag the photo to centre her face in the circle.</p></div>
+      <div id="pe-err" class="text-sm mt-2 hidden" style="color:#e11d48"></div>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <label class="pe-btn pe-gold" id="pe-pick" style="cursor:pointer">📷 <span id="pe-pick-lbl">${cur ? "Choose a new photo" : "Upload a photo"}</span><input id="pe-file" type="file" accept="image/*" hidden></label>
+        <button type="button" class="pe-btn pe-gold hidden" id="pe-save">Save photo</button>
+        ${cur ? `<button type="button" class="pe-btn pe-danger" id="pe-remove">Remove photo</button>` : ""}
+        <button type="button" class="pe-btn" data-pe="close">Cancel</button>
+      </div></div>`;
+    m.classList.remove("hidden");
+    peDraw();
+    document.getElementById("pe-file").addEventListener("change", peLoadFile);
+    document.getElementById("pe-zoom").addEventListener("input", e => { pe.zoom = +e.target.value; peClamp(); peDraw(); });
+    const st = document.getElementById("pe-stage");
+    st.addEventListener("pointerdown", e => { if (!pe || !pe.img) return; pe.drag = { x: e.clientX, y: e.clientY, dx: pe.dx, dy: pe.dy }; try { st.setPointerCapture(e.pointerId); } catch (x) {} st.style.cursor = "grabbing"; });
+    st.addEventListener("pointermove", e => { if (!pe || !pe.drag) return; pe.dx = pe.drag.dx + (e.clientX - pe.drag.x) * 2; pe.dy = pe.drag.dy + (e.clientY - pe.drag.y) * 2; peClamp(); peDraw(); });
+    const end = () => { if (pe) pe.drag = null; st.style.cursor = ""; };
+    st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
+    st.addEventListener("wheel", e => { if (!pe || !pe.img) return; e.preventDefault(); pe.zoom = Math.min(3, Math.max(1, pe.zoom * (e.deltaY < 0 ? 1.06 : 0.94))); document.getElementById("pe-zoom").value = pe.zoom; peClamp(); peDraw(); }, { passive: false });
+    document.getElementById("pe-save").addEventListener("click", peSave);
+    const rm = document.getElementById("pe-remove"); if (rm) rm.addEventListener("click", peRemove);
+  }
+  function closePhotoEditor() { const m = document.getElementById("photo-modal"); if (m) { m.classList.add("hidden"); m.innerHTML = ""; } pe = null; }
+  function peLoadFile(e) {
+    const f = e.target.files && e.target.files[0]; if (!f || !pe) return;
+    const err = document.getElementById("pe-err"); err.classList.add("hidden");
+    if (!/^image\//.test(f.type || "")) { err.textContent = "Please choose an image file (JPG or PNG)."; err.classList.remove("hidden"); return; }
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url); if (!pe) return;
+      pe.img = im; pe.zoom = 1; pe.dx = 0; pe.dy = 0;
+      document.getElementById("pe-zoom").value = 1;
+      document.getElementById("pe-tools").classList.remove("hidden");
+      document.getElementById("pe-save").classList.remove("hidden");
+      document.getElementById("pe-pick-lbl").textContent = "Choose another";
+      document.getElementById("pe-pick").classList.remove("pe-gold");
+      peDraw();
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); err.textContent = "Couldn't read that image. Try a JPG or PNG."; err.classList.remove("hidden"); };
+    im.src = url;
+  }
+  const peScale = W => Math.max(W / pe.img.naturalWidth, W / pe.img.naturalHeight) * pe.zoom;
+  function peClamp() {
+    if (!pe || !pe.img) return;
+    const W = 480, k = peScale(W);
+    const mx = Math.max(0, (pe.img.naturalWidth * k - W) / 2), my = Math.max(0, (pe.img.naturalHeight * k - W) / 2);
+    pe.dx = Math.max(-mx, Math.min(mx, pe.dx)); pe.dy = Math.max(-my, Math.min(my, pe.dy));
+  }
+  function peRender(ctx, W) {
+    const k = peScale(W), f = W / 480, w = pe.img.naturalWidth * k, h = pe.img.naturalHeight * k;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, W);
+    ctx.drawImage(pe.img, (W - w) / 2 + pe.dx * f, (W - h) / 2 + pe.dy * f, w, h);
+  }
+  function peDraw() {
+    const cv = document.getElementById("pe-canvas"); if (!cv || !pe) return;
+    const ctx = cv.getContext("2d");
+    if (pe.img) { peRender(ctx, 480); return; }
+    ctx.fillStyle = colorFor(pe.name); ctx.fillRect(0, 0, 480, 480);
+    ctx.fillStyle = "#fff"; ctx.font = "800 160px system-ui, -apple-system, Segoe UI, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(bsInitials(pe.name), 240, 250);
+    if (pe.cur) { const im = new Image(); im.onload = () => { if (pe && !pe.img) ctx.drawImage(im, 0, 0, 480, 480); }; im.src = pe.cur; }
+  }
+  async function peSave() {
+    if (!pe || !pe.img || !isAdmin) return;
+    const btn = document.getElementById("pe-save"), err = document.getElementById("pe-err");
+    const out = document.createElement("canvas"); out.width = out.height = 320; peRender(out.getContext("2d"), 320);
+    let data = ""; for (const q of [0.86, 0.78, 0.7, 0.6]) { data = out.toDataURL("image/jpeg", q); if (data.length <= 120000) break; }
+    btn.disabled = true; btn.textContent = "Saving…";
+    const { slug, name, cur } = pe;
+    try {
+      await setDoc(doc(db, "sitterPhotos", slug), { photo: data, name, updatedAt: serverTimestamp(), updatedBy: currentUserEmail || "admin" });
+      sitterPhotos[slug] = data;
+      logActivity(cur ? "Babysitter photo changed" : "Babysitter photo added", "", name);
+      syncGalleryPhoto(slug, data);
+      closePhotoEditor(); refreshPhotoViews();
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "Save photo";
+      err.textContent = "Couldn't save the photo (" + (e.code || e.message) + "). Only admins can change photos."; err.classList.remove("hidden");
+    }
+  }
+  async function peRemove() {
+    if (!pe || !isAdmin) return;
+    const { slug, name } = pe;
+    if (!confirm("Remove " + name + "'s photo? Her initials will show instead.")) return;
+    try {
+      await deleteDoc(doc(db, "sitterPhotos", slug));
+      delete sitterPhotos[slug];
+      logActivity("Babysitter photo removed", "", name);
+      syncGalleryPhoto(slug, "");
+      closePhotoEditor(); refreshPhotoViews();
+    } catch (e) { const err = document.getElementById("pe-err"); if (err) { err.textContent = "Couldn't remove the photo (" + (e.code || e.message) + ")."; err.classList.remove("hidden"); } }
+  }
+  // A published gallery profile that uses the uploaded photo (or has none) follows the change.
+  async function syncGalleryPhoto(slug, data) {
+    if (!canPublish) return;
+    try {
+      const ref = doc(db, "publicProfiles", "bs_" + slug), snap = await getDoc(ref);
+      if (!snap.exists()) return;
+      const cur = String(snap.data().photoUrl || "");
+      if (!cur || /^data:image\//.test(cur)) await updateDoc(ref, { photoUrl: data });
+    } catch (e) { /* unpublished profiles aren't readable here; they take the photo when published */ }
   }
 
   // ---------- UNIQUE COLOURS (one distinct hue per nurse) ----------
@@ -2487,7 +2667,7 @@ function setTabLoading(containerId, on) {
     const hc = homeCareOf(nurseName);
     // Homecare users don't need the agency repeated on every row (it's always theirs).
     const showHc = hc && !isHomecare && !isB2B;
-    return `<span class="h-3 w-3 rounded-full shrink-0" style="background:${colorFor(nurseName)}"></span>
+    return `${bsAvatar(nurseName, 30) || `<span class="h-3 w-3 rounded-full shrink-0" style="background:${colorFor(nurseName)}"></span>`}
       <div class="min-w-0 flex-1">
         <div class="flex items-center gap-1">
           <span class="text-sm font-medium truncate" title="${escapeHtml(nurseName)}">${escapeHtml(nurseName)}</span>
@@ -2827,7 +3007,7 @@ function setTabLoading(containerId, on) {
       const ac = agencyColor(r.agency);
       html += `<div class="flex border-b brd items-center text-sm${r.bookings===0?" muted":""}">
         <div class="w-[210px] shrink-0 px-3 py-2 flex items-center gap-1.5 border-r brd">
-          <span class="h-3 w-3 rounded-full shrink-0" style="background:${colorFor(r.name)}"></span>
+          ${bsAvatar(r.name, 24) || `<span class="h-3 w-3 rounded-full shrink-0" style="background:${colorFor(r.name)}"></span>`}
           <span class="font-medium truncate" style="color:var(--text)">${escapeHtml(r.name)}</span>
           ${r.bookings ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap ml-auto" style="background:${hexA(ec,0.16)};color:${ec}">${eng}</span>` : `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap ml-auto" style="background:${hexA('#94a3b8',0.16)};color:#94a3b8">idle</span>`}</div>
         <div class="w-[140px] shrink-0 px-3 py-2 border-r brd2 truncate"><span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full" style="background:${hexA(ac,0.14)};color:${ac}">${escapeHtml(agencyDisplay(r.agency)||"—")}</span></div>
@@ -2911,7 +3091,7 @@ function setTabLoading(containerId, on) {
       const cc = c || {};
       html += `<div class="flex border-b brd items-center text-sm hover:brightness-[0.98] cursor-pointer" data-comp-id="${d.__id||""}" data-idx="${i}">
         <div class="w-[92px] shrink-0 px-2 py-2 border-r brd muted">${start?dateKey(start).slice(5):"—"}</div>
-        <div class="w-[150px] shrink-0 px-2 py-2 border-r brd2 truncate"><span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${colorFor(nurse)}"></span><span class="font-medium truncate" style="color:var(--text)">${escapeHtml(nurse)}</span></span></div>
+        <div class="w-[150px] shrink-0 px-2 py-2 border-r brd2 truncate"><span class="inline-flex items-center gap-1.5">${bsAvatar(nurse, 22) || `<span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${colorFor(nurse)}"></span>`}<span class="font-medium truncate" style="color:var(--text)">${escapeHtml(nurse)}</span></span></div>
         <div class="w-[120px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(hc)}</div>
         <div class="w-[90px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(city)}</div>
         <div class="w-[64px] shrink-0 px-2 py-2 text-center border-r brd2">${yn(cc.onTime)}</div>
@@ -3333,7 +3513,7 @@ function setTabLoading(containerId, on) {
       const stCol = r.isException ? "#ef4444" : (r.status==="Attended" ? "#10b981" : "#94a3b8");
       html += `<div class="flex border-b brd items-center text-sm hover:brightness-[0.98] cursor-pointer" data-rev-idx="${i}">
         <div class="w-[84px] shrink-0 px-2 py-2 border-r brd muted">${r.date.slice(5)}</div>
-        <div class="w-[140px] shrink-0 px-2 py-2 border-r brd2 truncate"><span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${colorFor(r.nurse)}"></span><span class="font-medium truncate" style="color:var(--text)">${escapeHtml(r.nurse)}</span></span></div>
+        <div class="w-[140px] shrink-0 px-2 py-2 border-r brd2 truncate"><span class="inline-flex items-center gap-1.5">${bsAvatar(r.nurse, 22) || `<span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${colorFor(r.nurse)}"></span>`}<span class="font-medium truncate" style="color:var(--text)">${escapeHtml(r.nurse)}</span></span></div>
         <div class="w-[130px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(String(r.client))}</div>
         <div class="w-[150px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(String(r.pkg))}</div>
         <div class="w-[52px] shrink-0 px-2 py-2 text-right border-r brd2">${r.pkgH==null?'—':r.pkgH}</div>
@@ -3435,7 +3615,7 @@ function setTabLoading(containerId, on) {
         const when = fmtRelative(tktMs(t));
         return `<div class="tkt-item${tktBulk && tktPicked.has(t.id) ? " picked" : ""}" data-tid="${escapeHtml(t.id)}" data-active="${t.id===activeTicketId && !tktBulk}">
           <div class="flex items-center justify-between gap-2">
-            ${tktBulk ? `<span class="tkt-pickbox${tktPicked.has(t.id) ? " on" : ""}">✓</span>` : ""}<span class="font-semibold text-sm truncate flex-1" style="color:var(--text)">${escapeHtml(t.nurse||"—")}</span>
+            ${tktBulk ? `<span class="tkt-pickbox${tktPicked.has(t.id) ? " on" : ""}">✓</span>` : ""}${t.nurse ? bsAvatar(t.nurse, 24) : ""}<span class="font-semibold text-sm truncate flex-1" style="color:var(--text)">${escapeHtml(t.nurse||"—")}</span>
             <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:${hexA(priColor(t.priority),0.16)};color:${priColor(t.priority)}">${escapeHtml(t.priority||"Normal")}</span>
           </div>
           <div class="text-[10px] font-mono muted2 truncate" title="Ticket number">#${escapeHtml(String(t.ticketId||t.id))}</div>
@@ -3490,7 +3670,7 @@ function setTabLoading(containerId, on) {
     const list = NURSE_CONTACTS.slice().sort((a, b) => a.name.localeCompare(b.name)).filter(c => !q || (c.name + " " + c.agency + " " + c.phone).toLowerCase().includes(q));
     const box = document.getElementById("dir-list");
     box.innerHTML = list.length ? list.map(c => `<div class="dir-row${known.has(idKey(c.name)) ? "" : " nomatch"}" data-id="${escapeHtml(c.id)}">
-        <span class="dir-name" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</span>
+        <span class="dir-name" title="${escapeHtml(c.name)}" style="display:flex;align-items:center;gap:6px;min-width:0">${bsAvatar(c.name, 22)}<span class="truncate">${escapeHtml(c.name)}</span></span>
         <input data-f="agency" list="dir-agencies" class="icon-input h-8 px-2 rounded-lg border brd text-xs" value="${escapeHtml(c.agency)}" placeholder="Agency (needed for partner access)">
         <input data-f="phone" type="tel" class="icon-input h-8 px-2 rounded-lg border brd text-xs" value="${escapeHtml(c.phone)}">
         <input data-f="whatsapp" type="tel" class="icon-input h-8 px-2 rounded-lg border brd text-xs" value="${escapeHtml(c.whatsapp)}">
@@ -3577,7 +3757,7 @@ function setTabLoading(containerId, on) {
   const chatFileCache = new Map(), chatBlobUrls = new Map();
   const CHAT_REACTIONS = ["❤️", "👍", "👏", "🙌", "🙏", "😢", "👎"];
   const CHAT_PRAISE = { ontime: "⏰ On time", caring: "💛 Kind & caring", kids: "🧸 Kids loved her", fun: "🎨 Fun activities", tidy: "🧺 Clean & tidy", comms: "💬 Great communication", safe: "🛡️ Safe & attentive" };
-  const CHAT_INBOX_LABEL = { booking: "Change or cancel a booking", billing: "Billing & payment", concern: "A concern about a visit", other: "Something else" };       // call-back reasons
+  const CHAT_INBOX_LABEL = { renew: "Renew the plan", reschedule: "Change date or time", pause: "Pause the service", extend: "More hours or renew", cancel: "Cancel a visit", booking: "Change or cancel a booking", billing: "Billing & payment", concern: "A concern about a visit", other: "Something else" };       // call-back reasons
   const CHAT_FB_LABEL = { sitter: "The babysitter", booking: "Booking & schedule", app: "App & payment", other: "Something else" };                                     // feedback topics
   const chatInboxTopic = x => (x.type === "feedback" ? CHAT_FB_LABEL : CHAT_INBOX_LABEL)[x.topic] || x.topic || "";
   const CHAT_WHEN = { asap: "As soon as possible", morning: "Morning", afternoon: "Afternoon", evening: "Evening" };
@@ -4024,12 +4204,37 @@ function setTabLoading(containerId, on) {
     const d = new Date(st.closeAt).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Riyadh" });
     return `<div class="text-[11px] mt-1" style="color:var(--gold-dark)">🗓 Daily booking: this chat closes automatically on ${d} (${CHAT_AUTO_ARCHIVE_DAYS} days after the booking).</div>`;
   }
+  // The family's last booked visit with this babysitter = when the current weekly/monthly plan ends.
+  // The chat page shows the renewal card in the last 5 days before it.
+  function chatPlanInfo(c) {
+    if (!c || c.status === "archived" || !Array.isArray(allBookings) || !allBookings.length) return null;
+    const idx = chatBookingIndex(), seen = new Set(), list = [];
+    const take = arr => (arr || []).forEach(e => { if (!seen.has(e)) { seen.add(e); list.push(e); } });
+    [...(c.orderRefs || []), c.orderId, c.bookingId].filter(Boolean).forEach(r => take(idx.byRef.get(String(r).trim())));
+    if (c.userId) take(idx.byFam.get(String(c.userId).trim().toLowerCase() + "|" + c.sitterSlug));
+    if (!list.length) return null;
+    const last = list.reduce((a, e) => (e.t > a.t ? e : a));
+    const tier = (last.tier === "Monthly" || last.tier === "Weekly") ? last.tier : (normEngagement(c.plan) || tierToTag(c.plan) || "");
+    if (tier !== "Monthly" && tier !== "Weekly") return null;
+    return { end: dateKey(new Date(last.t)), tier };
+  }
+  const chatPlanTried = new Set();
+  async function chatPlanSync() {
+    for (const c of chatsList) {
+      if (c.status === "archived") continue;
+      const pi = chatPlanInfo(c); if (!pi || (c.planEnd === pi.end && c.planTier === pi.tier)) continue;
+      const key = c.id + "|" + pi.end + "|" + pi.tier; if (chatPlanTried.has(key)) continue;
+      chatPlanTried.add(key);
+      try { await updateDoc(doc(db, "chats", c.id), { planEnd: pi.end, planTier: pi.tier }); } catch (e) { console.warn("plan end:", e && e.code); }
+    }
+  }
   let chatAutoTimer = null, chatAutoBusy = false; const chatAutoFailed = new Set();
   function chatAutoArchiveSchedule() { if (!isStaff) return; clearTimeout(chatAutoTimer); chatAutoTimer = setTimeout(chatAutoArchiveRun, 6000); }
   async function chatAutoArchiveRun() {
     if (!isStaff || !chatsUnsub || chatAutoBusy || !chatsList.length || !Array.isArray(allBookings) || !allBookings.length) return;
     chatAutoBusy = true;
     try {
+      await chatPlanSync();
       const now = Date.now();
       for (const c of chatsList) {
         if (c.status === "archived" || chatAutoFailed.has(c.id)) continue;
@@ -4154,7 +4359,7 @@ function setTabLoading(containerId, on) {
       const who = c.lastSender === "client" ? (c.familyName || "Family") : c.lastSender === "sitter" ? (c.sitterName || "Babysitter") : c.lastSender === "staff" ? "Valeo" : "";
       const prev = c.lastMessagePreview ? `${who ? escapeHtml(who) + ": " : ""}${escapeHtml(c.lastMessagePreview)}` : `<i>No messages yet</i>`;
       return `<button type="button" class="chat-item${c.id === chatSel && !chatBulk ? " sel" : ""}${chatWaitCls(c)}${chatBulk && chatPicked.has(c.id) ? " picked" : ""}" data-chat="${escapeHtml(c.id)}">
-        <div class="flex items-center gap-2">${chatBulk ? '<span class="chat-pick">✓</span>' : ""}<span class="font-semibold text-sm truncate flex-1">${escapeHtml(chatTitle(c))}</span><span class="text-[10px] muted2 shrink-0">${chatWhen(c.lastMessageAt)}</span></div>
+        <div class="flex items-center gap-2">${chatBulk ? '<span class="chat-pick">✓</span>' : ""}${bsAvatar(c.sitterName || "", 28, { slug: c.sitterSlug, url: c.sitterPhoto })}<span class="font-semibold text-sm truncate flex-1">${escapeHtml(chatTitle(c))}</span><span class="text-[10px] muted2 shrink-0">${chatWhen(c.lastMessageAt)}</span></div>
         <div class="flex items-center gap-1.5 mt-1 flex-wrap">${chatOrderChip(c, true)}${c.plan ? `<span class="chat-tag">${escapeHtml(c.plan)}</span>` : ""}${chatStatusPill(c)}<span class="chat-wait-slot">${chatWaitPill(c)}</span></div>
         <div class="flex items-center gap-2 mt-1"><span class="text-xs muted truncate flex-1">${prev}</span>${chatInbox.some(x => x.chatId === c.id && x.type === "callback") ? '<span title="The family asked Valeo to contact them">📞</span>' : ""}${chatInbox.some(x => x.chatId === c.id && x.type === "feedback") ? '<span title="New feedback for Valeo">📝</span>' : ""}${c.flaggedAt ? '<span class="chat-flag" title="Contact details were shared">⚑</span>' : ""}${(c.unreadStaff && c.status !== "archived") ? '<span class="chat-dot" title="Unread"></span>' : ""}</div>
       </button>`;
@@ -4226,7 +4431,7 @@ function setTabLoading(containerId, on) {
     const waS = k && !closed ? waSend(k.sitterPhone, chatNotifyText("sitter", c, chatLinkFor(c.id, "sitter", k.sitterKey))) : "";
     h.innerHTML = `<div class="flex items-start gap-2">
         <button type="button" id="chat-back" class="chat-back" title="Back to chats">‹</button>
-        ${(c.sitterPhoto || chatSitterPhoto(c.sitterSlug)) ? `<img class="chat-ava" src="${escapeHtml(c.sitterPhoto || chatSitterPhoto(c.sitterSlug))}" alt="${escapeHtml(c.sitterName || "")}" title="The family sees this photo">` : `<span class="chat-ava">${escapeHtml(String(c.sitterName || "B").slice(0, 1).toUpperCase())}</span>`}
+        ${bsAvatar(c.sitterName || "Babysitter", 42, { slug: c.sitterSlug, url: c.sitterPhoto || chatSitterPhoto(c.sitterSlug), edit: true })}
         <div class="min-w-0 flex-1">
           <div class="text-[10px] font-extrabold tracking-widest" style="color:var(--gold-dark)">🍼 VALEO FAMILY CHAT</div>
           <div class="font-bold text-base truncate">${escapeHtml(chatTitle(c))} ${chatStatusPill(c)} <span id="chat-wait-head">${chatWaitPill(c, true)}</span></div>
@@ -4286,6 +4491,11 @@ function setTabLoading(containerId, on) {
     });
     old.forEach(el => el.remove());
   }
+  const CHAT_REPORT = {
+    meals: { well: "🍽️ Ate well", some: "🥄 Ate some", little: "🍼 Didn't eat much" },
+    nap: { good: "😴 Good nap", short: "⏱️ Short nap", none: "🚫 No nap" },
+    acts: { play: "🧸 Play", reading: "📚 Reading", homework: "✏️ Homework", outdoor: "🌳 Outdoor", arts: "🎨 Arts & crafts", music: "🎵 Music", bath: "🛁 Bath", screen: "📺 Screen time" },
+    mood: { happy: "😊 Happy", calm: "😌 Calm", tired: "🥱 Tired", fussy: "😣 Fussy" } };
   function chatMsgBody(m) {
     const type = m.type || "text";
     if (m.removed) return `<div class="chat-bubble removed">🚫 Message removed${m.removedBy ? " by " + escapeHtml(String(m.removedBy).split("@")[0]) : ""}</div>`;
@@ -4306,6 +4516,20 @@ function setTabLoading(containerId, on) {
       const until = chatTs(m.until);
       return `<div class="chat-bubble chat-card"><b>${m.live ? "🟢 Live location" + (until ? " · until " + new Date(until).toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }) : "") : "📍 Current location"}</b><div class="text-[11px] opacity-75">${Number(m.lat).toFixed(5)}, ${Number(m.lng).toFixed(5)}${m.acc ? " · ±" + Math.round(m.acc) + " m" : ""}</div>` +
         `<div class="chat-card-acts"><a target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps?q=${m.lat},${m.lng}">🗺️ Google Maps</a><a target="_blank" rel="noopener noreferrer" href="https://waze.com/ul?ll=${m.lat},${m.lng}&navigate=yes">🚗 Waze</a></div></div>`;
+    }
+    if (type === "report") {
+      const c = chatById(chatSel) || {}, r = m.report || {}, L = CHAT_REPORT, rows = [];
+      if (L.meals[r.meals]) rows.push(["Meals", L.meals[r.meals]]);
+      if (L.nap[r.nap]) rows.push(["Nap", L.nap[r.nap]]);
+      const acts = (Array.isArray(r.acts) ? r.acts : []).map(k => L.acts[k]).filter(Boolean);
+      if (acts.length) rows.push(["Activities", acts.join(" · ")]);
+      if (L.mood[r.mood]) rows.push(["Mood", L.mood[r.mood]]);
+      const fl = m.flagged === true || chatHasContact(m.text);
+      return `<div class="chat-bubble chat-card${fl ? " flagged" : ""}"><b>📋 Daily report from ${escapeHtml(c.sitterName || "the babysitter")}</b>${rows.map(([k, v]) => `<div class="chat-rep-row"><span>${k}</span><span>${escapeHtml(v)}</span></div>`).join("")}${m.text ? `<div class="mt-1" dir="auto"><i>“${chatFmt(m.text)}”</i></div>` : ""}</div>`;
+    }
+    if (type === "locreq") {
+      const c = chatById(chatSel) || {};
+      return `<div class="chat-bubble chat-card"><b>📍 The family asked where ${escapeHtml(c.sitterName || "the babysitter")} is</b><div class="text-[11px] opacity-75">She got a one-tap button to share her live location.</div></div>`;
     }
     const flagged = m.flagged === true || chatHasContact(m.text);   // re-checked here: never trust the sender's flag alone
     return `<div class="chat-bubble${flagged ? " flagged" : ""}" dir="auto">${chatFmt(m.text)}</div>`;
@@ -4443,6 +4667,29 @@ function setTabLoading(containerId, on) {
   box && box.addEventListener("keydown", e => { if (e.target.id === "chat-edit-ta" && e.key === "Enter" && !e.shiftKey) { e.preventDefault(); const b = box.querySelector("[data-edit-save]"); if (b) chatSaveEdit(b.dataset.editSave); } if (e.target.id === "chat-edit-ta" && e.key === "Escape") { chatEditing = null; renderChatMsgs(); } }); }
 
   // Family requests for this chat (call-backs + feedback to Valeo). Private: the babysitter never sees these.
+  // A family tapped "Renew" on the renewal card: credit the babysitter's renewal reward (pending) and close the request.
+  async function confirmRenewal(id) {
+    if (!isAdmin) return;
+    const x = chatSelInbox.find(r => r.id === id) || chatInbox.find(r => r.id === id); if (!x) return;
+    const c = chatById(x.chatId) || {};
+    const slug = c.sitterSlug || idKey(c.sitterName || ""); if (!slug) { alert("This chat has no babysitter linked."); return; }
+    const plan = /month/i.test(c.planTier || c.plan || "") ? "monthly" : "weekly";
+    const amt = plan === "monthly" ? CONV_FLAT.renewal_monthly : CONV_FLAT.renewal_weekly;
+    const name = (babysitterDocs[slug] && babysitterDocs[slug].name) || c.sitterName || slug;
+    if (!confirm(`Confirm the ${plan} renewal for the ${c.familyName || ""} family?\n\nThis adds ${name}'s renewal reward (${amt} SAR) to Incentives as pending, and closes the request. Mark it earned once the renewal is paid.`)) return;
+    const month = monthKeyNow(), hm = String(c.package || "").match(/(\d+(?:\.\d+)?)\s*hour/i);
+    const convId = "conv_" + month + "_" + slug + "_renew_" + String(x.id).replace(/[^A-Za-z0-9_]/g, "").slice(-48);
+    const rec = { slug, name, plan, event: "renewal", hours: hm ? Math.round(+hm[1]) : 8, days: 6, sar: amt, status: "pending", ref: c.orderId || x.chatId, month,
+                  by: currentUserEmail || "admin", at: new Date().toISOString(), source: "family chat renewal card" };
+    try {
+      const b = writeBatch(db);
+      b.set(doc(db, "conversions", convId), rec);
+      b.update(doc(db, "chatInbox", x.id), { status: "done", handledBy: currentUserEmail || "staff", handledAt: serverTimestamp() });
+      if (c.planEnd) b.update(doc(db, "chats", x.chatId), { renewedFor: c.planEnd });
+      await b.commit();
+      logActivity("Renewal confirmed from family chat", c.bookingId || "", (c.familyName || "") + " · " + name + " · " + plan + " · " + amt + " SAR");
+    } catch (err) { alert("Couldn't confirm the renewal (" + (err.code || err.message) + ")."); }
+  }
   function renderChatInbox() {
     const el = document.getElementById("chat-inbox"); if (!el) return;
     const c = chatById(chatSel) || {}, k = chatSelKeys || {};
@@ -4454,10 +4701,10 @@ function setTabLoading(containerId, on) {
       const phone = x.phone || k.clientPhone || "";
       const greet = `Hello, this is Valeo Care about your request (${CHAT_INBOX_LABEL[x.topic] || "your booking"}). How can we help?`;
       const head = x.type === "callback"
-        ? `<b>📞 Call-back request</b> · ${escapeHtml(CHAT_INBOX_LABEL[x.topic] || x.topic || "")} · prefers <b>${x.contact === "whatsapp" ? "WhatsApp" : "a call"}</b> · ${escapeHtml(CHAT_WHEN[x.when] || "")}`
+        ? `${x.topic === "renew" ? "<b>🔁 Renewal request</b>" : "<b>📞 Call-back request</b>"} · ${escapeHtml(CHAT_INBOX_LABEL[x.topic] || x.topic || "")} · prefers <b>${x.contact === "whatsapp" ? "WhatsApp" : "a call"}</b> · ${escapeHtml(CHAT_WHEN[x.when] || "")}`
         : `<b>📝 Feedback</b> <span class="chat-stars" title="${x.rating}/5">${"★".repeat(x.rating || 0)}${"☆".repeat(5 - (x.rating || 0))}</span> · ${escapeHtml(chatInboxTopic(x))}`;
       const btns = x.status === "open"
-        ? `${x.type === "callback" && phone ? `<a class="chat-act" href="tel:${escapeHtml(String(phone).replace(/[^\d+]/g, ""))}">📞 Call</a><a class="chat-act" target="_blank" rel="noopener noreferrer" href="${escapeHtml(waSend(phone, greet))}">💬 WhatsApp</a>` : ""}<button type="button" class="chat-act" data-inbox-done="${escapeHtml(x.id)}" style="background:var(--gold);border-color:var(--gold);color:#12151C">✓ Mark done</button>`
+        ? `${x.topic === "renew" && isAdmin ? `<button type="button" class="chat-act" style="background:var(--gold);color:#12151C;border-color:var(--gold)" data-inbox-renew="${escapeHtml(x.id)}" title="Adds the renewal reward to Incentives (pending) and closes the request">✓ Confirm renewal</button>` : ""}${x.type === "callback" && phone ? `<a class="chat-act" href="tel:${escapeHtml(String(phone).replace(/[^\d+]/g, ""))}">📞 Call</a><a class="chat-act" target="_blank" rel="noopener noreferrer" href="${escapeHtml(waSend(phone, greet))}">💬 WhatsApp</a>` : ""}<button type="button" class="chat-act" data-inbox-done="${escapeHtml(x.id)}" style="background:var(--gold);border-color:var(--gold);color:#12151C">✓ Mark done</button>`
         : `<span class="muted2">Done${x.handledBy ? " by " + escapeHtml(String(x.handledBy).split("@")[0]) : ""}</span><button type="button" class="chat-act" data-inbox-reopen="${escapeHtml(x.id)}">Reopen</button>`;
       return `<div class="chat-inbox-row${x.status === "open" ? " open" : ""}"><div class="flex flex-wrap items-center gap-1.5">${head}<span class="muted2">· ${when}</span></div>${x.text ? `<div class="chat-inbox-text" dir="auto">${escapeHtml(x.text)}</div>` : ""}${x.type === "callback" ? `<div class="text-[11px] muted2">Number: ${escapeHtml(phone || "not saved (add it under Links & access)")}${x.phone ? " (given by the family)" : ""}</div>` : ""}<div class="flex flex-wrap gap-1.5 mt-1.5 items-center text-[11px]">${btns}</div></div>`;
     };
@@ -4465,6 +4712,7 @@ function setTabLoading(containerId, on) {
     el.classList.toggle("hidden", !open.length && !chatShowDone && !done.length);
   }
   { const el = document.getElementById("chat-inbox"); if (el) el.addEventListener("click", async e => {
+    const rw = e.target.closest("[data-inbox-renew]"); if (rw) { await confirmRenewal(rw.dataset.inboxRenew); return; }
     const d = e.target.closest("[data-inbox-done]"), r = e.target.closest("[data-inbox-reopen]"), tg = e.target.closest("[data-inbox-toggle]");
     if (tg) { chatShowDone = !chatShowDone; renderChatInbox(); return; }
     const id = d ? d.dataset.inboxDone : r ? r.dataset.inboxReopen : null; if (!id) return;
@@ -5078,7 +5326,7 @@ function setTabLoading(containerId, on) {
       const agPill = r.agency ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full shrink-0" style="background:${hexA(agencyColor(r.agency),0.14)};color:${agencyColor(r.agency)}" title="Partner agency: reconcile in this partner's monthly invoice">${escapeHtml(agencyDisplay(r.agency))}</span>` : "";
       return `<div class="card rounded-2xl p-4" data-inc-slug="${escapeHtml(r.slug)}" style="${r.excludedAll ? "opacity:.85;border-color:rgba(180,83,9,.4)" : ""}">
         <div class="flex items-center justify-between mb-2 gap-2">
-          <div class="flex items-center gap-2 min-w-0"><span class="text-lg">${rank}</span><span class="font-bold text-sm truncate">${escapeHtml(r.name)}</span>${agPill}</div>
+          <div class="flex items-center gap-2 min-w-0"><span class="text-lg">${rank}</span>${bsAvatar(r.name, 32, { slug: r.slug })}<span class="font-bold text-sm truncate">${escapeHtml(r.name)}</span>${agPill}</div>
           <div class="text-right shrink-0">
             <div class="font-bold text-lg" style="color:${r.capped ? "#10b981" : "var(--text-3)"}">${fmtSAR(r.capped)}</div>
             ${r.overCap?`<div class="text-[10px]" style="color:#b8860b">capped from ${fmtSAR(r.combinedRaw)}</div>`:""}
@@ -5527,9 +5775,7 @@ function setTabLoading(containerId, on) {
     if (!pool.length){ wrap.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">None match.</div>'; }
     else wrap.innerHTML = pool.map(u => {
       const ac = agencyColor(u.agency);
-      const avatar = u.photoUrl
-        ? `<img src="${escapeHtml(u.photoUrl)}" alt="${escapeHtml(u.name)}" class="h-12 w-12 rounded-full object-cover shrink-0" style="border:2px solid ${colorFor(u.name)}" loading="lazy" onerror="this.outerHTML='<span class=\\'h-12 w-12 rounded-full shrink-0 flex items-center justify-center text-sm font-bold text-white\\' style=\\'background:${colorFor(u.name)}\\'>${escapeHtml((u.name||'?').trim().slice(0,1).toUpperCase())}</span>'" />`
-        : `<span class="h-12 w-12 rounded-full shrink-0 flex items-center justify-center text-sm font-bold text-white" style="background:${colorFor(u.name)}">${escapeHtml((u.name||'?').trim().slice(0,1).toUpperCase())}</span>`;
+      const avatar = bsAvatar(u.name, 48, { url: u.photoUrl, slug: u.slug });
       const statusPill = u._free
         ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:${hexA('#10b981',0.16)};color:#10b981">● Free</span>`
         : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:${hexA('#f59e0b',0.16)};color:#b8860b">Booked</span>`;
@@ -5617,9 +5863,7 @@ function setTabLoading(containerId, on) {
     const until = u._free ? "" : ((tier === "Monthly" || tier === "Weekly")
       ? `Booked until <b>${u.last ? escapeHtml(fmtShortDate(u.last)) : "n/a"}</b>`
       : `Next booking <b>${u.next ? escapeHtml(fmtShortDate(u.next)) : "n/a"}</b>`);
-    const avatar = u.photoUrl
-      ? `<img src="${escapeHtml(u.photoUrl)}" alt="" class="h-16 w-16 rounded-full object-cover shrink-0" style="border:2px solid ${colorFor(name)}" onerror="this.style.display='none'">`
-      : `<span class="h-16 w-16 rounded-full shrink-0 flex items-center justify-center text-xl font-bold text-white" style="background:${colorFor(name)}">${escapeHtml((name || "?").trim().slice(0,1).toUpperCase())}</span>`;
+    const avatar = bsAvatar(name, 64, { url: u.photoUrl, slug: u.slug, edit: true });
     const row = (label, val) => val ? `<div class="flex gap-3 py-1.5" style="border-top:1px solid var(--border)"><span class="text-xs muted2 shrink-0" style="width:96px">${label}</span><span class="text-sm" style="color:var(--text)">${val}</span></div>` : "";
     const shifts = (u.shiftPrefs || []).map(x => SHIFT_LABELS[x] || escapeHtml(x)).join(", ");
     const btn = (id, label, style) => `<button id="${id}" type="button" class="h-10 px-3 rounded-lg text-sm font-semibold" style="${style}">${label}</button>`;
@@ -5811,7 +6055,7 @@ function setTabLoading(containerId, on) {
     if (!list.length){ wrap.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">No customer requests here yet.</div>'; return; }
     wrap.innerHTML = list.map(r => {
       const m = rqStatusMeta(r.status);
-      const cgs = (r.caregivers && r.caregivers.length) ? r.caregivers.map(c=>escapeHtml(c.name)).join(", ") : escapeHtml(r.caregiverNames||"—");
+      const cgs = (r.caregivers && r.caregivers.length) ? r.caregivers.map(c=>`<span class="inline-flex items-center gap-1 align-middle mr-1">${bsAvatar(c.name, 20, { slug: String(c.id || "").replace(/^bs_/, "") })}${escapeHtml(c.name)}</span>`).join(" ") : escapeHtml(r.caregiverNames||"—");
       const when = r.createdAt ? fmtRelative(new Date(r.createdAt).getTime()) : "";
       return `<div class="card rounded-2xl p-4">
         <div class="flex items-center justify-between mb-1">
@@ -6814,7 +7058,7 @@ function setTabLoading(containerId, on) {
   // ---------- BABYSITTER PROFILES ----------
   // ===================== PUBLIC PROFILE BRIDGE (admin) =====================
   // Publishes ONLY safe fields into publicProfiles; generates a shareable link.
-  const PUBLIC_PROFILE_BASE = "https://ops.feelvaleo.com/caregivers.html"; // hosted public caregiver gallery
+  const PUBLIC_PROFILE_BASE = "https://ops.feelvaleo.com/caregivers"; // hosted public caregiver gallery (caregivers.html is kept as a copy for older links)
   const pubSlugify = n => "bs_" + String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60);
   let pubCurrentId = null;
 
@@ -6827,7 +7071,7 @@ function setTabLoading(containerId, on) {
     const g = id => document.getElementById(id);
     g("pub-name").value = (existing?.name) || name || "";
     g("pub-city").value = (existing?.city) ?? (city || "");
-    g("pub-photo").value = existing?.photoUrl || "";
+    g("pub-photo").value = /^data:/.test(existing?.photoUrl || "") ? "" : (existing?.photoUrl || "");
     g("pub-headline").value = existing?.headline || "";
     g("pub-bio").value = existing?.bio || "";
     g("pub-skills").value = (existing?.skills || []).join(", ");
@@ -6857,7 +7101,7 @@ function setTabLoading(containerId, on) {
       profileId: pubCurrentId,
       name,
       city: g("pub-city").value.trim(),
-      photoUrl: g("pub-photo").value.trim(),
+      photoUrl: g("pub-photo").value.trim() || okPhotoUri(sitterPhotos[String(pubCurrentId || "").replace(/^bs_/, "")]) || "",
       headline: g("pub-headline").value.trim(),
       bio: g("pub-bio").value.trim(),
       skills: g("pub-skills").value.split(",").map(s=>s.trim()).filter(Boolean),
@@ -6981,9 +7225,7 @@ function setTabLoading(containerId, on) {
         const iqamaBadge = u.iqama ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full whitespace-nowrap" style="background:${hexA(iqColor,0.16)};color:${iqColor}" title="Iqama status">${escapeHtml(u.iqama)}</span>` : "";
         html += `<div class="prof-row flex items-center gap-3 px-4 py-2.5 border-b brd2${u.active?"":" inactive"}" draggable="${dndOn}" data-group="${escapeHtml(gkey)}" data-slug="${u.slug}" data-name="${escapeHtml(u.name)}" data-agency="${escapeHtml(u.agency||"")}" data-city="${escapeHtml(u.city||"")}">
           ${dndOn ? grip : ""}
-          ${u.photoUrl
-            ? `<img src="${escapeHtml(u.photoUrl)}" alt="${escapeHtml(u.name)}" class="h-9 w-9 rounded-full object-cover shrink-0" style="border:2px solid ${colorFor(u.name)}" loading="lazy" onerror="this.outerHTML='<span class=\\'h-9 w-9 rounded-full shrink-0 flex items-center justify-center text-xs font-bold text-white\\' style=\\'background:${colorFor(u.name)}\\'>${escapeHtml((u.name||'?').trim().slice(0,1).toUpperCase())}</span>'" />`
-            : `<span class="h-9 w-9 rounded-full shrink-0 flex items-center justify-center text-xs font-bold text-white" style="background:${colorFor(u.name)}">${escapeHtml((u.name||'?').trim().slice(0,1).toUpperCase())}</span>`}
+          ${bsAvatar(u.name, 38, { url: u.photoUrl, slug: u.slug, edit: true })}
           <div class="min-w-0 flex-1">
             <div class="text-sm font-medium truncate">${escapeHtml(u.name)}</div>
             <div class="text-[11px] muted2 truncate">${u.schedule?escapeHtml(u.schedule):""}${u.schedule && (u.deployedCities||[]).length ? " · " : ""}${citiesLine(u) || (u.schedule ? "" : "—")}</div></div>
@@ -7097,7 +7339,7 @@ function setTabLoading(containerId, on) {
   function openModal(booking) {
     activeModalDocId = booking.id; const d = booking.data;
     activeModalBooking = booking;
-    document.getElementById("modal-nurse-name").textContent = displayName(fieldVal(d, FIELD.nurseName) || "Unassigned");
+    paintModalNurse(booking);
     document.getElementById("modal-customer-name").textContent = fieldVal(d, FIELD.customer) || "Unknown customer";
     document.getElementById("modal-order-id").textContent = booking.id;
   // Customer phone — staff only, fetched on demand from the private subcollection.
@@ -8270,6 +8512,7 @@ function setTabLoading(containerId, on) {
       ? query(collection(db, "babysitters"), where("agency", "==", currentAgency))
       : collection(db, "babysitters");
     startContactsListener();
+    startSitterPhotos();
     if (!isB2B) onSnapshot(rosterSource, (snap) => {
       const m = {};
       snap.forEach(rec => { const x = rec.data(); m[rec.id] = { slug:rec.id, name:x.name||"", agency:x.agency||"", city:x.city||"", active: x.active !== false, order: typeof x.order === "number" ? x.order : undefined, engagement: x.engagement||"", engagementManual: x.engagementManual === true, photoUrl: x.photoUrl||"", shiftPrefs: Array.isArray(x.shiftPrefs)?x.shiftPrefs:[], experience: x.experience||"", cvUrl: x.cvUrl||"", availableManual: x.availableManual === true }; });
