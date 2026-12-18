@@ -178,8 +178,8 @@
   .tkt-filter-btn { font-size:13px; font-weight:600; padding:5px 12px; border-radius:9px; border:1px solid var(--border); color:var(--text-2); background:var(--btn-bg); cursor:pointer; }
   .tkt-filter-btn[data-active="true"] { background:var(--btn-active-bg); color:var(--btn-active-text); border-color:var(--btn-active-bg); }
   /* ---- Family <-> babysitter chats (staff) ---- */
-  .chat-shell { display:grid; grid-template-columns:320px 1fr; height:calc(100vh - 230px); min-height:460px; overflow:hidden; }
-  .chat-side { border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; }
+  .chat-shell { display:grid; grid-template-columns:320px minmax(0,1fr); height:calc(100vh - 230px); min-height:460px; overflow:hidden; }
+  .chat-side { border-right:1px solid var(--border); display:flex; flex-direction:column; min-height:0; min-width:0; }
   .chat-items { overflow-y:auto; flex:1; }
   .chat-item { display:block; width:100%; text-align:left; padding:10px 12px; border-bottom:1px solid var(--border-2); background:none; color:var(--text); cursor:pointer; }
   .chat-item:hover { background:var(--surface); }
@@ -208,6 +208,14 @@
   body.dark .chat-row.staff .chat-bubble { background:#1d3328; color:#cfe8da; border-color:#2c4a3a; }
   .chat-bubble.flagged { box-shadow:0 0 0 2px #f59e0b; }
   .chat-compose { display:flex; gap:8px; padding:10px 12px; border-top:1px solid var(--border); align-items:flex-end; position:relative; }
+  /* bulk selection */
+  .chat-pick { width:18px; height:18px; border-radius:5px; border:2px solid var(--border); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:transparent; flex-shrink:0; background:var(--card); }
+  .chat-item.picked .chat-pick, .tkt-pickbox.on { background:var(--gold); border-color:var(--gold); color:#12151C; }
+  .chat-item.picked { background:var(--gold-soft); }
+  .bulkbar { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 10px; border-bottom:1px solid var(--border); background:var(--surface); font-size:12px; }
+  .bulkbar button.bb { height:28px; padding:0 9px; border-radius:8px; border:1px solid var(--border); background:var(--card); font-weight:600; font-size:12px; color:var(--text); }
+  .bulkbar button.bb:disabled { opacity:.4; cursor:not-allowed; }
+  .bulkbar button.bb.danger { color:#dc2626; border-color:rgba(220,38,38,.35); }
   /* waiting-for-reply highlight */
   .chat-item.waiting { box-shadow: inset 3px 0 0 #f59e0b; }
   .chat-item.waiting.late { box-shadow: inset 3px 0 0 #dc2626; }
@@ -295,7 +303,7 @@
   #chat-mic:disabled { opacity:.4; }
   .chat-dev { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; padding:5px 8px; border-radius:8px; background:var(--card); border:1px solid var(--border-2); margin-bottom:4px; }
   @media (max-width:768px) {
-    .chat-shell { grid-template-columns:1fr; height:calc(100vh - 190px); }
+    .chat-shell { grid-template-columns:minmax(0,1fr); height:calc(100vh - 190px); }
     .chat-shell.has-sel .chat-side { display:none; }
     .chat-shell:not(.has-sel) .chat-main { display:none; }
     .chat-back { display:inline-block; }
@@ -310,6 +318,23 @@
   .tkt-row.ops { align-items:flex-end; }
   .tkt-row.homecare { align-items:flex-start; }
   .tkt-meta { font-size:10px; color:var(--text-2); margin-top:2px; }
+  .tkt-bubble { white-space:pre-wrap; word-break:break-word; }
+  .tkt-bubble a { text-decoration:underline; }
+  .tkt-bubble code { font-family:ui-monospace,monospace; font-size:12px; padding:0 4px; border-radius:4px; background:rgba(127,127,127,.2); }
+  .tkt-bubble .tq { display:block; border-left:3px solid currentColor; opacity:.75; padding-left:6px; margin-bottom:4px; font-size:12px; white-space:normal; }
+  .tkt-bubble.removed { font-style:italic; opacity:.6; }
+  .tkt-edit { width:min(520px, 80%); }
+  .tkt-acts { display:none; gap:3px; margin-top:3px; flex-wrap:wrap; }
+  .tkt-row:hover .tkt-acts, .tkt-row.acts-open .tkt-acts { display:flex; }
+  .tkt-acts button { font-size:11px; padding:1px 7px; border-radius:7px; border:1px solid var(--border); background:var(--card); color:var(--text-2); }
+  .tkt-reacts { display:flex; gap:3px; flex-wrap:wrap; margin-top:3px; }
+  .tkt-reacts button { font-size:12px; padding:0 7px; border-radius:999px; background:var(--surface); border:1px solid var(--border); color:var(--text); }
+  .tkt-reacts button.mine { border-color:var(--gold); background:var(--gold-soft); }
+  .tkt-react-bar { display:flex; gap:2px; padding:3px 4px; border:1px solid var(--border); border-radius:999px; background:var(--card); box-shadow:0 6px 18px rgba(0,0,0,.15); margin-top:3px; }
+  .tkt-react-bar button { font-size:17px; background:none; border:none; padding:1px 3px; cursor:pointer; }
+  .tkt-day { text-align:center; font-size:10px; color:var(--text-3); margin:8px 0 4px; }
+  .tkt-item.picked { background:var(--gold-soft); }
+  .tkt-pickbox { width:18px; height:18px; border-radius:5px; border:2px solid var(--border); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:transparent; flex-shrink:0; background:var(--card); }
   @keyframes bs-pulse {
     0%   { box-shadow: 0 0 0 0 rgba(52,199,89,.55); }
     70%  { box-shadow: 0 0 0 6px rgba(52,199,89,0); }
@@ -663,8 +688,10 @@
   <div id="revenue-container" class="hidden">
     <div id="rev-mom" class="mb-3"></div>
     <div id="rev-summary" class="flex flex-wrap gap-2 mb-4"></div>
+    <div id="rev-panels" class="grid gap-3 mb-4" style="grid-template-columns:repeat(auto-fit,minmax(420px,1fr))"></div>
+    <div id="rev-filter-chip" class="mb-2"></div>
     <div class="card rounded-2xl overflow-hidden">
-      <div class="grid-scroll overflow-x-auto"><div id="rev-grid" class="min-w-[1200px]"></div></div>
+      <div class="grid-scroll overflow-x-auto"><div id="rev-grid" class="min-w-[1340px]"></div></div>
     </div>
     <p id="rev-note" class="text-xs muted2 mt-3"></p>
   </div>
@@ -879,13 +906,15 @@
   <div id="chats-container" class="hidden">
     <div id="chat-shell" class="chat-shell card rounded-2xl">
       <aside class="chat-side">
-        <div class="p-3 flex gap-2 items-center" style="border-bottom:1px solid var(--border)">
-          <input id="chat-search" type="text" placeholder="Search family or babysitter…" class="icon-input h-9 px-3 rounded-lg border brd text-sm flex-1 min-w-0" />
-          <select id="chat-filter" class="icon-input h-9 px-2 rounded-lg border brd text-sm shrink-0" style="width:112px">
+        <div class="p-3 flex flex-wrap gap-2 items-center" style="border-bottom:1px solid var(--border)">
+          <input id="chat-search" type="text" placeholder="Search family or babysitter…" class="icon-input h-9 px-3 rounded-lg border brd text-sm min-w-0" style="flex:1 1 100%" />
+          <select id="chat-filter" class="icon-input h-9 px-2 rounded-lg border brd text-sm min-w-0" style="flex:1 1 auto">
             <option value="active">Open</option><option value="unread">Unread</option><option value="waiting">Waiting for reply</option><option value="requests">Requests 📞</option><option value="flagged">Flagged</option><option value="paused">Paused</option><option value="archived">Closed</option>
           </select>
+          <button id="chat-bulk-btn" type="button" class="h-9 w-9 shrink-0 rounded-lg border brd text-base" title="Select several chats">☑</button>
           <button id="chat-alerts-btn" type="button" class="h-9 w-9 shrink-0 rounded-lg border brd text-base" title="Chat alerts: sound, pop-ups, waiting time">🔔</button>
         </div>
+        <div id="chat-bulkbar" class="bulkbar hidden"></div>
         <div id="chat-items" class="chat-items"></div>
       </aside>
       <section class="chat-main">
@@ -952,9 +981,12 @@
         <button id="conv-log-btn" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">+ Log conversion</button>
         <button id="inc-log-btn" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--surface);border:1px solid var(--border)">+ Performance bonus</button>
         <button id="inc-export" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--surface);border:1px solid var(--border)">Export CSV</button>
+        <label class="admin-only flex items-center gap-1.5 text-xs muted" title="Auto bonuses (perfect attendance, zero delays, top hours) need at least this many attended visits in the month">Min. attended visits for auto bonuses
+          <input id="inc-min" type="number" min="1" max="31" class="icon-input h-9 w-16 px-2 rounded-lg border brd text-sm" /></label>
         <input id="inc-search" type="text" placeholder="Search babysitter…" class="icon-input h-9 px-3 rounded-lg border brd text-sm" style="min-width:180px" />
       </div>
       <div id="inc-summary" class="flex flex-wrap gap-2 mb-4"></div>
+      <div id="inc-top" class="mb-4"></div>
       <div id="inc-list" class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))"></div>
       <div id="inc-note" class="text-xs muted2 mt-4"></div>
     </div>
@@ -1080,15 +1112,18 @@
       </div>
       <input id="tkt-search" type="text" placeholder="Search ticket #, order ID, name…" class="icon-input h-9 px-3 rounded-lg border brd text-sm" style="min-width:200px" />
       <span id="tkt-count" class="text-xs muted2"></span>
+      <button id="tkt-bulk-btn" type="button" class="staff-only h-9 px-3 rounded-lg border brd text-sm font-semibold" title="Select several tickets">☑ Select</button>
     </div>
     <div class="grid gap-3" style="grid-template-columns: minmax(260px, 340px) 1fr;">
-      <div class="card rounded-2xl overflow-hidden" style="max-height:70vh;overflow-y:auto"><div id="tkt-list"></div></div>
+      <div class="card rounded-2xl overflow-hidden" style="max-height:70vh;overflow-y:auto"><div id="tkt-bulkbar" class="bulkbar hidden" style="position:sticky;top:0;z-index:2"></div><div id="tkt-list"></div></div>
       <div class="card rounded-2xl overflow-hidden flex flex-col" style="max-height:70vh">
         <div id="tkt-chat-empty" class="flex-1 flex items-center justify-center muted2 text-sm p-8 text-center">Select a ticket to view the conversation.</div>
         <div id="tkt-chat" class="hidden flex flex-col" style="height:70vh">
           <div id="tkt-chat-head" class="px-4 py-3 border-b brd shrink-0"></div>
           <div id="tkt-chat-body" class="flex-1 overflow-y-auto px-4 py-3 space-y-2"></div>
-          <div id="tkt-chat-input" class="border-t brd p-3 shrink-0">
+          <div id="tkt-chat-input" class="border-t brd p-3 shrink-0" style="position:relative">
+            <div id="tkt-qr-pop" class="chat-qr hidden"></div>
+            <div id="tkt-replybar" class="hidden items-center gap-2 mb-2 px-2 py-1.5 rounded-lg text-xs" style="background:var(--surface);border-left:3px solid var(--gold)"></div>
             <div class="flex items-center gap-1 mb-2">
               <button type="button" class="tkt-fmt" data-fmt="bold" title="Bold" style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-weight:800;font-size:13px">B</button>
               <button type="button" class="tkt-fmt" data-fmt="italic" title="Italic" style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-style:italic;font-size:13px">i</button>
@@ -1101,7 +1136,8 @@
               </div>
             </div>
             <div class="flex gap-2 items-end">
-              <textarea id="tkt-reply" rows="1" placeholder="Type a reply…" class="icon-input flex-1 px-3 py-2 rounded-lg border brd text-sm resize-none"></textarea>
+              <button type="button" id="tkt-qr" class="staff-only shrink-0 rounded-lg border brd text-base" style="width:38px;height:38px" title="Quick replies">⚡</button>
+              <textarea id="tkt-reply" rows="1" placeholder="Type a reply… (Shift+Enter for a new line)" class="icon-input flex-1 px-3 py-2 rounded-lg border brd text-sm resize-none"></textarea>
               <button id="tkt-send" class="px-4 py-2 rounded-lg text-sm font-semibold shrink-0" style="background:var(--btn-active-bg);color:var(--btn-active-text)">Send</button>
             </div>
           </div>
@@ -1580,6 +1616,15 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   const normService = s => SERVICE_COST_ALIAS[String(s||"").trim().toLowerCase()] || s;
 
   const _ck = (a, b) => (String(a||"").trim().toLowerCase() + "|" + String(b||"").trim().toLowerCase());
+  let _hcIdxFor = null, _hcIdx = null;
+  function hcSheetIndex() {
+    if (_hcIdx && _hcIdxFor === homecareCostMap) return _hcIdx;
+    const partners = new Set(), svcCities = new Map();
+    const title = c => c.replace(/\b\w/g, ch => ch.toUpperCase());
+    Object.keys(homecareCostMap).forEach(k => { const [svc, p, city] = k.split("|"); partners.add(p); const kk = svc + "|" + p; if (!svcCities.has(kk)) svcCities.set(kk, new Set()); svcCities.get(kk).add(city ? title(city) : "all cities"); });
+    _hcIdxFor = homecareCostMap; _hcIdx = { any: partners.size > 0, partners, svcCities };
+    return _hcIdx;
+  }
   function startCostListeners() {
     try {
       onSnapshot(collection(db, "labCosts"), (snap) => {
@@ -1642,6 +1687,20 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     }
 
     const net = (gross == null) ? null : (gross - labCost - hcCharge);
+    // Specific, fixable review items (code + the exact missing combination as key).
+    const reviewItems = [], item = (code, key, text) => reviewItems.push({ code, key, text });
+    const hcIdx = hcSheetIndex(), svcName = isLabOrder ? "Sample Collection" : normService(pkg);
+    if (gross == null) item("m_noGross", "", "Price missing: the order has no Total Amount or Final Price.");
+    if (isLabOrder && !String(lab).trim()) item("m_noLab", "", "Lab order with no lab (Lab1) on it, so its lab cost can't be looked up.");
+    else if (!haveLab) (missingParts.length ? missingParts : [pkg || "(no package name)"]).forEach(p => item("m_labCost", p + "|" + lab, `No cost for "${p}" at ${lab} in the Lab Costs sheet.`));
+    if (!haveHc) {
+      if (!hcIdx.any) item("m_noCostData", "", "The Homecare Charges sheet hasn't loaded, so no homecare charge can be found.");
+      else if (!String(partner).trim()) item("m_hcNoPartner", "", "No homecare partner on this order.");
+      else if (!hcIdx.partners.has(String(nPartner).trim().toLowerCase())) item("m_hcUnknownPartner", String(partner).trim(), `${partner}${nPartner !== partner ? ` (sheet name "${nPartner}")` : ""} has no rows in the Homecare Charges sheet.`);
+      else { const other = [...(hcIdx.svcCities.get(_ck(svcName, nPartner)) || [])];
+        item("m_hcCost", svcName + "|" + nPartner + "|" + orderCity, `No homecare charge for ${svcName} × ${nPartner}${orderCity ? " in " + orderCity : ""}` + (other.length ? ` (the sheet only has it for ${other.join(", ")})` : "") + "."); }
+    }
+    if (net != null && net < 0 && haveLab && haveHc) item("m_negMargin", "", `Net is negative (${fmtSAR(net)}): costs are higher than the price.`);
     const missing = [];
     if (gross == null) missing.push("gross (Total Amount)");
     if (!haveLab) missing.push(missingParts.length ? ("lab cost for: " + missingParts.join(", ")) : "lab cost");
@@ -1649,9 +1708,9 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
 
     return {
       gross, price: gross, labCost, hcCharge, cost: labCost + hcCharge, revenue: net,
-      lab, partner, labParts, missingParts, hcBasis, isLabOrder,
-      missingLab: !haveLab, missingHc: !haveHc, missing,
-      review: (gross == null) || !haveLab || !haveHc
+      lab, partner, labParts, missingParts, hcBasis, isLabOrder, orderCity, nPartner, svcName,
+      missingLab: !haveLab, missingHc: !haveHc, missing, reviewItems, reviewReasons: reviewItems.map(x => x.text),
+      review: reviewItems.length > 0
     };
   }
   const categoryOf    = d => String(fieldVal(d, CATEGORY_FIELDS) || "").trim();
@@ -1869,13 +1928,17 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   function agencyRateFor(agency, hours) {
     const key = canonAgency(agency);
     const cfg = AGENCY_RATES[key];
-    if (!cfg) return { rate: AGENCY_RATE, ok:false, reason:`No confirmed rate for ${agencyDisplay(agency)||"this partner"}. Using the fallback ${AGENCY_RATE} SAR/hr. Confirm the partner's rate and add it.` };
+    if (!cfg) return { rate: AGENCY_RATE, ok:false, code:"norate", reason:`No confirmed rate for ${agencyDisplay(agency)||"this partner"}. Using the fallback ${AGENCY_RATE} SAR/hr. Confirm the partner's rate and add it.` };
     if (cfg.type === "flat") return { rate: cfg.rate, ok:true };
-    if (hours == null) return { rate: cfg.tiers[0][2], ok:false, reason:`Package hours are unknown, so ${agencyDisplay(key)}'s rate tier could not be chosen. Using ${cfg.tiers[0][2]} SAR/hr provisionally.` };
-    for (const t of cfg.tiers) { if (hours >= t[0] && hours <= t[1]) return { rate: t[2], ok:true }; }
-    const last = cfg.tiers[cfg.tiers.length-1];
-    const prov = hours > last[1] ? last[2] : cfg.tiers[0][2];
-    return { rate: prov, ok:false, reason:`Package hours (${hours}) are outside ${agencyDisplay(key)}'s rate tiers (6-9h = ${cfg.tiers[0][2]} SAR/hr, 10-12h = ${last[2]} SAR/hr). Using ${prov} SAR/hr provisionally.` };
+    const tiers = cfg.tiers, first = tiers[0], last = tiers[tiers.length-1], nm = agencyDisplay(key);
+    if (hours == null) return { rate: first[2], ok:false, code:"nohours", reason:`Package hours are unknown, so ${nm}'s rate band could not be chosen. Using ${first[2]} SAR/hr provisionally.` };
+    // Bands are contiguous: 6-9h covers anything from 6 up to (not including) 10h, so 9.5h is still 25 SAR/hr.
+    for (let i = 0; i < tiers.length; i++) {
+      const t = tiers[i], next = tiers[i + 1];
+      if (hours >= t[0] && (next ? hours < next[0] : hours <= t[1])) return { rate: t[2], ok:true };
+    }
+    if (hours < first[0]) return { rate: first[2], ok:false, code:"outsideTier", reason:`${hours}h is shorter than ${nm}'s agreed packages (${first[0]}-${last[1]}h), for example a trial visit. Using ${first[2]} SAR/hr provisionally: confirm the rate for short visits with the partner.` };
+    return { rate: last[2], ok:false, code:"outsideTier", reason:`${hours}h is longer than ${nm}'s agreed packages (${first[0]}-${last[1]}h). Using ${last[2]} SAR/hr provisionally: confirm the rate with the partner.` };
   }
   // One-line human summary of a partner's configured rate (for the note / tooltips).
   function agencyRateLabel(key) {
@@ -1924,8 +1987,14 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     const isBillable = status === "Attended";
     let billable = isBillable ? (pkgH != null ? Math.max(0, pkgH - pen.hours) : 0) : 0;
     billable = Math.round(billable * 100) / 100;
-    // Per-partner cost rate (tiered or flat), resolved from the booking's agency + package hours.
-    const agency = homeCareOf(fieldVal(d, FIELD.nurseName) || "") || fieldVal(d, FIELD.homecare) || "";
+    // Partner for THIS visit: the partner on the booking itself (Valeo's record of who delivered it) when it's a
+    // partner with an agreed rate; otherwise the babysitter's profile agency. If the two disagree, it's flagged.
+    const nurseNm = fieldVal(d, FIELD.nurseName) || "";
+    const bkPartner = canonAgency(fieldVal(d, FIELD.homecare) || "");
+    const profDoc = babysitterDocs[idKey(nurseNm)] || {};
+    const profPartner = canonAgency(profDoc.agency || homeCareOf(nurseNm) || "");   // the agency saved on her profile
+    const agency = AGENCY_RATES[bkPartner] ? bkPartner : (profPartner || bkPartner || "");
+    const partnerMismatch = !!(AGENCY_RATES[bkPartner] && AGENCY_RATES[profPartner] && bkPartner !== profPartner);
     const rateInfo = agencyRateFor(agency, pkgH);
     const rate = rateInfo.rate;
     const cost = Math.round(billable * rate * 100) / 100;
@@ -1934,18 +2003,21 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     const revPerHour = (revenue != null && pkgH) ? Math.round(revenue / pkgH * 100) / 100 : null;
     const margin = (revenue != null) ? Math.round((revenue - cost) * 100) / 100 : null;
     const usedFallback = pkgMinutes(fieldVal(d, FIELD.pkg)) == null; // package name had no hours
-    // Build specific, human-readable review reasons so each ⚑ explains itself.
-    const reviewReasons = [];
-    if (isException) reviewReasons.push(`Status is "${status}", so this visit bills 0 hours (exception). Confirm this is correct.`);
-    if (pen.hours > 0) reviewReasons.push(`Penalty of ${pen.hours}h applied${pen.reason ? ` (${pen.reason})` : ""}, deducted from billable hours.`);
-    if (pkgH == null) reviewReasons.push(`Package hours could not be read from the package name or logged hours, so cost cannot be computed accurately.`);
-    else if (usedFallback) reviewReasons.push(`The package name has no hours in it, so logged hours (${logH == null ? "none" : logH}) were used as the package-hours fallback.`);
-    if (isBillable && !rateInfo.ok) reviewReasons.push(rateInfo.reason);
-    if (revenue == null) reviewReasons.push(`Revenue (Final Price) is missing on this visit.`);
-    if (logH != null && pkgH != null && Math.abs(logH - pkgH) >= 1) reviewReasons.push(`Logged hours (${logH}) differ from package hours (${pkgH}) by 1h or more.`);
-    if (revenue != null && margin != null && margin < 0) reviewReasons.push(`Margin is negative: revenue ${fmtSAR(revenue)} is below cost ${fmtSAR(cost)}.`);
-    const review = reviewReasons.length > 0;
-    return { status, isException, pkgH, logH, penaltyHours: pen.hours, penaltyReason: pen.reason, billable, agency, rate, rateOk: rateInfo.ok, cost, revenue, list, revPerHour, margin, usedFallback, review, reviewReasons };
+    // Build specific, human-readable review reasons so each ⚑ explains itself (each has a code for the summary).
+    const reviewItems = [];
+    const flagIt = (code, text) => reviewItems.push({ code, text });
+    if (isException) flagIt("exception", `Status is "${status}", so this visit bills 0 hours (exception). Confirm this is correct.`);
+    if (pen.hours > 0) flagIt("penalty", `Penalty of ${pen.hours}h applied${pen.reason ? ` (${pen.reason})` : ""}, deducted from billable hours.`);
+    if (pkgH == null) flagIt("nohours", `Package hours could not be read from the package name or logged hours, so cost cannot be computed accurately.`);
+    else if (usedFallback) flagIt("loggedFallback", `The package name has no hours in it, so logged hours (${logH == null ? "none" : logH}) were used as the package-hours fallback.`);
+    if (isBillable && !rateInfo.ok && !(rateInfo.code === "nohours" && pkgH == null)) flagIt(rateInfo.code || "norate", rateInfo.reason);
+    if (partnerMismatch) flagIt("partnerMismatch", `This booking is under ${agencyDisplay(bkPartner)}, but ${displayName(nurseNm) || "the babysitter"}'s profile says ${agencyDisplay(profPartner)}. Cost uses the booking's partner (${agencyDisplay(agency)}, ${rate} SAR/hr). Fix the agency on her profile or check the booking.`);
+    if (revenue == null) flagIt("noRevenue", `Revenue (Final Price) is missing on this visit.`);
+    if (logH != null && pkgH != null && Math.abs(logH - pkgH) >= 1) flagIt("hoursDiff", `Logged hours (${logH}) differ from package hours (${pkgH}) by 1h or more.`);
+    if (revenue != null && margin != null && margin < 0) flagIt("negMargin", `Margin is negative: revenue ${fmtSAR(revenue)} is below cost ${fmtSAR(cost)}.`);
+    const reviewReasons = reviewItems.map(x => x.text);
+    const review = reviewItems.length > 0;
+    return { status, isException, pkgH, logH, penaltyHours: pen.hours, penaltyReason: pen.reason, billable, agency, rate, rateOk: rateInfo.ok, cost, revenue, list, revPerHour, margin, usedFallback, review, reviewReasons, reviewItems, partnerMismatch, bookingPartner: bkPartner, profilePartner: profPartner };
   }
   const fmtSAR = n => (n == null ? "—" : (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " SAR");
   const monthKeyOf = dt => dt ? dt.getUTCFullYear() + "-" + String(dt.getUTCMonth() + 1).padStart(2, "0") : "";
@@ -2203,7 +2275,7 @@ function setTabLoading(containerId, on) {
     if (pkgFilter && String(fieldVal(d, FIELD.pkg) || "") !== pkgFilter) return false;
     if (b2bFilter && String(fieldVal(d, FIELD.b2bPartner) || "").trim() !== b2bFilter) return false;
     if (hcFilter) { const ag = agencyOf(nurse) || canonAgency(fieldVal(d, FIELD.homecare)); if (ag !== hcFilter) return false; }
-    if (cityFilter) { const ct = cityOf(nurse) || String(fieldVal(d, FIELD.city) || ""); if (ct !== cityFilter) return false; }
+    if (cityFilter) { const ct = String(fieldVal(d, FIELD.city) || "").trim() || cityOf(nurse); if (ct !== cityFilter) return false; }
     if (searchText) {
       const hay = ((fieldVal(d, FIELD.customer)||"")+" "+(fieldVal(d, FIELD.nurseName)||"")+" "+(fieldVal(d, FIELD.homecare)||"")+" "+(fieldVal(d, FIELD.city)||"")+" "+(fieldVal(d, FIELD.b2bPartner)||"")).toLowerCase();
       if (!hay.includes(searchText)) return false;
@@ -2306,6 +2378,8 @@ function setTabLoading(containerId, on) {
       let f = nurseFacts.get(k); if (!f) { f = { nearest: null, nearestDist: Infinity, last: 0 }; nurseFacts.set(k, f); }
       if (dist < f.nearestDist) { f.nearestDist = dist; f.nearest = b; }                         // booking nearest to today
       if (t > f.last) f.last = t;                                                                   // latest booking (past or upcoming)
+      const city = String(fieldVal(b.data, FIELD.city) || "").trim();                              // cities she was deployed in
+      if (city) { f.cities = f.cities || new Map(); const cc = f.cities.get(city) || { n: 0, last: 0 }; cc.n++; if (t > cc.last) cc.last = t; f.cities.set(city, cc); }
     });
     return nurseFacts;
   }
@@ -2352,6 +2426,11 @@ function setTabLoading(containerId, on) {
       if (!e.agency) { const h = fieldVal(b.data, FIELD.homecare); if (h) e.agency = canonAgency(h); }
       if (!e.city) { const c = fieldVal(b.data, FIELD.city); if (c) e.city = String(c); }
     });
+    // City = where she was actually deployed (her most recent booking's city). Partners like EMS Care work in
+    // several cities, so this keeps each caregiver under the right city. No bookings yet: roster / profile city.
+    { const facts = getNurseFacts();
+      Object.values(map).forEach(e => { const f = facts.get(e.slug);
+        if (f && f.cities && f.cities.size) { e.deployedCities = [...f.cities.entries()].map(([city, v]) => ({ city, n: v.n, last: v.last })).sort((a, b) => b.last - a.last); e.city = e.deployedCities[0].city; } }); }
     Object.values(babysitterDocs).forEach(d => { const e = ensure(d.slug, d.name || d.slug); if (d.agency && !e.agency) e.agency = canonAgency(d.agency); if (d.city && !e.city) e.city = d.city; e.active = d.active !== false; if (typeof d.order === "number") e.order = d.order; if (d.photoUrl) e.photoUrl = d.photoUrl; e.shiftPrefs = d.shiftPrefs||[]; e.experience = d.experience||""; e.cvUrl = d.cvUrl||""; e.availableManual = d.availableManual === true; });
     return map;
   }
@@ -2877,8 +2956,9 @@ function setTabLoading(containerId, on) {
       if (medMode) {
         const pnl = medicalPnL(d);
         rows.push({ ...base, medical: true, lab: pnl.lab || "—",
-          billable: null, revenue: pnl.revenue, cost: pnl.cost,
-          labCost: pnl.labCost, hcCharge: pnl.hcCharge, missingLab: pnl.missingLab, missingHc: pnl.missingHc,
+          billable: null, price: pnl.gross, revenue: pnl.revenue, cost: pnl.cost,
+          labCost: pnl.labCost, hcCharge: pnl.hcCharge, missingLab: pnl.missingLab, missingHc: pnl.missingHc, missingParts: pnl.missingParts,
+          missing: pnl.missing, reviewItems: pnl.reviewItems, reviewReasons: pnl.reviewReasons, partner: pnl.partner, sheetPartner: pnl.nPartner, svcName: pnl.svcName, orderCity: pnl.orderCity,
           review: pnl.review });
       } else {
         const bill = billOf(d);
@@ -2962,6 +3042,126 @@ function setTabLoading(containerId, on) {
     m.classList.remove("hidden");
   }
 
+  // ---- Revenue: per-partner breakdown + "what needs review" summary (babysitting) ----
+  let revFlagFilter = "";
+  const REV_FLAG_INFO = {
+    norate:          { icon:"💲", label:"Partner without an agreed rate", fix:"Confirm this partner's rate (the fallback rate is used until then)." },
+    outsideTier:     { icon:"⏱", label:"Visit length outside the partner's packages", fix:"Usually trial (4h) or extra-long visits. Confirm what the partner charges for these." },
+    partnerMismatch: { icon:"🔀", label:"Booking partner differs from her profile", fix:"Fix the agency on the babysitter's profile, or check which partner the booking belongs to." },
+    nohours:         { icon:"❓", label:"Package hours unknown", fix:"Neither the package name nor the nurse app has hours. Check the visit." },
+    loggedFallback:  { icon:"🕒", label:"Package name has no hours", fix:"Logged hours were used instead. Check the package name in the source." },
+    noRevenue:       { icon:"🧾", label:"Final price missing", fix:"Check the order's price in nimda or the source sheet." },
+    hoursDiff:       { icon:"↔️", label:"Logged hours differ from the package by 1h+", fix:"Check the nurse app start/finish (late start, early finish, or no logout)." },
+    negMargin:       { icon:"📉", label:"Negative margin", fix:"Check discounts on the order and the partner's rate." },
+    penalty:         { icon:"⛔", label:"Penalty hours deducted", fix:"Check the penalty in the Penalty Tracker is right." },
+    exception:       { icon:"🚫", label:"Sick leave / No show / Absent (bills 0)", fix:"Confirm the visit really didn't happen." }
+  };
+  // ---- Medical: by partner + exactly what's missing and how to fix it ----
+  const MED_FLAG_INFO = {
+    m_labCost:          { icon:"💉", label:"Lab test with no cost for that lab", fix:'Add a row to the "Lab Costs" sheet for each test below (Package / biomarker, Lab, Cost), then re-run the cost sync in n8n.', copyHead:"Package / biomarker\tLab\tCost" },
+    m_hcCost:           { icon:"🚑", label:"No homecare charge for this service × partner × city", fix:'Add a row to the "Homecare Charges" sheet for each below (Service, Partner, City, Charge). Leave City blank if one charge applies to all cities. Then re-run the cost sync.', copyHead:"Service\tPartner\tCity\tCharge" },
+    m_hcUnknownPartner: { icon:"🏥", label:"Partner not in the Homecare Charges sheet", fix:'Add this partner\'s charges to the "Homecare Charges" sheet. If it\'s already there under a different name, tell me both names and I\'ll map them.', copyHead:"Partner as written on the order" },
+    m_noLab:            { icon:"🧪", label:"Lab order with no lab assigned", fix:"Set the lab (Lab1) on these orders in nimda so their lab cost can be looked up.", copyHead:"Order ID" },
+    m_hcNoPartner:      { icon:"❓", label:"No homecare partner on the order", fix:"Assign the homecare partner on these orders in nimda.", copyHead:"Order ID" },
+    m_noGross:          { icon:"🧾", label:"Price missing (Total Amount)", fix:"These orders have no Total Amount or Final Price. Check the price in nimda / the source sheet.", copyHead:"Order ID" },
+    m_negMargin:        { icon:"📉", label:"Negative net", fix:"Costs are higher than the price. Check discounts on the order, and the lab and homecare costs used.", copyHead:"Order ID" },
+    m_noCostData:       { icon:"⏳", label:"Cost sheets not loaded", fix:'The "Lab Costs" / "Homecare Charges" data hasn\'t reached the dashboard. Run the cost sync in n8n.', copyHead:"Order ID" }
+  };
+  function renderMedicalPanels(rows, mk) {
+    const host = document.getElementById("rev-panels"); if (!host) return;
+    const oid = r => String(fieldVal(r.d, FIELD.orderId) || r.id);
+    // By homecare partner
+    const byP = {};
+    rows.forEach(r => { const k = String(r.homecare || r.partner || "No partner").trim() || "No partner";
+      const p = byP[k] = byP[k] || { k, n:0, gross:0, lab:0, hc:0, net:0, flags:0 };
+      p.n++; p.gross += r.price || 0; p.lab += r.labCost || 0; p.hc += r.hcCharge || 0; p.net += r.revenue || 0; if (r.review) p.flags++; });
+    const plist = Object.values(byP).sort((a, b) => b.gross - a.gross);
+    const td = (v, st) => `<td class="px-2 py-1.5 text-right" style="${st || ""}">${v}</td>`;
+    const partnerHTML = `<div class="card rounded-2xl p-3">
+      <div class="flex items-center justify-between mb-2"><div class="font-semibold text-sm">By homecare partner · ${escapeHtml(mk)}</div><div class="text-[11px] muted2">Net = gross − lab − homecare</div></div>
+      <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="muted2 text-[10px] uppercase tracking-wide">
+        <th class="px-2 py-1 text-left">Partner</th><th class="px-2 py-1 text-right">Orders</th><th class="px-2 py-1 text-right">Gross</th><th class="px-2 py-1 text-right">Lab</th><th class="px-2 py-1 text-right">Homecare</th><th class="px-2 py-1 text-right">Net</th><th class="px-2 py-1 text-right">⚑</th></tr></thead>
+      <tbody>${plist.map(p => `<tr style="border-top:1px solid var(--border-2)"><td class="px-2 py-1.5 font-semibold">${escapeHtml(p.k)}</td>${td(p.n)}${td(fmtSAR(p.gross))}${td(fmtSAR(p.lab), "color:#ef4444")}${td(fmtSAR(p.hc), "color:#ef4444")}${td(fmtSAR(p.net), "color:" + (p.net >= 0 ? "#10b981" : "#ef4444"))}${td(p.flags || "", p.flags ? "color:#b45309;font-weight:600" : "")}</tr>`).join("")}</tbody></table></div></div>`;
+    // What's missing: per issue, the exact combinations (with order counts) and a copy-ready list
+    const groups = {};
+    rows.forEach(r => (r.reviewItems || []).forEach(x => {
+      const g = groups[x.code] = groups[x.code] || { orders: new Set(), combos: new Map() };
+      g.orders.add(r.id);
+      let label, copy;
+      if (x.code === "m_labCost") { const [t, l] = x.key.split("|"); label = `${t} × ${l || "?"}`; copy = `${t}\t${l}\t`; }
+      else if (x.code === "m_hcCost") { const [sv, pa, ci] = x.key.split("|"); label = `${sv} × ${pa}${ci ? " · " + ci : ""}`; copy = `${sv}\t${pa}\t${ci}\t`; }
+      else if (x.code === "m_hcUnknownPartner") { label = x.key; copy = x.key; }
+      else { label = "Order " + oid(r) + " · " + r.client; copy = oid(r); }
+      const c = g.combos.get(label) || { label, copy, n: 0, note: x.code === "m_hcCost" ? (x.text.match(/\(the sheet only has it for [^)]*\)/) || [""])[0] : "" };
+      c.n++; g.combos.set(label, c);
+    }));
+    const codes = Object.keys(MED_FLAG_INFO).filter(c => groups[c]);
+    const flagsHTML = `<div class="card rounded-2xl p-3">
+      <div class="flex items-center justify-between mb-2"><div class="font-semibold text-sm">What's missing and how to fix it</div><div class="text-[11px] muted2">${codes.length ? "Click a heading to see those orders" : ""}</div></div>
+      ${codes.length ? codes.map(code => { const f = MED_FLAG_INFO[code], g = groups[code], on = revFlagFilter === code;
+        const combos = [...g.combos.values()].sort((a, b) => b.n - a.n);
+        return `<div class="rounded-lg mb-1.5" style="${on ? "background:var(--gold-soft);" : ""}border:1px solid ${on ? "var(--gold-soft-bd)" : "var(--border-2)"}">
+          <button type="button" class="rev-flag-line w-full text-left flex items-start gap-2 px-2 py-1.5" data-code="${code}">
+            <span class="shrink-0">${f.icon}</span><span class="min-w-0 flex-1"><span class="text-xs font-semibold" style="color:var(--text)">${f.label}</span> <span class="text-xs font-bold" style="color:#b45309">${g.orders.size} order${g.orders.size === 1 ? "" : "s"}</span><span class="block text-[11px] muted2">${f.fix}</span></span></button>
+          <div class="px-2 pb-2 pl-8">
+            ${combos.slice(0, 8).map(c => `<div class="flex items-center gap-2 text-[11px] py-0.5"><span class="flex-1 min-w-0 truncate" style="color:var(--text)" title="${escapeHtml(c.label + (c.note ? " " + c.note : ""))}">${escapeHtml(c.label)}${c.note ? ` <span class="muted2">${escapeHtml(c.note)}</span>` : ""}</span><span class="muted2 shrink-0">${c.n}×</span></div>`).join("")}
+            ${combos.length > 8 ? `<div class="text-[11px] muted2">+${combos.length - 8} more (all included in Copy list)</div>` : ""}
+            <button type="button" class="med-copy mt-1 text-[11px] font-semibold underline" data-code="${code}" title="Copies the list, ready to paste into the sheet">Copy list (${combos.length})</button>
+          </div></div>`; }).join("")
+        : `<div class="text-sm muted2 py-3 text-center">Nothing missing this month. ✅</div>`}
+    </div>`;
+    host.innerHTML = partnerHTML + flagsHTML;
+    host.querySelectorAll(".rev-flag-line").forEach(b => b.addEventListener("click", () => { const c = b.getAttribute("data-code"); revFlagFilter = revFlagFilter === c ? "" : c; renderRevenue(); }));
+    host.querySelectorAll(".med-copy").forEach(b => b.addEventListener("click", async () => {
+      const code = b.getAttribute("data-code"), g = groups[code]; if (!g) return;
+      const text = MED_FLAG_INFO[code].copyHead + "\n" + [...g.combos.values()].map(c => c.copy).join("\n");
+      const okc = await copyToClipboard(text); const o = b.textContent; b.textContent = okc ? "Copied ✓" : "Copy failed"; setTimeout(() => { b.textContent = o; }, 1500);
+    }));
+    const chip = document.getElementById("rev-filter-chip");
+    if (chip) chip.innerHTML = revFlagFilter && MED_FLAG_INFO[revFlagFilter]
+      ? `<span class="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full" style="background:var(--gold-soft);color:var(--gold-dark);border:1px solid var(--gold-soft-bd)">Showing only: ${MED_FLAG_INFO[revFlagFilter].label} <button type="button" id="rev-filter-clear" class="underline">Show all orders</button></span>` : "";
+    const cl = document.getElementById("rev-filter-clear"); if (cl) cl.addEventListener("click", () => { revFlagFilter = ""; renderRevenue(); });
+  }
+
+  function renderRevenuePanels(rows, mk) {
+    const host = document.getElementById("rev-panels"); if (!host) return;
+    // Per partner: what to invoice / reconcile with each partner this month.
+    const byP = {};
+    rows.forEach(r => {
+      const k = r.agency || "Unknown partner";
+      const p = byP[k] = byP[k] || { k, visits:0, attended:0, bill:0, cost:0, rev:0, flags:0, rates:new Set() };
+      p.visits++; if (r.status === "Attended") { p.attended++; p.rates.add(r.rate); }
+      p.bill += r.billable || 0; p.cost += r.cost || 0; p.rev += r.revenue || 0; if (r.review) p.flags++;
+    });
+    const plist = Object.values(byP).sort((a, b) => b.cost - a.cost);
+    const td = (v, st) => `<td class="px-2 py-1.5 text-right" style="${st || ""}">${v}</td>`;
+    const partnerHTML = `<div class="card rounded-2xl p-3">
+      <div class="flex items-center justify-between mb-2"><div class="font-semibold text-sm">By partner · ${escapeHtml(mk)}</div><div class="text-[11px] muted2">Cost = what Valeo owes each partner</div></div>
+      <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="muted2 text-[10px] uppercase tracking-wide">
+        <th class="px-2 py-1 text-left">Partner</th><th class="px-2 py-1 text-left">Agreed rate</th><th class="px-2 py-1 text-right">Attended</th><th class="px-2 py-1 text-right">Bill h</th><th class="px-2 py-1 text-right">Cost</th><th class="px-2 py-1 text-right">Revenue</th><th class="px-2 py-1 text-right">Margin</th><th class="px-2 py-1 text-right">⚑</th></tr></thead>
+      <tbody>${plist.map(p => { const m = p.rev - p.cost, cfg = AGENCY_RATES[canonAgency(p.k)];
+        return `<tr style="border-top:1px solid var(--border-2)"><td class="px-2 py-1.5 font-semibold"><span class="inline-block h-2 w-2 rounded-full mr-1" style="background:${agencyColor(p.k)}"></span>${escapeHtml(agencyDisplay(p.k) || p.k)}</td>
+          <td class="px-2 py-1.5 ${cfg ? "muted" : ""}" style="${cfg ? "" : "color:#b45309"}">${escapeHtml(cfg ? agencyRateLabel(canonAgency(p.k)) : "No agreed rate (fallback " + AGENCY_RATE + ")")}</td>
+          ${td(p.attended)}${td(Math.round(p.bill * 10) / 10)}${td(fmtSAR(p.cost), "color:#ef4444")}${td(fmtSAR(p.rev), "color:#10b981")}${td(fmtSAR(m), "color:" + (m >= 0 ? "#10b981" : "#ef4444"))}${td(p.flags || "", p.flags ? "color:#b45309;font-weight:600" : "")}</tr>`; }).join("")}</tbody></table></div></div>`;
+    // What needs review: one line per reason, how many visits, and what to do.
+    const counts = {};
+    rows.forEach(r => (r.reviewItems || []).forEach(x => { (counts[x.code] = counts[x.code] || new Set()).add(r.id); }));
+    const codes = Object.keys(REV_FLAG_INFO).filter(c => counts[c]);
+    const flagsHTML = `<div class="card rounded-2xl p-3">
+      <div class="flex items-center justify-between mb-2"><div class="font-semibold text-sm">What needs review</div><div class="text-[11px] muted2">${codes.length ? "Click a line to see those visits" : ""}</div></div>
+      ${codes.length ? codes.map(c => { const f = REV_FLAG_INFO[c], on = revFlagFilter === c;
+        return `<button type="button" class="rev-flag-line w-full text-left flex items-start gap-2 px-2 py-1.5 rounded-lg" data-code="${c}" style="${on ? "background:var(--gold-soft);" : ""}border:1px solid ${on ? "var(--gold-soft-bd)" : "transparent"}">
+          <span class="shrink-0">${f.icon}</span><span class="min-w-0 flex-1"><span class="text-xs font-semibold" style="color:var(--text)">${f.label}</span> <span class="text-xs font-bold" style="color:#b45309">${counts[c].size}</span><span class="block text-[11px] muted2">${f.fix}</span></span></button>`; }).join("")
+        : `<div class="text-sm muted2 py-3 text-center">Nothing to review this month. ✅</div>`}
+    </div>`;
+    host.innerHTML = partnerHTML + flagsHTML;
+    host.querySelectorAll(".rev-flag-line").forEach(b => b.addEventListener("click", () => { const c = b.getAttribute("data-code"); revFlagFilter = revFlagFilter === c ? "" : c; renderRevenue(); }));
+    const chip = document.getElementById("rev-filter-chip");
+    if (chip) chip.innerHTML = revFlagFilter && REV_FLAG_INFO[revFlagFilter]
+      ? `<span class="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full" style="background:var(--gold-soft);color:var(--gold-dark);border:1px solid var(--gold-soft-bd)">Showing only: ${REV_FLAG_INFO[revFlagFilter].label} <button type="button" id="rev-filter-clear" class="underline">Show all visits</button></span>` : "";
+    const cl = document.getElementById("rev-filter-clear"); if (cl) cl.addEventListener("click", () => { revFlagFilter = ""; renderRevenue(); });
+  }
+
   function renderRevenue() {
   // Default the month picker to the current month on first entry. Billable = package hours for Attended (completed) visits minus penalties; everything else (incl. Pending) = 0.
 
@@ -2969,7 +3169,7 @@ function setTabLoading(containerId, on) {
     if (!mEl.value) mEl.value = monthKeyOf(nowR());
     document.getElementById("rev-rate").value = AGENCY_RATE;
 
-    const rows = revenueRows();
+    let rows = revenueRows();
     const mk = mEl.value;
     document.getElementById("subtitle").textContent = "Revenue & invoicing · " + mk;
     document.getElementById("order-count").textContent = rows.length + (rows.length===1?" visit":" visits");
@@ -3024,6 +3224,12 @@ function setTabLoading(containerId, on) {
         tile("vs last month", momStr, momPct===null?"":(momPct>=0?"#10b981":"#ef4444")) +
         tile("Exceptions", exceptions, exceptions?"#f59e0b":"") +
         tile("Needs review", flagged, flagged?"#f59e0b":"");
+      renderRevenuePanels(rows, mk);
+      if (revFlagFilter && REV_FLAG_INFO[revFlagFilter]) rows = rows.filter(r => (r.reviewItems || []).some(x => x.code === revFlagFilter));
+    }
+    if (medMode) {
+      renderMedicalPanels(rows, mk);
+      if (revFlagFilter && MED_FLAG_INFO[revFlagFilter]) rows = rows.filter(r => (r.reviewItems || []).some(x => x.code === revFlagFilter));
     }
 
     // ===== MEDICAL P&L TABLE (distinct layout: Lab / Partner / cost breakdown) =====
@@ -3042,7 +3248,7 @@ function setTabLoading(containerId, on) {
         <div class="w-[64px] shrink-0 px-2 py-2 text-right border-r brd2">Margin%</div>
         <div class="w-[40px] shrink-0 px-2 py-2 text-center">⚑</div></div>`;
       const grid = document.getElementById("rev-grid");
-      if (!rows.length) { grid.innerHTML = mhead + `<div class="text-center py-12 muted2 text-sm">No medical orders in ${mk}. Pick another month.</div>`; return; }
+      if (!rows.length) { grid.innerHTML = mhead + `<div class="text-center py-12 muted2 text-sm">${revFlagFilter && MED_FLAG_INFO[revFlagFilter] ? "No orders left with this issue. ✅" : `No medical orders in ${mk}. Pick another month.`}</div>`; return; }
       let mh = mhead;
       let tG=0,tL=0,tH=0,tN=0;
       rows.forEach((r,i) => {
@@ -3056,9 +3262,9 @@ function setTabLoading(containerId, on) {
           <div class="w-[120px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(String(r.homecare))}</div>
           <div class="w-[110px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(String(r.lab||"—"))}</div>
           <div class="w-[96px] shrink-0 px-2 py-2 text-right border-r brd2">${r.price==null?'—':fmtSAR(r.price)}</div>
-          <div class="w-[90px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#ef4444">${r.missingLab?'<span title=\"missing\">⚑ 0</span>':fmtSAR(r.labCost)}</div>
+          <div class="w-[90px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#ef4444">${r.missingLab?(r.labCost?`<span title="Partial: some tests have no cost yet">⚑ ${fmtSAR(r.labCost)} +?</span>`:'<span title="missing">⚑ 0</span>'):fmtSAR(r.labCost)}</div>
           <div class="w-[96px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#ef4444">${r.missingHc?'<span title=\"missing\">⚑ 0</span>':fmtSAR(r.hcCharge)}</div>
-          <div class="w-[100px] shrink-0 px-2 py-2 text-right border-r brd2 font-semibold" style="color:#10b981">${r.revenue==null?'—':fmtSAR(r.revenue)}</div>
+          <div class="w-[100px] shrink-0 px-2 py-2 text-right border-r brd2 font-semibold" style="color:${(r.missingLab||r.missingHc)?'#b45309':((r.revenue||0)>=0?'#10b981':'#ef4444')}" title="${(r.missingLab||r.missingHc)?'Provisional: a cost is missing, so the real net is lower':''}">${r.revenue==null?'—':((r.missingLab||r.missingHc)?'~':'')+fmtSAR(r.revenue)}</div>
           <div class="w-[64px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:${mp>=0?'#10b981':'#ef4444'}">${r.price?(Math.round(mp*10)/10+'%'):'—'}</div>
           <div class="w-[40px] shrink-0 px-2 py-2 text-center">${r.review?`<button type="button" data-rev-flag="${i}" title="Click to see what is missing" style="color:#f59e0b;cursor:pointer;background:none;border:none;font-size:15px;line-height:1">⚑</button>`:''}</div></div>`;
       });
@@ -3078,7 +3284,7 @@ function setTabLoading(containerId, on) {
         <div class="w-[40px] shrink-0 px-2 py-2"></div></div>`;
       grid.innerHTML = mh;
       grid.querySelectorAll("[data-rev-idx]").forEach(el => el.addEventListener("click", () => { const r = rows[+el.getAttribute("data-rev-idx")]; if (r) openModal(r.b); }));
-      grid.querySelectorAll("[data-rev-flag]").forEach(el => el.addEventListener("click", (e) => { e.stopPropagation(); const r = rows[+el.getAttribute("data-rev-flag")]; if (r) showFlagPopover((r.missing||[]).map(x=>`Missing ${x}.`), `Needs review · ${r.client} · ${r.date.slice(5)}`); }));
+      grid.querySelectorAll("[data-rev-flag]").forEach(el => el.addEventListener("click", (e) => { e.stopPropagation(); const r = rows[+el.getAttribute("data-rev-flag")]; if (r) showFlagPopover(r.reviewReasons && r.reviewReasons.length ? r.reviewReasons : (r.missing||[]).map(x=>`Missing ${x}.`), `Needs review · ${r.client} · ${r.date.slice(5)}`); }));
       return;
     }
 
@@ -3089,6 +3295,7 @@ function setTabLoading(containerId, on) {
       <div class="w-[150px] shrink-0 px-2 py-2 border-r brd2">Package</div>
       <div class="w-[52px] shrink-0 px-2 py-2 text-right border-r brd2">Pkg h</div>
       <div class="w-[52px] shrink-0 px-2 py-2 text-right border-r brd2">Log h</div>
+      <div class="w-[140px] shrink-0 px-2 py-2 border-r brd2" title="Partner used for the cost, and its SAR/hr rate for this visit's length">Partner · rate</div>
       <div class="w-[92px] shrink-0 px-2 py-2 border-r brd2">Status</div>
       <div class="w-[52px] shrink-0 px-2 py-2 text-right border-r brd2">Pen h</div>
       <div class="w-[60px] shrink-0 px-2 py-2 text-right border-r brd2">Bill h</div>
@@ -3131,6 +3338,7 @@ function setTabLoading(containerId, on) {
         <div class="w-[150px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(String(r.pkg))}</div>
         <div class="w-[52px] shrink-0 px-2 py-2 text-right border-r brd2">${r.pkgH==null?'—':r.pkgH}</div>
         <div class="w-[52px] shrink-0 px-2 py-2 text-right border-r brd2 muted2">${r.logH==null?'—':r.logH}</div>
+        <div class="w-[140px] shrink-0 px-2 py-2 border-r brd2 truncate text-xs" style="${(!r.rateOk && r.status==='Attended') || r.partnerMismatch ? 'color:#b45309;font-weight:600' : ''}" title="${escapeHtml(agencyDisplay(r.agency) || 'Unknown partner')}: ${r.rate} SAR/hr${r.partnerMismatch ? ' (booking and profile partners differ)' : ''}">${escapeHtml(agencyDisplay(r.agency) || '?')} · ${r.rate}${(!r.rateOk && r.status==='Attended') || r.partnerMismatch ? ' ⚑' : ''}</div>
         <div class="w-[92px] shrink-0 px-2 py-2 border-r brd2"><span style="color:${stCol};font-weight:600">${r.status}</span></div>
         <div class="w-[52px] shrink-0 px-2 py-2 text-right border-r brd2">${r.penaltyHours?('-'+r.penaltyHours):'—'}</div>
         <div class="w-[60px] shrink-0 px-2 py-2 text-right border-r brd2 font-semibold">${r.billable}</div>
@@ -3170,6 +3378,7 @@ function setTabLoading(containerId, on) {
   const tktMs = t => _tsMs(t && (t.updatedAt || t.createdAt));
 
   function startTicketsListener() {
+    startTicketQuickReplies();
     const src = isHomecare
       ? query(collection(db, "tickets"), where("homecare", "==", currentAgency))
       : collection(db, "tickets");
@@ -3186,6 +3395,7 @@ function setTabLoading(containerId, on) {
       });
       out.sort((a, b) => tktMs(b) - tktMs(a));
       allTickets = out;
+      tktAfterSnapshot(out);
       updateTicketsBadge();
       if (viewMode === "tickets") renderTickets();
     }, err => console.warn("tickets listener:", err));
@@ -3223,9 +3433,9 @@ function setTabLoading(containerId, on) {
         const last = (t.messages && t.messages.length) ? t.messages[t.messages.length - 1] : null;
         const preview = last ? (last.text || "").slice(0, 60) : "";
         const when = fmtRelative(tktMs(t));
-        return `<div class="tkt-item" data-tid="${escapeHtml(t.id)}" data-active="${t.id===activeTicketId}">
+        return `<div class="tkt-item${tktBulk && tktPicked.has(t.id) ? " picked" : ""}" data-tid="${escapeHtml(t.id)}" data-active="${t.id===activeTicketId && !tktBulk}">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-sm truncate" style="color:var(--text)">${escapeHtml(t.nurse||"—")}</span>
+            ${tktBulk ? `<span class="tkt-pickbox${tktPicked.has(t.id) ? " on" : ""}">✓</span>` : ""}<span class="font-semibold text-sm truncate flex-1" style="color:var(--text)">${escapeHtml(t.nurse||"—")}</span>
             <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:${hexA(priColor(t.priority),0.16)};color:${priColor(t.priority)}">${escapeHtml(t.priority||"Normal")}</span>
           </div>
           <div class="text-[10px] font-mono muted2 truncate" title="Ticket number">#${escapeHtml(String(t.ticketId||t.id))}</div>
@@ -3237,8 +3447,14 @@ function setTabLoading(containerId, on) {
           </div>
         </div>`;
       }).join("");
-      wrap.querySelectorAll(".tkt-item").forEach(el => el.addEventListener("click", () => openTicketThread(el.getAttribute("data-tid"))));
+      wrap.querySelectorAll(".tkt-item").forEach(el => el.addEventListener("click", () => {
+        const id = el.getAttribute("data-tid");
+        if (tktBulk) { if (tktPicked.has(id)) tktPicked.delete(id); else tktPicked.add(id); renderTickets(); return; }
+        openTicketThread(id);
+      }));
     }
+    tktShownIds = list.map(t => t.id);
+    renderTicketBulkBar();
     if (activeTicketId && allTickets.some(t => t.id === activeTicketId)) renderTicketChat(activeTicketId);
     else { document.getElementById("tkt-chat").classList.add("hidden"); document.getElementById("tkt-chat-empty").classList.remove("hidden"); }
   }
@@ -3524,7 +3740,7 @@ function setTabLoading(containerId, on) {
     if (c && c.status === "archived" && chatFilter !== "archived") { chatFilter = "archived"; const f = document.getElementById("chat-filter"); if (f) f.value = "archived"; }
     selectChat(cid);
   }
-  function chatToast({ key, icon, title, body, kind, cid }) {
+  function chatToast({ key, icon, title, body, kind, cid, onOpen, openLabel }) {
     if (!chatPrefs.popup) return;
     let box = document.getElementById("chat-toasts");
     if (!box) { box = document.createElement("div"); box.id = "chat-toasts"; box.setAttribute("aria-live", "polite"); document.body.appendChild(box); }
@@ -3535,20 +3751,20 @@ function setTabLoading(containerId, on) {
       <div class="min-w-0 flex-1"><div class="text-sm font-semibold truncate">${escapeHtml(title || "")}</div>
       <div class="text-xs muted mt-0.5" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(body || "")}</div></div>
       <button type="button" class="ct-x muted2 text-lg leading-none" title="Dismiss">&times;</button></div>
-      ${cid ? `<div class="flex justify-end mt-2"><button type="button" class="ct-open text-xs font-semibold px-3 py-1.5 rounded-lg" style="background:var(--gold);color:#12151C">Open chat</button></div>` : ""}`;
+      ${cid || onOpen ? `<div class="flex justify-end mt-2"><button type="button" class="ct-open text-xs font-semibold px-3 py-1.5 rounded-lg" style="background:var(--gold);color:#12151C">${escapeHtml(openLabel || "Open chat")}</button></div>` : ""}`;
     box.appendChild(el);
     while (box.children.length > 3) box.firstElementChild.remove();
     const close = () => el.remove();
     el.querySelector(".ct-x").addEventListener("click", close);
-    const op = el.querySelector(".ct-open"); if (op) op.addEventListener("click", () => { close(); chatOpenFromAlert(cid); });
+    const op = el.querySelector(".ct-open"); if (op) op.addEventListener("click", () => { close(); if (onOpen) onOpen(); else chatOpenFromAlert(cid); });
     setTimeout(close, 20000);
   }
   function chatDesktop(title, body, cid) {
     if (!chatPrefs.desktop || !("Notification" in window) || Notification.permission !== "granted") return;
     if (document.visibilityState === "visible" && document.hasFocus()) return;   // the pop-up covers it
-    try { const n = new Notification(title, { body, tag: "valeo-chat-" + (cid || "x") }); n.onclick = () => { n.close(); chatOpenFromAlert(cid); }; } catch (e) {}
+    try { const n = new Notification(title, { body, tag: "valeo-chat-" + (cid || "x") }); n.onclick = () => { n.close(); if (typeof cid === "function") cid(); else chatOpenFromAlert(cid); }; } catch (e) {}
   }
-  function chatAlert(a) { chatChime(a.sound || "msg"); chatToast(a); chatDesktop(a.title, a.body, a.cid); }
+  function chatAlert(a) { chatChime(a.sound || "msg"); chatToast(a); chatDesktop(a.title, a.body, a.onOpen || a.cid); }
 
   let chatSeen = null;          // chat id -> lastMessageAt already seen (null until the first snapshot)
   function chatAfterSnapshot(out) {
@@ -3556,7 +3772,8 @@ function setTabLoading(containerId, on) {
     out.forEach(c => {
       const ms = chatTs(c.lastMessageAt); next.set(c.id, ms);
       // waiting-for-reply bookkeeping: a wait starts when the family sends the last message
-      if (chatFamilyWaiting(c)) { if (!chatWait.has(c.id)) chatWait.set(c.id, { start: ms || now, exact: !first, alerted: first, loading: false }); }
+      // (a reopened old chat counts as waiting, but only messages sent while this dashboard is open trigger a pop-up)
+      if (chatFamilyWaiting(c)) { if (!chatWait.has(c.id)) chatWait.set(c.id, { start: ms || now, exact: !first, alerted: first || (ms && now - ms > 2 * chatPrefs.waitMin * 60000), loading: false }); }
       else chatWait.delete(c.id);
       if (first) return;
       const was = prev.get(c.id);
@@ -3724,14 +3941,15 @@ function setTabLoading(containerId, on) {
     chatQrClose(); ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
     ta.dispatchEvent(new Event("input", { bubbles: true }));
   }
-  function openQuickRepliesEditor() {
+  function openQuickRepliesEditor(opt = {}) {
     if (!isAdmin) return;
-    let rows = qrList().map(x => ({ title: x.title || "", text: x.text || "" }));
+    const docId = opt.docId || "chatQuickReplies", defaults = opt.defaults || QR_DEFAULTS;
+    let rows = (opt.list ? opt.list() : qrList()).map(x => ({ title: x.title || "", text: x.text || "" }));
     const overlay = document.createElement("div");
     overlay.className = "modal-backdrop"; overlay.style.display = "flex"; overlay.id = "qr-editor";
     overlay.innerHTML = `<div class="modal-card card rounded-2xl p-5 w-full" style="max-width:620px;max-height:88vh;overflow-y:auto">
       <div class="flex items-center justify-between mb-1"><h3 class="font-bold text-lg">⚡ Quick replies</h3><button id="qre-close" class="muted2 text-xl leading-none">&times;</button></div>
-      <p class="text-xs muted2 mb-3">Shared with all staff. Use <b>{family}</b> and <b>{sitter}</b> to fill in the family's and babysitter's names. Staff can still edit a reply before sending.</p>
+      <p class="text-xs muted2 mb-3">Shared with all staff. ${opt.hint || "Use <b>{family}</b> and <b>{sitter}</b> to fill in the family's and babysitter's names."} Staff can still edit a reply before sending.</p>
       <div id="qre-rows"></div>
       <div class="flex flex-wrap gap-2 mt-3"><button id="qre-add" type="button" class="h-9 px-3 rounded-lg border brd text-sm font-semibold">＋ Add reply</button>
         <button id="qre-reset" type="button" class="h-9 px-3 rounded-lg border brd text-sm">Reset to the default list</button>
@@ -3754,11 +3972,11 @@ function setTabLoading(containerId, on) {
     overlay.querySelector("#qre-close").addEventListener("click", close);
     overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
     overlay.querySelector("#qre-add").addEventListener("click", () => { collect(); rows.push({ title: "", text: "" }); draw(); const t = box.querySelectorAll(".qre-title"); if (t.length) t[t.length - 1].focus(); });
-    overlay.querySelector("#qre-reset").addEventListener("click", () => { rows = QR_DEFAULTS.map(x => ({ ...x })); draw(); });
+    overlay.querySelector("#qre-reset").addEventListener("click", () => { rows = defaults.map(x => ({ ...x })); draw(); });
     overlay.querySelector("#qre-save").addEventListener("click", async () => {
       collect();
       const items = rows.filter(r => r.text).map(r => ({ title: (r.title || r.text.slice(0, 30)).slice(0, 60), text: r.text.slice(0, 1000) })).slice(0, 60);
-      try { await setDoc(doc(db, "meta", "chatQuickReplies"), { items, updatedAt: serverTimestamp(), updatedBy: currentUserEmail || "" }); logActivity("Quick replies updated", "", items.length + " replies"); close(); }
+      try { await setDoc(doc(db, "meta", docId), { items, updatedAt: serverTimestamp(), updatedBy: currentUserEmail || "" }); logActivity("Quick replies updated", "", (opt.what || "chat") + ": " + items.length + " replies"); close(); }
       catch (e) { alert("Couldn't save the quick replies (" + (e.code || e.message) + ")."); }
     });
   }
@@ -3833,6 +4051,78 @@ function setTabLoading(containerId, on) {
   setInterval(chatAutoArchiveRun, 15 * 60000);
   // =====================================================================================================
 
+  // ======================= BULK SELECTION (chats) =======================
+  let chatBulk = false, chatShownIds = [];
+  const chatPicked = new Set();
+  function setChatBulk(on) {
+    chatBulk = !!on; if (!chatBulk) chatPicked.clear();
+    const b = document.getElementById("chat-bulk-btn"); if (b) { b.style.background = chatBulk ? "var(--gold)" : ""; b.style.color = chatBulk ? "#12151C" : ""; }
+    renderChatList();
+  }
+  function renderChatBulkBar() {
+    const bar = document.getElementById("chat-bulkbar"); if (!bar) return;
+    bar.classList.toggle("hidden", !chatBulk);
+    if (!chatBulk) { bar.innerHTML = ""; return; }
+    const picked = [...chatPicked].map(chatById).filter(Boolean);
+    const shown = chatShownIds.length, allOn = shown > 0 && chatShownIds.every(id => chatPicked.has(id));
+    const n = st => picked.filter(st).length;
+    const nOpen = n(c => c.status !== "archived"), nArch = n(c => c.status === "archived"), nActive = n(c => c.status === "active"), nPaused = n(c => c.status === "paused"), nUnread = n(c => !!c.unreadStaff);
+    bar.innerHTML = `<label class="flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" id="cb-all" ${allOn ? "checked" : ""} ${shown ? "" : "disabled"}/> All (${shown})</label>
+      <span class="muted2">${picked.length} selected</span>
+      <span class="flex-1"></span>
+      <button type="button" class="bb" data-bulk="close" ${nOpen ? "" : "disabled"} title="Close the selected chats (links stop working)">🔒 Close${nOpen ? " " + nOpen : ""}</button>
+      <button type="button" class="bb" data-bulk="reopen" ${nArch ? "" : "disabled"}>↩ Reopen${nArch ? " " + nArch : ""}</button>
+      <button type="button" class="bb" data-bulk="pause" ${nActive ? "" : "disabled"}>⏸ Pause${nActive ? " " + nActive : ""}</button>
+      <button type="button" class="bb" data-bulk="resume" ${nPaused ? "" : "disabled"}>▶ Resume${nPaused ? " " + nPaused : ""}</button>
+      <button type="button" class="bb" data-bulk="read" ${nUnread ? "" : "disabled"}>✓ Mark read${nUnread ? " " + nUnread : ""}</button>
+      ${isAdmin ? `<button type="button" class="bb danger" data-bulk="delete" ${picked.length ? "" : "disabled"}>🗑 Delete${picked.length ? " " + picked.length : ""}</button>` : ""}
+      <button type="button" class="bb" data-bulk="done">Done</button>`;
+    bar.querySelector("#cb-all").addEventListener("change", e => { if (e.target.checked) chatShownIds.forEach(id => chatPicked.add(id)); else chatShownIds.forEach(id => chatPicked.delete(id)); renderChatList(); });
+    bar.querySelectorAll("[data-bulk]").forEach(b => b.addEventListener("click", () => runChatBulk(b.getAttribute("data-bulk"))));
+  }
+  async function runChatBulk(action) {
+    if (action === "done") { setChatBulk(false); return; }
+    const picked = [...chatPicked].map(chatById).filter(Boolean);
+    const pick = {
+      close: picked.filter(c => c.status !== "archived"), reopen: picked.filter(c => c.status === "archived"),
+      pause: picked.filter(c => c.status === "active"), resume: picked.filter(c => c.status === "paused"),
+      read: picked.filter(c => !!c.unreadStaff), delete: picked
+    }[action] || [];
+    if (!pick.length) return;
+    const N = pick.length, word = N === 1 ? "chat" : "chats";
+    if (action === "close" && !confirm(`Close ${N} ${word}? Their links stop working and families and babysitters see them as closed. You can reopen them later.`)) return;
+    if (action === "delete") {
+      if (!isAdmin) return;
+      if (!confirm(`Permanently delete ${N} ${word}? All messages, photos and locations are erased for everyone. This can't be undone.`)) return;
+      if (!confirm(`Are you sure you want to delete ${N} ${word}? Consider exporting first.`)) return;
+    }
+    const bar = document.getElementById("chat-bulkbar"); if (bar) bar.style.opacity = ".6";
+    let done = 0, failed = 0;
+    try {
+      if (action === "delete") {
+        for (const c of pick) { try { await deleteChatData(c.id); done++; if (chatSel === c.id) closeChatPane(); } catch (e) { failed++; console.warn("bulk delete:", e && e.code); } }
+      } else {
+        for (let i = 0; i < pick.length; i += 200) {             // 2 writes per chat, max 500 per batch
+          const b = writeBatch(db);
+          pick.slice(i, i + 200).forEach(c => {
+            const ref = doc(db, "chats", c.id);
+            if (action === "close") { b.update(ref, { status: "archived", unreadStaff: false }); b.update(doc(db, "chatKeys", c.id), { active: false }); }
+            else if (action === "reopen") { b.update(ref, { status: "active", unreadStaff: false, reopenedAt: serverTimestamp() }); b.update(doc(db, "chatKeys", c.id), { active: true }); }
+            else if (action === "pause") b.update(ref, { status: "paused" });
+            else if (action === "resume") b.update(ref, { status: "active" });
+            else if (action === "read") b.update(ref, { unreadStaff: false });
+          });
+          try { await b.commit(); done += Math.min(200, pick.length - i); } catch (e) { failed += Math.min(200, pick.length - i); console.warn("bulk:", e && e.code); }
+        }
+        if (action === "close" && pick.some(c => c.id === chatSel)) closeChatPane();
+      }
+      const verb = { close: "closed", reopen: "reopened", pause: "paused", resume: "resumed", read: "marked read", delete: "deleted" }[action];
+      if (done) logActivity("Chats " + verb + " (bulk)", "", done + " " + (done === 1 ? "chat" : "chats") + ": " + pick.slice(0, 8).map(chatTitle).join("; ") + (pick.length > 8 ? "…" : ""));
+      chatToast({ key: "bulk", icon: failed ? "⚠️" : "✅", title: `${done} ${done === 1 ? "chat" : "chats"} ${verb}`, body: failed ? `${failed} couldn't be updated. Check your access and try again.` : "Done." });
+    } finally { if (bar) bar.style.opacity = ""; }
+    chatPicked.clear(); renderChatList();
+  }
+
   function renderChats() {
     renderChatList();
     if (chatSel && !chatMsgsUnsub) { selectChat(chatSel); return; }
@@ -3853,6 +4143,8 @@ function setTabLoading(containerId, on) {
       return true;
     }).filter(c => !q || [c.familyName, c.sitterName, c.agency, c.userId, c.orderId, c.package, c.plan, ...(c.orderRefs || [])].join(" ").toLowerCase().includes(q));
     if (chatFilter === "waiting") list.sort((a, b) => chatWaitInfo(a).start - chatWaitInfo(b).start);   // longest wait first
+    chatShownIds = list.map(c => c.id);
+    [...chatPicked].forEach(id => { if (!chatById(id)) chatPicked.delete(id); });
     chatWaitFilterLabel();
     if (!list.length) {
       wrap.innerHTML = `<div class="p-6 text-center text-sm muted2">${chatsList.length ? "No chats match this filter." : "No chats yet. Open a babysitting booking and tap <b>Family ↔ babysitter chat</b> to start one."}</div>`;
@@ -3861,13 +4153,19 @@ function setTabLoading(containerId, on) {
     wrap.innerHTML = list.map(c => {
       const who = c.lastSender === "client" ? (c.familyName || "Family") : c.lastSender === "sitter" ? (c.sitterName || "Babysitter") : c.lastSender === "staff" ? "Valeo" : "";
       const prev = c.lastMessagePreview ? `${who ? escapeHtml(who) + ": " : ""}${escapeHtml(c.lastMessagePreview)}` : `<i>No messages yet</i>`;
-      return `<button type="button" class="chat-item${c.id === chatSel ? " sel" : ""}${chatWaitCls(c)}" data-chat="${escapeHtml(c.id)}">
-        <div class="flex items-center gap-2"><span class="font-semibold text-sm truncate flex-1">${escapeHtml(chatTitle(c))}</span><span class="text-[10px] muted2 shrink-0">${chatWhen(c.lastMessageAt)}</span></div>
+      return `<button type="button" class="chat-item${c.id === chatSel && !chatBulk ? " sel" : ""}${chatWaitCls(c)}${chatBulk && chatPicked.has(c.id) ? " picked" : ""}" data-chat="${escapeHtml(c.id)}">
+        <div class="flex items-center gap-2">${chatBulk ? '<span class="chat-pick">✓</span>' : ""}<span class="font-semibold text-sm truncate flex-1">${escapeHtml(chatTitle(c))}</span><span class="text-[10px] muted2 shrink-0">${chatWhen(c.lastMessageAt)}</span></div>
         <div class="flex items-center gap-1.5 mt-1 flex-wrap">${chatOrderChip(c, true)}${c.plan ? `<span class="chat-tag">${escapeHtml(c.plan)}</span>` : ""}${chatStatusPill(c)}<span class="chat-wait-slot">${chatWaitPill(c)}</span></div>
         <div class="flex items-center gap-2 mt-1"><span class="text-xs muted truncate flex-1">${prev}</span>${chatInbox.some(x => x.chatId === c.id && x.type === "callback") ? '<span title="The family asked Valeo to contact them">📞</span>' : ""}${chatInbox.some(x => x.chatId === c.id && x.type === "feedback") ? '<span title="New feedback for Valeo">📝</span>' : ""}${c.flaggedAt ? '<span class="chat-flag" title="Contact details were shared">⚑</span>' : ""}${(c.unreadStaff && c.status !== "archived") ? '<span class="chat-dot" title="Unread"></span>' : ""}</div>
       </button>`;
     }).join("");
-    wrap.querySelectorAll("[data-chat]").forEach(b => b.addEventListener("click", () => selectChat(b.getAttribute("data-chat"))));
+    chatShownIds = list.map(c => c.id);
+    wrap.querySelectorAll("[data-chat]").forEach(b => b.addEventListener("click", () => {
+      const id = b.getAttribute("data-chat");
+      if (chatBulk) { if (chatPicked.has(id)) chatPicked.delete(id); else chatPicked.add(id); b.classList.toggle("picked", chatPicked.has(id)); renderChatBulkBar(); return; }
+      selectChat(id);
+    }));
+    renderChatBulkBar();
   }
 
   async function selectChat(cid) {
@@ -4433,6 +4731,13 @@ function setTabLoading(containerId, on) {
     if (!confirm(`Permanently delete the chat “${c ? chatTitle(c) : cid}”? All messages, photos and locations are erased for everyone. This can't be undone.`)) return;
     if (!confirm("Are you sure? Consider Export first if you might need the history.")) return;
     try {
+      await deleteChatData(cid);
+      logActivity("Chat deleted", (c && c.bookingId) || "", c ? chatTitle(c) + " · #" + (c.orderId || "") : cid);
+      closeChatPane();
+    } catch (e) { alert("Couldn't delete the chat (" + (e.code || e.message) + "). Only admins can delete chats."); }
+  }
+  async function deleteChatData(cid) {
+    {
       for (const sub of ["messages", "files", "live", "slots", "members"]) {
         const s = await getDocs(collection(db, "chats", cid, sub));
         let b = writeBatch(db), n = 0;
@@ -4441,9 +4746,7 @@ function setTabLoading(containerId, on) {
       }
       { const inb = await getDocs(query(collection(db, "chatInbox"), where("chatId", "==", cid))); const bi = writeBatch(db); inb.forEach(r => bi.delete(r.ref)); if (inb.size) await bi.commit(); }
       const b = writeBatch(db); b.delete(doc(db, "chatKeys", cid)); b.delete(doc(db, "chats", cid)); await b.commit();
-      logActivity("Chat deleted", (c && c.bookingId) || "", c ? chatTitle(c) + " · #" + (c.orderId || "") : cid);
-      closeChatPane();
-    } catch (e) { alert("Couldn't delete the chat (" + (e.code || e.message) + "). Only admins can delete chats."); }
+    }
   }
   // Transcript download (the loaded history, up to the last 400 messages).
   function exportChat(cid) {
@@ -4482,6 +4785,7 @@ function setTabLoading(containerId, on) {
   { const s = document.getElementById("chat-search"); if (s) s.addEventListener("input", e => { chatSearch = e.target.value; renderChatList(); }); }
   { const f = document.getElementById("chat-filter"); if (f) f.addEventListener("change", e => { chatFilter = e.target.value; renderChatList(); }); }
   { const b = document.getElementById("chat-alerts-btn"); if (b) b.addEventListener("click", openChatAlertSettings); }
+  { const b = document.getElementById("chat-bulk-btn"); if (b) b.addEventListener("click", () => setChatBulk(!chatBulk)); }
   { const b = document.getElementById("chat-qr"); if (b) b.addEventListener("click", e => { e.stopPropagation(); chatQrToggle(); }); }
   document.addEventListener("click", e => { const p = document.getElementById("chat-qr-pop"); if (p && !p.classList.contains("hidden") && !e.target.closest("#chat-qr-pop") && !e.target.closest("#chat-qr")) chatQrClose(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") chatQrClose(); });
@@ -4536,6 +4840,10 @@ function setTabLoading(containerId, on) {
   let incConversions = [];  // logged conversions for the month
   let incSearch = "";
   let incResults = [];
+  let incExclusions = [];   // admin exclusions for the month (stored in "incentives" with type "exclusion")
+  let incSettings = { minAttended: 1 };
+  let incTopRanking = [], incTopWinner = null, incBanner = "", incMonthOver = true;
+  const INC_DELAY_MIN = 15;  // a visit counts as late when the delay is more than this many minutes
 
   function monthKeyNow(){ const d = nowR(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
 
@@ -4553,6 +4861,10 @@ function setTabLoading(containerId, on) {
       const snap = await getDocs(query(collection(db, "incentives"), where("month", "==", incMonth)));
       snap.forEach(r => incManual.push({ id:r.id, ...r.data() }));
     } catch(e){ console.warn("incentives read:", e && e.code); }
+    incExclusions = incManual.filter(x => x.type === "exclusion");
+    incManual = incManual.filter(x => x.type !== "exclusion");
+    try { const st = await getDoc(doc(db, "incentives", "settings")); incSettings = { minAttended: 1, ...(st.exists() ? st.data() : {}) }; } catch (e) {}
+    { const mi = document.getElementById("inc-min"); if (mi) mi.value = incSettings.minAttended || 1; }
 
     // 2) Conversions for the month (primary).
     incConversions = [];
@@ -4574,52 +4886,94 @@ function setTabLoading(containerId, on) {
     const lo = new Date(Date.UTC(y, mo-1, 1)), hi = new Date(Date.UTC(y, mo, 0));
     let rows = [];
     try { rows = await fetchPeriod(dateKey(lo), dateKey(hi)); } catch(e){ console.warn("inc fetch:", e); }
+    const todayN = keyToNum(dateKey(nowR()));
+    incMonthOver = keyToNum(dateKey(hi)) < todayN;   // auto bonuses are provisional until the month is over
 
-    const stat = {};   // slug -> { name, hours, attended, absent, noshow, delayed }
+    const stat = {};   // slug -> the numbers behind each achievement
     const rosterBySlug = babysitterDocs;
-    const ensure = (slug, name) => (stat[slug] = stat[slug] || { slug, name, hours:0, attended:0, absent:0, noshow:0, delayed:0, days:new Set() });
+    const ensure = (slug, name) => (stat[slug] = stat[slug] || { slug, name, orders:0, hours:0, attended:0, absent:0, noshow:0, sick:0, pendingPast:0, upcoming:0, onTime:0, delayed:0, delayUnknown:0, days:new Set(), visits:[] });
     rows.forEach(b => {
       const sub = subcategoryOf(b.data);
       if (!(sub === "Babysitter" || sub === "Elderly Care")) return;
       const nm = fieldVal(b.data, FIELD.nurseName) || ""; const slug = idKey(nm);
       if (!slug || !rosterBySlug[slug]) return;
       const e = ensure(slug, rosterBySlug[slug].name || nm);
-      const st = effStatus(b.data);
-      if (st === "Attended") { e.attended++; e.hours += durationMin(b.data)/60; const dk = bDateKey(b); if (dk) e.days.add(keyToNum(dk)); }
-      if (st === "Absent") e.absent++;
-      if (st === "No Show") e.noshow++;
-      const delayRaw = fieldVal(b.data, ["Delay In Delivery (Mins)","Delay In Delivery (In Minutes)","Delay in delivery (In minutes)","delay","Delay"]);
-      const delay = Number(delayRaw); if (!isNaN(delay) && delay > 15) e.delayed++;
+      const st = effStatus(b.data), dk = bDateKey(b), dn = dk ? keyToNum(dk) : 0, h = durationMin(b.data) / 60;
+      const dl = delayOf(b.data), delay = (dl == null || isNaN(dl)) ? null : dl;
+      e.orders++;
+      if (st === "Attended") {
+        e.attended++; e.hours += h; if (dn) e.days.add(dn);
+        if (delay == null) e.delayUnknown++; else if (delay > INC_DELAY_MIN) e.delayed++; else e.onTime++;
+      } else if (st === "Absent") e.absent++;
+      else if (st === "No Show") e.noshow++;
+      else if (st === "Sick Leave") e.sick++;
+      else if (dn && dn < todayN) e.pendingPast++;       // past visit never marked: we can't know if she attended
+      else e.upcoming++;
+      e.visits.push({ dk: dk || "", st, h: Math.round(h * 10) / 10, delay, id: b.id });
     });
-    let topSlug = null, topHrs = 0;
-    Object.values(stat).forEach(e => { if (e.hours > topHrs) { topHrs = e.hours; topSlug = e.slug; } });
+    Object.values(stat).forEach(e => e.visits.sort((a, b) => a.dk.localeCompare(b.dk)));
+
+    const minAtt = Math.max(1, Number(incSettings.minAttended) || 1);
+    const isExcl = (slug, award) => incExclusions.find(x => x.slug === slug && (x.award === award || x.award === "all"));
+    const R = INCENTIVE_RULES;
 
     // 4) Build per-babysitter breakdown.
     const results = {};
     const agencyForSlug = (slug) => (rosterBySlug[slug] && rosterBySlug[slug].agency) || (typeof bsUniverse!=="undefined" && bsUniverse[slug] && bsUniverse[slug].agency) || "";
     const ensureR = (slug, name) => (results[slug] = results[slug] || { slug, name, agency: agencyForSlug(slug), conv:[], perf:[], earnedSar:0, pendingSar:0, perfSar:0, undoc:0 });
-    // conversions (primary)
+    // conversions (primary). "Excluded from all bonuses" also removes conversions for that month.
     incConversions.forEach(c => {
       const name = c.name || rosterBySlug[c.slug]?.name || c.slug;
       const r = ensureR(c.slug, name);
       const sar = Number(c.sar)||0;
       const earned = c.status === "earned";
       const documented = !!(c.ref && String(c.ref).trim());
-      r.conv.push({ id:c.id, label: convLabel(c), sar, earned, ref: c.ref||"", documented });
+      const ex = isExcl(c.slug, "all");
+      r.conv.push({ id:c.id, label: convLabel(c), sar, earned, ref: c.ref||"", documented, excluded: ex ? ex.reason : "" });
+      if (ex) return;
       if (!documented) r.undoc++;
       if (earned) r.earnedSar += sar; else r.pendingSar += sar;
     });
-    // performance auto (secondary); auto metrics are system-verified (documented), manual bonuses need a reference
-    const addPerf = (slug, name, label, sar, documented=true) => { const r = ensureR(slug, name); r.perf.push({ label, sar, documented }); if(!documented) r.undoc++; r.perfSar += sar; };
+    // performance: every line carries the numbers behind it (basis); blocked lines explain why nothing is paid
+    const addPerf = (slug, name, label, sar, documented = true, extra = {}) => { const r = ensureR(slug, name); r.perf.push({ label, sar, documented, ...extra }); if (!documented) r.undoc++; r.perfSar += sar; };
+    const addBlocked = (slug, name, label, why, extra = {}) => { const r = ensureR(slug, name); r.perf.push({ label, sar: 0, documented: true, blocked: why, ...extra }); };
+    const gate = (e, award) => {   // why an otherwise-earned auto bonus is not paid (or "" if it is)
+      const ex = isExcl(e.slug, award); if (ex) return "Excluded by admin: " + ex.reason;
+      if (e.attended < minAtt) return `On hold: ${e.attended} attended visit${e.attended === 1 ? "" : "s"}, the minimum is ${minAtt}`;
+      return "";
+    };
     Object.values(stat).forEach(e => {
-      if (e.attended > 0 && e.absent === 0 && e.noshow === 0) addPerf(e.slug, e.name, INCENTIVE_RULES.perfect_attend.label, INCENTIVE_RULES.perfect_attend.sar);
-      if (e.attended > 0 && e.delayed === 0) addPerf(e.slug, e.name, INCENTIVE_RULES.zero_delays.label, INCENTIVE_RULES.zero_delays.sar);
+      const pBasis = `${e.attended} of ${e.orders} visits attended · ${e.absent} absent · ${e.noshow} no-show` + (e.sick ? ` · ${e.sick} sick leave` : "") + (e.pendingPast ? ` · ${e.pendingPast} past visit${e.pendingPast === 1 ? "" : "s"} still Pending` : "") + (e.upcoming ? ` · ${e.upcoming} upcoming` : "");
+      if (e.attended > 0 && e.absent === 0 && e.noshow === 0) {
+        let why = gate(e, "perfect_attend");
+        if (!why && e.pendingPast) why = `On hold: ${e.pendingPast} past visit${e.pendingPast === 1 ? " is" : "s are"} still Pending. Mark ${e.pendingPast === 1 ? "it" : "them"} Attended/Absent first.`;
+        if (why) addBlocked(e.slug, e.name, R.perfect_attend.label, why, { basis: pBasis, award: "perfect_attend" });
+        else addPerf(e.slug, e.name, R.perfect_attend.label, R.perfect_attend.sar, true, { basis: pBasis, award: "perfect_attend", provisional: !incMonthOver });
+      }
+      const zBasis = `${e.attended} attended · ${e.onTime} on time · ${e.delayed} late (over ${INC_DELAY_MIN} min)` + (e.delayUnknown ? ` · ${e.delayUnknown} with no delay recorded` : "");
+      if (e.attended > 0 && e.delayed === 0) {
+        const why = gate(e, "zero_delays");
+        if (why) addBlocked(e.slug, e.name, R.zero_delays.label, why, { basis: zBasis, award: "zero_delays" });
+        else addPerf(e.slug, e.name, R.zero_delays.label, R.zero_delays.sar, true, { basis: zBasis, award: "zero_delays", provisional: !incMonthOver });
+      }
     });
-    if (topSlug) addPerf(topSlug, stat[topSlug].name, INCENTIVE_RULES.top_hours.label + " (" + Math.round(topHrs) + "h)", INCENTIVE_RULES.top_hours.sar);
+    // Top hours: one winner. If the leader is excluded (or below the minimum), the next eligible babysitter wins.
+    const ranking = Object.values(stat).filter(e => e.attended > 0).sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name));
+    const eligibleTop = e => !isExcl(e.slug, "top_hours") && e.attended >= minAtt;
+    const winner = ranking.find(eligibleTop) || null;
+    const runnerUp = winner ? ranking.find(e => e !== winner && eligibleTop(e)) : null;
+    incTopWinner = winner ? { slug: winner.slug, name: winner.name, hours: winner.hours } : null;
+    incTopRanking = ranking.slice(0, 8).map(e => { const ex = isExcl(e.slug, "top_hours");
+      return { slug: e.slug, name: e.name, hours: e.hours, attended: e.attended, winner: winner === e, excluded: ex ? ex.reason : "", exId: ex ? ex.id : "", below: e.attended < minAtt }; });
+    if (winner) addPerf(winner.slug, winner.name, R.top_hours.label, R.top_hours.sar, true, { award: "top_hours", provisional: !incMonthOver,
+      basis: `${Math.round(winner.hours * 10) / 10}h attended across ${winner.attended} visits` + (runnerUp ? ` · next: ${runnerUp.name} ${Math.round(runnerUp.hours * 10) / 10}h` : "") });
+    ranking.forEach(e => { const ex = isExcl(e.slug, "top_hours"); if (ex && (!winner || e.hours >= winner.hours)) addBlocked(e.slug, e.name, R.top_hours.label, "Excluded by admin: " + ex.reason, { award: "top_hours", basis: `${Math.round(e.hours * 10) / 10}h attended (would have won)` }); });
     // performance manual (secondary)
     incManual.forEach(m => {
       const rule = INCENTIVE_RULES[m.type]; const label = (rule?rule.label:m.type) + (m.ref?` · ${m.ref}`:"");
-      addPerf(m.slug, m.name || rosterBySlug[m.slug]?.name || m.slug, label, Number(m.sar)||0, !!(m.ref && String(m.ref).trim()));
+      const name = m.name || rosterBySlug[m.slug]?.name || m.slug, ex = isExcl(m.slug, "all");
+      if (ex) addBlocked(m.slug, name, label, "Excluded by admin: " + ex.reason, { manualId: m.id });
+      else addPerf(m.slug, name, label, Number(m.sar)||0, !!(m.ref && String(m.ref).trim()), { manualId: m.id, basis: m.note || "" });
     });
     // performance: family praise from the chat (system-verified). Credited only on a day she had an attended visit.
     { const byS = {}; incPraise.forEach(p => { if (p.sitterSlug) (byS[p.sitterSlug] = byS[p.sitterSlug] || []).push(p); });
@@ -4628,9 +4982,15 @@ function setTabLoading(containerId, on) {
         const name = rosterBySlug[slug]?.name || (stat[slug] && stat[slug].name) || slug;
         const matched = list.filter(p => stat[slug] && stat[slug].days.has(Number(p.day)));
         const credited = Math.min(matched.length, rule.perMonthMax);
-        if (credited) addPerf(slug, name, `🌟 ${rule.label} ×${credited}` + (matched.length > credited ? ` (max ${rule.perMonthMax}/month)` : ""), credited * rule.sar);
-        if (list.length > matched.length) addPerf(slug, name, `🌟 Family praise ×${list.length - matched.length} not credited (no attended visit that day)`, 0);
+        const basis = `${list.length} praise${list.length === 1 ? "" : "s"} from families · ${matched.length} on a day she had an attended visit` + (list.length > matched.length ? ` · ${list.length - matched.length} not credited (no attended visit that day)` : "") + ` · max ${rule.perMonthMax} a month`;
+        const ex = isExcl(slug, "family_praise");
+        if (credited && ex) addBlocked(slug, name, `🌟 ${rule.label} ×${credited}`, "Excluded by admin: " + ex.reason, { award: "family_praise", basis });
+        else if (credited) addPerf(slug, name, `🌟 ${rule.label} ×${credited}`, credited * rule.sar, true, { award: "family_praise", basis });
+        else if (list.length) addBlocked(slug, name, `🌟 Family praise ×${list.length}`, "Praise not credited: no attended visit on those days", { basis });
       }); }
+    // people excluded from everything still show, so the exclusion is visible
+    incExclusions.forEach(x => { if (x.award === "all") ensureR(x.slug, x.name || rosterBySlug[x.slug]?.name || x.slug); });
+    Object.values(results).forEach(r => { r.stats = stat[r.slug] || null; r.exclusions = incExclusions.filter(x => x.slug === r.slug); r.excludedAll = r.exclusions.find(x => x.award === "all") || null; });
 
     // combined cap: earned conversions + performance, capped at 500. pending shown separately.
     Object.values(results).forEach(r => {
@@ -4639,7 +4999,7 @@ function setTabLoading(containerId, on) {
       r.overCap = r.combinedRaw > INCENTIVE_CAP;
     });
 
-    incResults = Object.values(results).sort((a,b)=> b.capped - a.capped || b.pendingSar - a.pendingSar || b.combinedRaw - a.combinedRaw);
+    incResults = Object.values(results).sort((a,b)=> b.capped - a.capped || b.pendingSar - a.pendingSar || b.combinedRaw - a.combinedRaw || a.name.localeCompare(b.name));
     renderIncentives();
   }
 
@@ -4656,49 +5016,154 @@ function setTabLoading(containerId, on) {
       tile("Payable now", fmtSAR(totalPayout), "#10b981") +
       tile("Pending (pipeline)", fmtSAR(pipeline), pipeline?"#b8860b":"") +
       tile("Needs documentation", undoc, undoc?"#ef4444":"") +
+      tile("Excluded by admin", incExclusions.length, incExclusions.length?"#b45309":"") +
       tile("Cap / person", fmtSAR(INCENTIVE_CAP));
 
+    // Top hours ranking: who wins, who is next, who was excluded.
+    { const top = document.getElementById("inc-top");
+      if (top) top.innerHTML = (incBanner ? `<div class="card rounded-2xl p-3 mb-2 flex items-start gap-2" style="border-color:#10b981;background:rgba(16,185,129,.08)"><span class="text-lg">🏆</span><div class="text-sm flex-1">${incBanner}</div><button id="inc-banner-x" class="muted2 text-lg leading-none">&times;</button></div>` : "") +
+        (incTopRanking.length ? `<div class="card rounded-2xl p-3">
+          <div class="flex items-center justify-between mb-1"><div class="font-semibold text-sm">🏆 ${escapeHtml(INCENTIVE_RULES.top_hours.label)} · ${fmtSAR(INCENTIVE_RULES.top_hours.sar)}</div>
+            <div class="text-[11px] muted2">${incMonthOver ? "Final for the month" : "Provisional: the month isn't over yet"}</div></div>
+          ${incTopRanking.map((t, i) => `<div class="flex items-center gap-2 py-1 text-sm" style="${i ? "border-top:1px solid var(--border-2)" : ""}">
+            <span class="w-6 text-center text-xs muted2">#${i + 1}</span>
+            <span class="flex-1 min-w-0 truncate ${t.excluded || t.below ? "muted2" : ""}" style="${t.excluded ? "text-decoration:line-through" : ""}">${escapeHtml(t.name)}</span>
+            <span class="text-xs tabular-nums ${t.winner ? "font-bold" : "muted"}">${Math.round(t.hours * 10) / 10}h · ${t.attended} visits</span>
+            ${t.winner ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(16,185,129,.15);color:#10b981">WINNER</span>`
+              : t.excluded ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(180,83,9,.14);color:#b45309" title="${escapeHtml(t.excluded)}">EXCLUDED</span>`
+              : t.below ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded" style="background:var(--chip);color:var(--text-3)" title="Below the minimum attended visits">BELOW MIN</span>` : ""}
+            ${isAdmin ? (t.excluded ? `<button class="inc-restore text-[11px] underline muted2" data-id="${escapeHtml(t.exId)}">restore</button>` : `<button class="inc-excl text-[11px] font-semibold px-1.5 py-0.5 rounded border brd" data-slug="${escapeHtml(t.slug)}" data-name="${escapeHtml(t.name)}" data-award="top_hours">Exclude</button>`) : ""}
+          </div>`).join("")}</div>` : "");
+      const bx = document.getElementById("inc-banner-x"); if (bx) bx.addEventListener("click", () => { incBanner = ""; renderIncentives(); });
+    }
+
     const wrap = document.getElementById("inc-list");
-    if (!list.length){ wrap.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">No incentives for this month yet. Log a conversion or wait for booking data.</div>'; return; }
+    if (!list.length){ wrap.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">No incentives for this month yet. Log a conversion or wait for booking data.</div>'; bindIncActions(document.getElementById("incentives-container")); return; }
+    const chip = (icon, label, v, color) => `<div class="rounded-lg px-1.5 py-1 text-center" style="background:var(--surface)"><div class="text-[13px] font-bold tabular-nums" style="${color ? "color:" + color : ""}">${v}</div><div class="text-[10px] muted2 whitespace-nowrap">${icon} ${label}</div></div>`;
     wrap.innerHTML = list.map((r,i) => {
-      const rank = i===0 ? "🥇" : i===1 ? "🥈" : i===2 ? "🥉" : `#${i+1}`;
+      const rank = r.excludedAll ? "⛔" : i===0 ? "🥇" : i===1 ? "🥈" : i===2 ? "🥉" : `#${i+1}`;
       const convRows = r.conv.length ? r.conv.map(c => {
-        const badge = c.earned
+        const badge = c.excluded ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(180,83,9,.14);color:#b45309">EXCLUDED</span>`
+          : c.earned
           ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(16,185,129,.15);color:#10b981">EARNED</span>`
           : `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(184,134,11,.15);color:#b8860b">PENDING</span>`;
-        const btn = c.earned
+        const btn = c.excluded ? "" : c.earned
           ? `<button data-conv-undo="${c.id}" class="text-[10px] underline muted2">undo</button>`
           : `<button data-conv-earn="${c.id}" class="text-[10px] font-semibold px-1.5 py-0.5 rounded" style="background:var(--gold);color:#12151C">Mark completed</button>`;
-        const docFlag = c.documented ? "" : `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(239,68,68,.14);color:#ef4444" title="No documentation reference — may not be credited in the invoice">NEEDS DOC</span>`;
+        const docFlag = c.documented || c.excluded ? "" : `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(239,68,68,.14);color:#ef4444" title="No documentation reference — may not be credited in the invoice">NEEDS DOC</span>`;
         return `<div class="flex items-center justify-between gap-2 text-xs py-0.5">
-          <span class="flex items-center gap-1.5 min-w-0"><span class="truncate">🎯 ${escapeHtml(c.label)}${c.ref?` · ${escapeHtml(c.ref)}`:""}</span>${badge}${docFlag}</span>
-          <span class="flex items-center gap-2 shrink-0"><span class="font-semibold ${c.earned?'':'muted2'}">${c.sar} SAR</span>${btn}</span>
+          <span class="flex items-center gap-1.5 min-w-0"><span class="truncate" style="${c.excluded ? "text-decoration:line-through" : ""}">🎯 ${escapeHtml(c.label)}${c.ref?` · ${escapeHtml(c.ref)}`:""}</span>${badge}${docFlag}</span>
+          <span class="flex items-center gap-2 shrink-0"><span class="font-semibold ${c.earned && !c.excluded?'':'muted2'}" style="${c.excluded ? "text-decoration:line-through" : ""}">${c.sar} SAR</span>${btn}</span>
         </div>`;
       }).join("") : "";
-      const perfRows = r.perf.length ? r.perf.map(p => `<div class="flex justify-between items-center gap-2 text-xs py-0.5"><span class="muted2 flex items-center gap-1.5 min-w-0"><span class="truncate">⭐ ${escapeHtml(p.label)}</span>${p.documented?"":`<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(239,68,68,.14);color:#ef4444" title="No documentation reference">NEEDS DOC</span>`}</span><span class="font-semibold muted2 shrink-0">${p.sar} SAR</span></div>`).join("") : "";
+      const perfRows = r.perf.length ? r.perf.map(p => `<div class="py-1" style="border-top:1px dashed var(--border-2)">
+          <div class="flex justify-between items-center gap-2 text-xs">
+            <span class="flex items-center gap-1.5 min-w-0"><span class="truncate ${p.blocked ? "muted2" : ""}" style="${p.blocked ? "text-decoration:line-through" : "color:var(--text)"}">⭐ ${escapeHtml(p.label)}</span>${p.documented?"":`<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(239,68,68,.14);color:#ef4444">NEEDS DOC</span>`}${p.provisional?`<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:var(--chip);color:var(--text-3)" title="The month isn't over: this can still change">PROVISIONAL</span>`:""}</span>
+            <span class="flex items-center gap-2 shrink-0"><span class="font-semibold ${p.blocked ? "muted2" : ""}" style="${p.blocked ? "text-decoration:line-through" : ""}">${p.blocked ? "0" : p.sar} SAR</span>
+              ${isAdmin && !p.blocked && p.award ? `<button class="inc-excl text-[10px] underline muted2" data-slug="${escapeHtml(r.slug)}" data-name="${escapeHtml(r.name)}" data-award="${p.award}">exclude</button>` : ""}
+              ${isAdmin && p.manualId ? `<button class="inc-del-manual text-[10px] underline" style="color:#ef4444" data-id="${escapeHtml(p.manualId)}">remove</button>` : ""}</span></div>
+          ${p.basis ? `<div class="text-[11px] muted2 mt-0.5">${escapeHtml(p.basis)}</div>` : ""}
+          ${p.blocked ? `<div class="text-[11px] mt-0.5" style="color:#b45309">${escapeHtml(p.blocked)}</div>` : ""}
+        </div>`).join("") : "";
+      const s = r.stats;
+      const statsHTML = s ? `<div class="grid gap-1 mb-2" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+          ${chip("📦", "visits", s.orders)}${chip("✅", "attended", s.attended, "#10b981")}${chip("❌", "absent / no-show", s.absent + s.noshow, (s.absent + s.noshow) ? "#ef4444" : "")}${chip("🕒", "hours", Math.round(s.hours * 10) / 10)}
+          ${chip("⏱", "on time", s.onTime, "")}${chip("🐢", "late", s.delayed, s.delayed ? "#ef4444" : "")}${chip("🤒", "sick leave", s.sick, s.sick ? "#b45309" : "")}${chip("⏳", "still Pending", s.pendingPast, s.pendingPast ? "#b45309" : "")}
+        </div>` : "";
+      const visitsHTML = s && s.visits.length ? `<details class="mt-1"><summary class="text-[11px] font-semibold cursor-pointer muted">Visits this month (${s.visits.length})</summary>
+          <div class="mt-1 text-[11px]">${s.visits.map(v => `<div class="flex gap-2 py-0.5"><span class="w-12 muted2">${escapeHtml(v.dk.slice(5))}</span><span class="w-20" style="color:${v.st === "Attended" ? "#10b981" : (v.st === "Absent" || v.st === "No Show") ? "#ef4444" : v.st === "Sick Leave" ? "#b45309" : "var(--text-3)"}">${escapeHtml(v.st)}</span><span class="w-10 muted">${v.h}h</span><span class="muted2">${v.delay == null ? (v.st === "Attended" ? "no delay recorded" : "") : (v.delay > INC_DELAY_MIN ? `<b style="color:#ef4444">${v.delay} min late</b>` : v.delay > 0 ? v.delay + " min late (within " + INC_DELAY_MIN + ")" : "on time")}</span></div>`).join("")}</div></details>` : "";
+      const exclHTML = r.exclusions.length ? `<div class="mt-2 rounded-lg p-2 text-[11px]" style="background:rgba(180,83,9,.08);border:1px solid rgba(180,83,9,.25)">${r.exclusions.map(x => `<div class="flex items-start justify-between gap-2"><span><b style="color:#b45309">Excluded from ${escapeHtml(x.award === "all" ? "all bonuses this month" : ((INCENTIVE_RULES[x.award] || {}).label || x.award))}</b>: ${escapeHtml(x.reason || "")} <span class="muted2">· ${escapeHtml(String(x.by || "").split("@")[0])}</span></span>${isAdmin ? `<button class="inc-restore underline muted2 shrink-0" data-id="${escapeHtml(x.id)}">restore</button>` : ""}</div>`).join("")}</div>` : "";
       const convHead = r.conv.length ? `<div class="text-[10px] font-bold uppercase tracking-wide muted2 mt-1 mb-0.5">Conversions</div>` : "";
       const perfHead = r.perf.length ? `<div class="text-[10px] font-bold uppercase tracking-wide muted2 mt-2 mb-0.5">Performance</div>` : "";
-      const agPill = r.agency ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full shrink-0" style="background:${hexA(agencyColor(r.agency),0.14)};color:${agencyColor(r.agency)}" title="Partner agency — reconcile in this partner's monthly invoice">${escapeHtml(agencyDisplay(r.agency))}</span>` : "";
-      return `<div class="card rounded-2xl p-4">
+      const agPill = r.agency ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full shrink-0" style="background:${hexA(agencyColor(r.agency),0.14)};color:${agencyColor(r.agency)}" title="Partner agency: reconcile in this partner's monthly invoice">${escapeHtml(agencyDisplay(r.agency))}</span>` : "";
+      return `<div class="card rounded-2xl p-4" data-inc-slug="${escapeHtml(r.slug)}" style="${r.excludedAll ? "opacity:.85;border-color:rgba(180,83,9,.4)" : ""}">
         <div class="flex items-center justify-between mb-2 gap-2">
           <div class="flex items-center gap-2 min-w-0"><span class="text-lg">${rank}</span><span class="font-bold text-sm truncate">${escapeHtml(r.name)}</span>${agPill}</div>
           <div class="text-right shrink-0">
-            <div class="font-bold text-lg" style="color:#10b981">${fmtSAR(r.capped)}</div>
+            <div class="font-bold text-lg" style="color:${r.capped ? "#10b981" : "var(--text-3)"}">${fmtSAR(r.capped)}</div>
             ${r.overCap?`<div class="text-[10px]" style="color:#b8860b">capped from ${fmtSAR(r.combinedRaw)}</div>`:""}
             ${r.pendingSar?`<div class="text-[10px]" style="color:#b8860b">+${fmtSAR(r.pendingSar)} pending</div>`:""}
             ${r.undoc?`<div class="text-[10px]" style="color:#ef4444">${r.undoc} need${r.undoc>1?'':'s'} docs</div>`:""}
           </div>
         </div>
+        ${statsHTML}
         <div style="border-top:1px solid var(--border);padding-top:6px">${convHead}${convRows}${perfHead}${perfRows}</div>
+        ${exclHTML}
+        <div class="flex items-center justify-between gap-2 mt-1">${visitsHTML || "<span></span>"}
+          ${isAdmin && !r.excludedAll ? `<button class="inc-excl text-[11px] font-semibold px-2 py-1 rounded-lg border brd shrink-0 self-start" data-slug="${escapeHtml(r.slug)}" data-name="${escapeHtml(r.name)}" data-award="">Exclude…</button>` : ""}</div>
       </div>`;
     }).join("");
 
     // wire the Pending -> Earned state toggles
     wrap.querySelectorAll("[data-conv-earn]").forEach(b => b.addEventListener("click", () => setConvStatus(b.getAttribute("data-conv-earn"), "earned")));
     wrap.querySelectorAll("[data-conv-undo]").forEach(b => b.addEventListener("click", () => setConvStatus(b.getAttribute("data-conv-undo"), "pending")));
+    bindIncActions(document.getElementById("incentives-container"));
 
-    document.getElementById("inc-note").innerHTML = `<b>Two ways to earn, one combined cap.</b> <b>Conversions</b> (🎯, primary) are logged by admin and paid once the plan is completed: Pending → Earned. <b>Performance</b> (⭐) is auto from bookings (attendance, delays, hours) plus logged bonuses (review, feedback), and is real monthly earning on its own. <b>Payable now</b> = earned conversions + performance, <b>capped at ${INCENTIVE_CAP} SAR per babysitter per month</b>; pending conversions are not paid until completed. <b>Records &amp; validation:</b> every achievement must be documented (add a proof / reference when logging). The partner agency accumulates them per caregiver each month and Valeo validates them within that partner's monthly invoice: verified items are credited 100%, items marked <span style="color:#ef4444;font-weight:700">NEEDS DOC</span> have no reference and may not be credited. Agency pill on each card = the partner invoice to reconcile against. Delays counted when over 15 min.`;
+    document.getElementById("inc-note").innerHTML = `<b>Two ways to earn, one combined cap.</b> <b>Conversions</b> (🎯, primary) are logged by admin and paid once the plan is completed: Pending → Earned. <b>Performance</b> (⭐) is auto from bookings plus logged bonuses. Each line shows the numbers behind it. <b>Perfect attendance</b>: every visit attended, no absences or no-shows, and no past visit left Pending. <b>Zero delays</b>: no attended visit more than ${INC_DELAY_MIN} min late. <b>Top hours</b>: most attended hours; if the leader is excluded, the next eligible babysitter wins automatically. Auto bonuses need at least <b>${Math.max(1, Number(incSettings.minAttended) || 1)}</b> attended visit(s) and are provisional until the month ends. Use <b>Exclude</b> to remove a babysitter from a bonus (or from all bonuses) with a reason; <b>restore</b> undoes it. Combined cap: ${fmtSAR(INCENTIVE_CAP)} per babysitter per month.`;
   }
+
+  // Exclude / restore / remove manual bonus
+  function bindIncActions(root) {
+    if (!root || !isAdmin) return;
+    root.querySelectorAll(".inc-excl").forEach(b => { if (b._bound) return; b._bound = true; b.addEventListener("click", () => openIncExclude(b.getAttribute("data-slug"), b.getAttribute("data-name"), b.getAttribute("data-award") || "")); });
+    root.querySelectorAll(".inc-restore").forEach(b => { if (b._bound) return; b._bound = true; b.addEventListener("click", async () => {
+      const x = incExclusions.find(e => e.id === b.getAttribute("data-id")); if (!x) return;
+      if (!confirm(`Restore ${x.name || x.slug}'s eligibility?`)) return;
+      const prev = incTopWinner && incTopWinner.slug;
+      try { await deleteDoc(doc(db, "incentives", x.id)); logActivity("Incentive exclusion removed", "", (x.name || x.slug) + " · " + x.award); }
+      catch (e) { alert("Couldn't restore (" + (e.code || e.message) + ")."); return; }
+      await loadIncentives(); incAnnounceWinner(prev);
+    }); });
+    root.querySelectorAll(".inc-del-manual").forEach(b => { if (b._bound) return; b._bound = true; b.addEventListener("click", async () => {
+      if (!confirm("Remove this logged bonus?")) return;
+      try { await deleteDoc(doc(db, "incentives", b.getAttribute("data-id"))); logActivity("Performance bonus removed", "", b.getAttribute("data-id")); await loadIncentives(); }
+      catch (e) { alert("Couldn't remove it (" + (e.code || e.message) + ")."); }
+    }); });
+  }
+  function incAnnounceWinner(prevSlug) {
+    const now = incTopWinner;
+    if ((now && now.slug) === (prevSlug || undefined) || (!now && !prevSlug)) return;
+    incBanner = now ? `<b>${escapeHtml(INCENTIVE_RULES.top_hours.label)}</b> now goes to <b>${escapeHtml(now.name)}</b> with ${Math.round(now.hours * 10) / 10}h, the next eligible babysitter.`
+                    : `No babysitter is eligible for <b>${escapeHtml(INCENTIVE_RULES.top_hours.label)}</b> this month.`;
+    renderIncentives();
+    try { chatToast({ key: "inc-winner", icon: "🏆", title: "Top hours winner updated", body: now ? now.name + " (" + Math.round(now.hours * 10) / 10 + "h)" : "No eligible babysitter" }); } catch (e) {}
+  }
+  function openIncExclude(slug, name, presetAward) {
+    if (!isAdmin || !slug) return;
+    const opts = [["all", "All bonuses this month (including conversions)"], ["perfect_attend", INCENTIVE_RULES.perfect_attend.label], ["zero_delays", INCENTIVE_RULES.zero_delays.label], ["top_hours", INCENTIVE_RULES.top_hours.label], ["family_praise", INCENTIVE_RULES.family_praise.label]];
+    const overlay = document.createElement("div");
+    overlay.className = "modal-backdrop"; overlay.style.display = "flex"; overlay.id = "inc-excl-modal";
+    overlay.innerHTML = `<div class="modal-card card rounded-2xl p-5 w-full" style="max-width:440px">
+      <div class="flex items-center justify-between mb-1"><h3 class="font-bold text-lg">Exclude ${escapeHtml(name)}</h3><button id="ixm-close" class="muted2 text-xl leading-none">&times;</button></div>
+      <p class="text-xs muted2 mb-3">For ${escapeHtml(incMonth)} only. If she's the top hours winner, the next eligible babysitter wins automatically. You can restore this later.</p>
+      <label class="text-xs muted2 block mb-1">Exclude from</label>
+      <select id="ixm-award" class="icon-input w-full h-9 px-2 rounded-lg border brd text-sm mb-3">${opts.map(([v, l]) => `<option value="${v}" ${v === presetAward ? "selected" : ""}>${escapeHtml(l)}</option>`).join("")}</select>
+      <label class="text-xs muted2 block mb-1">Reason (required, e.g. the incident)</label>
+      <textarea id="ixm-reason" rows="3" maxlength="400" class="icon-input w-full px-2 py-1.5 rounded-lg border brd text-sm mb-3" placeholder="e.g. Family complaint on 12 Dec, ticket #4821"></textarea>
+      <button id="ixm-save" class="w-full py-2.5 rounded-lg text-sm font-semibold" style="background:#b45309;color:#fff">Exclude</button>
+    </div>`;
+    document.body.appendChild(overlay);
+    const close = () => overlay.remove();
+    overlay.querySelector("#ixm-close").addEventListener("click", close);
+    overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+    overlay.querySelector("#ixm-save").addEventListener("click", async () => {
+      const reason = overlay.querySelector("#ixm-reason").value.trim(), award = overlay.querySelector("#ixm-award").value;
+      if (!reason) { overlay.querySelector("#ixm-reason").focus(); overlay.querySelector("#ixm-reason").style.borderColor = "#ef4444"; return; }
+      const prev = incTopWinner && incTopWinner.slug;
+      try {
+        await addDoc(collection(db, "incentives"), { month: incMonth, type: "exclusion", slug, name, award, reason, by: currentUserEmail || "admin", at: new Date().toISOString() });
+        logActivity("Incentive exclusion", "", name + " · " + award + " · " + reason);
+      } catch (e) { alert("Couldn't save the exclusion (" + (e.code || e.message) + ")."); return; }
+      close(); await loadIncentives(); incAnnounceWinner(prev);
+    });
+  }
+  { const mi = document.getElementById("inc-min"); if (mi) mi.addEventListener("change", async () => {
+      const v = Math.max(1, Math.min(31, Math.round(Number(mi.value) || 1))); mi.value = v;
+      const prev = incTopWinner && incTopWinner.slug;
+      try { await setDoc(doc(db, "incentives", "settings"), { minAttended: v, updatedBy: currentUserEmail || "", updatedAt: new Date().toISOString() }, { merge: true }); logActivity("Incentive minimum changed", "", v + " attended visits"); }
+      catch (e) { alert("Couldn't save (" + (e.code || e.message) + ")."); return; }
+      await loadIncentives(); incAnnounceWinner(prev);
+    }); }
 
   async function setConvStatus(id, status){
     if (!isAdmin || !id) return;
@@ -4803,13 +5268,14 @@ function setTabLoading(containerId, on) {
 
   function exportIncentives() {
     if (!incResults.length) return;
-    const lines = [["Babysitter","Partner / agency","Conversions (earned)","Conversions (pending)","Performance","Earned SAR","Pending SAR","Payable (capped)","Needs documentation","Month"]];
+    const lines = [["Babysitter","Partner / agency","Visits","Attended","Absent","No show","Sick leave","Past visits still Pending","On time","Late","Attended hours","Conversions (earned)","Conversions (pending)","Performance","Excluded","Earned SAR","Pending SAR","Payable (capped)","Needs documentation","Month"]];
     incResults.forEach(r => {
       const tag = c => c.label + " (" + c.sar + (c.documented?"":", NEEDS DOC") + ")";
       const earned = r.conv.filter(c=>c.earned).map(tag).join("; ");
       const pending = r.conv.filter(c=>!c.earned).map(tag).join("; ");
-      const perf = r.perf.map(p=>p.label+" ("+p.sar+(p.documented?"":", NEEDS DOC")+")").join("; ");
-      lines.push([r.name, agencyDisplay(r.agency)||"", earned, pending, perf, r.earnedSar, r.pendingSar, r.capped, r.undoc, incMonth]);
+      const perf = r.perf.map(p=>p.label+" ("+(p.blocked ? "0, " + p.blocked : p.sar+(p.documented?"":", NEEDS DOC"))+")").join("; ");
+      const s = r.stats || {}, excl = (r.exclusions || []).map(x => x.award + ": " + x.reason).join("; ");
+      lines.push([r.name, agencyDisplay(r.agency)||"", s.orders||0, s.attended||0, s.absent||0, s.noshow||0, s.sick||0, s.pendingPast||0, s.onTime||0, s.delayed||0, Math.round((s.hours||0)*10)/10, earned, pending, perf, excl, r.earnedSar, r.pendingSar, r.capped, r.undoc, incMonth]);
     });
     const esc = v => { v=String(v??""); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
     const csv = lines.map(r=>r.map(esc).join(",")).join("\n");
@@ -6053,12 +6519,12 @@ function setTabLoading(containerId, on) {
         ${resolveBtn}
       </div>`;
     const body = document.getElementById("tkt-chat-body");
-    body.innerHTML = (t.messages||[]).map(m => {
-      const side = m.role === "ops" ? "ops" : "homecare";
-      const who = side === "ops" ? (m.by||"Ops") : (t.homecare || m.by || "Home care");
-      return `<div class="tkt-row ${side}"><div class="tkt-bubble ${side}">${escapeHtml(m.text||"")}</div><div class="tkt-meta">${escapeHtml(who)} · ${escapeHtml(fmtRelative(_tsMs(m.at)))}</div></div>`;
-    }).join("");
-    body.scrollTop = body.scrollHeight;
+    const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 80;
+    const msgCount = (t.messages || []).length, grew = tktRenderedCount[id] !== msgCount || tktRenderedFor !== id;
+    body.innerHTML = renderTicketMessages(t);
+    bindTicketMessageActions(t);
+    if (grew || nearBottom) body.scrollTop = body.scrollHeight;
+    tktRenderedCount[id] = msgCount; tktRenderedFor = id;
    if (canResolve) {
       const rb = document.getElementById("tkt-resolve");
       if (rb) rb.addEventListener("click", async () => {
@@ -6073,13 +6539,222 @@ function setTabLoading(containerId, on) {
       });
     }
   }
+  // ======================= TICKET CHAT: formatting, reactions, reply, edit, delete, quick replies, alerts, bulk =======================
+  const TKT_REACTS = ["👍", "❤️", "✅", "🙏", "👀", "😂", "😢"];
+  let tktReplyTo = null, tktEditing = null, tktEditDraft = "", tktReactFor = null, tktRenderedFor = null;
+  const tktRenderedCount = {};
+  // *bold*  _italic_  ~strike~  `code`  and clickable links. Text is escaped first, so it's safe.
+  function tktRich(text) {
+    return String(text || "").split(/(https?:\/\/[^\s<]+)/g).map((p, i) => {
+      if (i % 2 === 1) { const url = p.replace(/[),.;!?]+$/, ""), tail = p.slice(url.length); return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(url)}</a>${escapeHtml(tail)}`; }
+      return escapeHtml(p)
+        .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+        .replace(/(^|[\s(>])\*([^*\n]+)\*(?=[\s).,!?:;<]|$)/g, "$1<b>$2</b>")
+        .replace(/(^|[\s(>])_([^_\n]+)_(?=[\s).,!?:;<]|$)/g, "$1<i>$2</i>")
+        .replace(/(^|[\s(>])~([^~\n]+)~(?=[\s).,!?:;<]|$)/g, "$1<s>$2</s>");
+    }).join("");
+  }
+  const tktWho = (t, m) => m.role === "ops" ? (m.by || "Ops") : (agencyDisplay(t.homecare) || m.by || "Home care");
+  const tktMine = m => !!m.by && m.by === currentUserEmail;
+  const tktCanEdit = m => !m.removed && (isStaff || tktMine(m));
+  function renderTicketMessages(t) {
+    let lastDay = "";
+    return (t.messages || []).map((m, i) => {
+      const side = m.role === "ops" ? "ops" : "homecare";
+      const ms = _tsMs(m.at), day = ms ? new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Riyadh" }) : "";
+      const dayHTML = day && day !== lastDay ? `<div class="tkt-day">${escapeHtml(day)}</div>` : ""; if (day) lastDay = day;
+      const editing = tktEditing && tktEditing.tid === t.id && tktEditing.i === i;
+      const quote = m.replyTo && !m.removed ? `<span class="tq"><b>${escapeHtml(m.replyTo.by || "")}</b>: ${escapeHtml(String(m.replyTo.text || "").slice(0, 140))}</span>` : "";
+      const bubble = editing
+        ? `<div class="tkt-edit"><textarea class="tkt-edit-ta icon-input w-full px-2 py-1.5 rounded-lg border brd text-sm" rows="3" maxlength="2000">${escapeHtml(tktEditDraft)}</textarea>
+            <div class="flex justify-end gap-2 mt-1"><button type="button" class="tkt-edit-cancel text-xs px-2 py-1 rounded-lg border brd">Cancel</button><button type="button" class="tkt-edit-save text-xs font-semibold px-3 py-1 rounded-lg" style="background:var(--gold);color:#12151C">Save</button></div></div>`
+        : m.removed ? `<div class="tkt-bubble ${side} removed">🚫 This message was removed${isStaff && m.removedBy ? " by " + escapeHtml(String(m.removedBy).split("@")[0]) : ""}</div>`
+        : `<div class="tkt-bubble ${side}">${quote}${tktRich(m.text)}</div>`;
+      const groups = {}; Object.entries(m.reactions || {}).forEach(([who, e]) => { (groups[e] = groups[e] || []).push(who); });
+      const reacts = !m.removed && Object.keys(groups).length ? `<div class="tkt-reacts">${Object.entries(groups).map(([e, ws]) => `<button type="button" class="tkt-react-chip${ws.includes(currentUserEmail) ? " mine" : ""}" data-e="${escapeHtml(e)}" title="${escapeHtml(ws.map(w => String(w).split("@")[0]).join(", "))}">${e} ${ws.length}</button>`).join("")}</div>` : "";
+      const bar = tktReactFor && tktReactFor.tid === t.id && tktReactFor.i === i ? `<div class="tkt-react-bar">${TKT_REACTS.map(e => `<button type="button" class="tkt-react-pick" data-e="${e}">${e}</button>`).join("")}</div>` : "";
+      const acts = editing || m.removed ? "" : `<div class="tkt-acts">
+          <button type="button" data-act="react" title="React">😊</button><button type="button" data-act="reply" title="Reply to this message">↩ Reply</button><button type="button" data-act="copy" title="Copy text">Copy</button>
+          ${tktCanEdit(m) ? `<button type="button" data-act="edit">Edit</button><button type="button" data-act="delete" style="color:#dc2626">Delete</button>` : ""}</div>`;
+      const meta = `<div class="tkt-meta">${escapeHtml(tktWho(t, m))} · ${escapeHtml(fmtRelative(ms))}${m.editedAt && !m.removed ? ` · <span title="Edited ${escapeHtml(fmtRelative(_tsMs(m.editedAt)))}${m.editedBy ? " by " + escapeHtml(m.editedBy) : ""}">edited</span>` : ""}</div>`;
+      return dayHTML + `<div class="tkt-row ${side}" data-i="${i}">${bubble}${reacts}${bar}${meta}${acts}</div>`;
+    }).join("");
+  }
+  // Change one message safely: re-read the ticket, find the message by time + author, write the list back.
+  async function tktMutate(tid, i, fn) {
+    const t = allTickets.find(x => x.id === tid); const orig = t && (t.messages || [])[i]; if (!orig) return;
+    const ref = doc(db, "tickets", tid), snap = await getDoc(ref); if (!snap.exists()) return;
+    const msgs = (snap.data().messages || []).slice();
+    let j = msgs.findIndex(m => (orig.id && m.id === orig.id) || (String(m.at) === String(orig.at) && (m.by || "") === (orig.by || "") && (m.text || "") === (orig.text || "")));
+    if (j < 0) j = msgs.findIndex(m => String(m.at) === String(orig.at) && (m.by || "") === (orig.by || ""));
+    if (j < 0) throw new Error("That message changed. Try again.");
+    msgs[j] = fn({ ...msgs[j] });
+    await updateDoc(ref, { messages: msgs, updatedAt: new Date().toISOString() });
+  }
+  function bindTicketMessageActions(t) {
+    const body = document.getElementById("tkt-chat-body"); if (!body) return;
+    body.querySelectorAll(".tkt-row[data-i]").forEach(row => {
+      const i = Number(row.getAttribute("data-i")), m = (t.messages || [])[i]; if (!m) return;
+      row.querySelector(".tkt-bubble")?.addEventListener("click", e => { if (e.target.closest("a")) return; body.querySelectorAll(".tkt-row.acts-open").forEach(r => { if (r !== row) r.classList.remove("acts-open"); }); row.classList.toggle("acts-open"); });
+      row.querySelectorAll("[data-act]").forEach(b => b.addEventListener("click", async e => {
+        e.stopPropagation();
+        const act = b.getAttribute("data-act");
+        if (act === "react") { tktReactFor = tktReactFor && tktReactFor.i === i && tktReactFor.tid === t.id ? null : { tid: t.id, i }; renderTicketChat(t.id); }
+        else if (act === "reply") { tktSetReplyTo({ tid: t.id, by: tktWho(t, m), text: String(m.text || "").slice(0, 140), at: m.at }); document.getElementById("tkt-reply").focus(); }
+        else if (act === "copy") { const ok = await copyToClipboard(m.text || ""); b.textContent = ok ? "Copied ✓" : "Copy failed"; setTimeout(() => { b.textContent = "Copy"; }, 1400); }
+        else if (act === "edit") { tktEditing = { tid: t.id, i }; tktEditDraft = m.text || ""; renderTicketChat(t.id); const ta = document.querySelector("#tkt-chat-body .tkt-edit-ta"); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
+        else if (act === "delete") {
+          if (!confirm("Delete this message? Everyone on the ticket will see that a message was removed.")) return;
+          try { await tktMutate(t.id, i, x => ({ ...x, text: "", removed: true, removedBy: currentUserEmail || "", removedAt: new Date().toISOString(), reactions: {} })); logActivity("Ticket message removed", t.orderId || "", "ticket " + t.id); }
+          catch (err) { alert("Couldn't delete the message (" + (err.code || err.message) + ")."); }
+        }
+      }));
+      row.querySelectorAll(".tkt-react-pick, .tkt-react-chip").forEach(b => b.addEventListener("click", async e => {
+        e.stopPropagation(); const emoji = b.getAttribute("data-e"); tktReactFor = null;
+        try { await tktMutate(t.id, i, x => { const r = { ...(x.reactions || {}) }; if (r[currentUserEmail] === emoji) delete r[currentUserEmail]; else r[currentUserEmail] = emoji; return { ...x, reactions: r }; }); }
+        catch (err) { alert("Couldn't react (" + (err.code || err.message) + ")."); renderTicketChat(t.id); }
+      }));
+      const eta = row.querySelector(".tkt-edit-ta");
+      if (eta) {
+        eta.addEventListener("input", () => { tktEditDraft = eta.value; });
+        eta.addEventListener("keydown", e => { if (e.key === "Escape") { tktEditing = null; renderTicketChat(t.id); } if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); row.querySelector(".tkt-edit-save").click(); } });
+        row.querySelector(".tkt-edit-cancel").addEventListener("click", () => { tktEditing = null; renderTicketChat(t.id); });
+        row.querySelector(".tkt-edit-save").addEventListener("click", async () => {
+          const text = tktEditDraft.trim(); if (!text) return;
+          if (text === (m.text || "")) { tktEditing = null; renderTicketChat(t.id); return; }
+          try { await tktMutate(t.id, i, x => ({ ...x, text, editedAt: new Date().toISOString(), editedBy: currentUserEmail || "" })); tktEditing = null; renderTicketChat(t.id); }
+          catch (err) { alert("Couldn't save the edit (" + (err.code || err.message) + ")."); }
+        });
+      }
+    });
+  }
+  function tktSetReplyTo(r) {
+    tktReplyTo = r;
+    const bar = document.getElementById("tkt-replybar"); if (!bar) return;
+    if (!r) { bar.classList.add("hidden"); bar.classList.remove("flex"); bar.innerHTML = ""; return; }
+    bar.innerHTML = `<span class="flex-1 min-w-0 truncate">↩ Replying to <b>${escapeHtml(r.by)}</b>: ${escapeHtml(r.text)}</span><button type="button" id="tkt-replybar-x" class="muted2 text-base leading-none">&times;</button>`;
+    bar.classList.remove("hidden"); bar.classList.add("flex");
+    bar.querySelector("#tkt-replybar-x").addEventListener("click", () => tktSetReplyTo(null));
+  }
+  function tktAutoGrow() { const ta = document.getElementById("tkt-reply"); if (!ta) return; ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; }
+  { const ta = document.getElementById("tkt-reply"); if (ta) ta.addEventListener("input", tktAutoGrow); }
+
+  // Quick replies for tickets (staff): meta/ticketQuickReplies. {partner} {caregiver} {order} fill in.
+  const TKT_QR_DEFAULTS = [
+    { title: "Checking", text: "Thanks, we're checking this now and will update you shortly." },
+    { title: "Need a replacement", text: "Please arrange a replacement caregiver for order {order} and share her name and ETA." },
+    { title: "ETA please", text: "Could you please share {caregiver}'s ETA for order {order}?" },
+    { title: "Attendance proof", text: "Please share {caregiver}'s check-in time and attendance proof for order {order}." },
+    { title: "Family complaint", text: "The family reported an issue with this visit. Please review it with {caregiver} and share her feedback today." },
+    { title: "Late arrival", text: "{caregiver} arrived late to this visit. Please share the reason and make sure it doesn't happen again." },
+    { title: "Resolved", text: "Thank you {partner} for the quick support. We'll mark this ticket as resolved." },
+    { title: "Checking (Arabic)", text: "شكراً، نتحقق من الأمر الآن وسنوافيكم بالتحديث قريباً." }
+  ];
+  let ticketQuickReplies = null, tktQrUnsub = null, tktQrSearch = "";
+  function startTicketQuickReplies() {
+    if (!isStaff || tktQrUnsub) return;
+    try { tktQrUnsub = onSnapshot(doc(db, "meta", "ticketQuickReplies"), s => { const d = s.exists() ? s.data() : null; ticketQuickReplies = d && Array.isArray(d.items) ? d.items.filter(x => x && x.text) : null; const p = document.getElementById("tkt-qr-pop"); if (p && !p.classList.contains("hidden")) renderTktQrPop(); }, err => console.warn("ticket quick replies:", err && err.code)); } catch (e) {}
+  }
+  const tktQrList = () => (ticketQuickReplies && ticketQuickReplies.length ? ticketQuickReplies : TKT_QR_DEFAULTS);
+  const tktQrFill = (text, t) => String(text || "").replace(/\{partner\}/gi, agencyDisplay((t && t.homecare) || "") || "team").replace(/\{caregiver\}/gi, (t && t.nurse) || "the caregiver").replace(/\{order\}/gi, (t && t.orderId) ? "#" + t.orderId : "this order");
+  function tktQrClose() { const p = document.getElementById("tkt-qr-pop"); if (p) p.classList.add("hidden"); }
+  function renderTktQrPop() {
+    const p = document.getElementById("tkt-qr-pop"); if (!p) return;
+    const t = allTickets.find(x => x.id === activeTicketId), q = tktQrSearch.trim().toLowerCase();
+    const items = tktQrList().map((x, i) => ({ ...x, i })).filter(x => !q || (x.title + " " + x.text).toLowerCase().includes(q));
+    p.innerHTML = `<div class="flex items-center gap-2 p-2" style="border-bottom:1px solid var(--border)">
+        <input id="tqr-search" class="icon-input flex-1 min-w-0 h-8 px-2 rounded-lg border brd text-sm" placeholder="Search quick replies…" value="${escapeHtml(tktQrSearch)}" />
+        ${isAdmin ? `<button id="tqr-manage" type="button" class="h-8 px-2 rounded-lg border brd text-xs font-semibold shrink-0">Edit list</button>` : ""}</div>
+      <div class="chat-qr-list">${items.length ? items.map(x => `<button type="button" class="chat-qr-item" data-qr="${x.i}"><div class="text-xs font-semibold">${escapeHtml(x.title || "Reply")}</div><div class="text-xs muted mt-0.5" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(tktQrFill(x.text, t))}</div></button>`).join("") : `<div class="p-4 text-center text-xs muted2">No quick replies match.</div>`}</div>`;
+    const se = p.querySelector("#tqr-search");
+    se.addEventListener("input", e => { tktQrSearch = e.target.value; const pos = e.target.selectionStart; renderTktQrPop(); const s2 = document.getElementById("tqr-search"); if (s2) { s2.focus(); try { s2.setSelectionRange(pos, pos); } catch (err) {} } });
+    se.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const f = p.querySelector(".chat-qr-item"); if (f) f.click(); } });
+    p.querySelectorAll(".chat-qr-item").forEach(b => b.addEventListener("click", () => {
+      const x = tktQrList()[Number(b.getAttribute("data-qr"))]; const ta = document.getElementById("tkt-reply"); if (!x || !ta) return;
+      const text = tktQrFill(x.text, allTickets.find(y => y.id === activeTicketId));
+      ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, "") + "\n" + text : text;
+      tktQrClose(); ta.focus(); tktAutoGrow();
+    }));
+    const mg = p.querySelector("#tqr-manage"); if (mg) mg.addEventListener("click", () => { tktQrClose(); openQuickRepliesEditor({ docId: "ticketQuickReplies", defaults: TKT_QR_DEFAULTS, list: tktQrList, what: "tickets", hint: "Use <b>{partner}</b>, <b>{caregiver}</b> and <b>{order}</b> to fill in the ticket's details." }); });
+  }
+  { const b = document.getElementById("tkt-qr"); if (b) b.addEventListener("click", e => { e.stopPropagation(); const p = document.getElementById("tkt-qr-pop"); if (!p) return; if (!p.classList.contains("hidden")) { tktQrClose(); return; } tktQrSearch = ""; renderTktQrPop(); p.classList.remove("hidden"); const s2 = document.getElementById("tqr-search"); if (s2) s2.focus(); }); }
+  document.addEventListener("click", e => { const p = document.getElementById("tkt-qr-pop"); if (p && !p.classList.contains("hidden") && !e.target.closest("#tkt-qr-pop") && !e.target.closest("#tkt-qr")) tktQrClose(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { tktQrClose(); if (tktReactFor) { tktReactFor = null; if (activeTicketId) renderTicketChat(activeTicketId); } } });
+
+  // Sound + pop-up when the other side replies on a ticket (staff hear partners; partners hear Valeo).
+  let tktSeen = null;
+  function openTicketFromAlert(id) { try { window.focus(); } catch (e) {} if (viewMode !== "tickets") setView("tickets"); openTicketThread(id); }
+  function tktAfterSnapshot(out) {
+    const first = tktSeen === null, prev = tktSeen || new Map(), next = new Map();
+    out.forEach(t => {
+      const n = (t.messages || []).length; next.set(t.id, n);
+      if (first) return;
+      const was = prev.has(t.id) ? prev.get(t.id) : 0;
+      if (n <= was) return;
+      const last = t.messages[n - 1] || {};
+      const fromOther = isStaff ? last.role === "homecare" : last.role === "ops";
+      if (!fromOther || !last.text) return;
+      if (viewMode === "tickets" && activeTicketId === t.id && document.visibilityState === "visible" && document.hasFocus()) return;
+      chatAlert({ key: "tkt_" + t.id, icon: "🎫", sound: "msg", openLabel: "Open ticket", onOpen: () => openTicketFromAlert(t.id),
+        title: `Ticket #${t.ticketId || t.id}${t.nurse ? " · " + t.nurse : ""}`, body: (isStaff ? (agencyDisplay(t.homecare) || "Partner") : "Valeo") + ": " + String(last.text).slice(0, 140) });
+    });
+    tktSeen = next;
+  }
+
+  // Bulk select tickets (staff): resolve, reopen, delete (admin).
+  let tktBulk = false, tktShownIds = [];
+  const tktPicked = new Set();
+  function renderTicketBulkBar() {
+    const bar = document.getElementById("tkt-bulkbar"); if (!bar) return;
+    bar.classList.toggle("hidden", !tktBulk);
+    const btn = document.getElementById("tkt-bulk-btn"); if (btn) { btn.style.background = tktBulk ? "var(--gold)" : ""; btn.style.color = tktBulk ? "#12151C" : ""; }
+    if (!tktBulk) { bar.innerHTML = ""; return; }
+    [...tktPicked].forEach(id => { if (!allTickets.some(t => t.id === id)) tktPicked.delete(id); });
+    const picked = allTickets.filter(t => tktPicked.has(t.id));
+    const nOpen = picked.filter(t => t.status !== "resolved").length, nRes = picked.filter(t => t.status === "resolved").length;
+    const allOn = tktShownIds.length > 0 && tktShownIds.every(id => tktPicked.has(id));
+    bar.innerHTML = `<label class="flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" id="tb-all" ${allOn ? "checked" : ""} ${tktShownIds.length ? "" : "disabled"}/> All (${tktShownIds.length})</label>
+      <span class="muted2">${picked.length} selected</span><span class="flex-1"></span>
+      <button type="button" class="bb" data-tbulk="resolve" ${nOpen ? "" : "disabled"}>✓ Resolve${nOpen ? " " + nOpen : ""}</button>
+      <button type="button" class="bb" data-tbulk="reopen" ${nRes ? "" : "disabled"}>↩ Reopen${nRes ? " " + nRes : ""}</button>
+      ${isAdmin ? `<button type="button" class="bb danger" data-tbulk="delete" ${picked.length ? "" : "disabled"}>🗑 Delete${picked.length ? " " + picked.length : ""}</button>` : ""}
+      <button type="button" class="bb" data-tbulk="done">Done</button>`;
+    bar.querySelector("#tb-all").addEventListener("change", e => { tktShownIds.forEach(id => e.target.checked ? tktPicked.add(id) : tktPicked.delete(id)); renderTickets(); });
+    bar.querySelectorAll("[data-tbulk]").forEach(b => b.addEventListener("click", () => runTicketBulk(b.getAttribute("data-tbulk"))));
+  }
+  async function runTicketBulk(action) {
+    if (action === "done") { tktBulk = false; tktPicked.clear(); renderTickets(); return; }
+    const picked = allTickets.filter(t => tktPicked.has(t.id));
+    const pick = action === "resolve" ? picked.filter(t => t.status !== "resolved") : action === "reopen" ? picked.filter(t => t.status === "resolved") : picked;
+    if (!pick.length) return;
+    const N = pick.length, w = N === 1 ? "ticket" : "tickets";
+    if (action === "delete" && (!isAdmin || !confirm(`Permanently delete ${N} ${w}, including their conversations? This can't be undone.`))) return;
+    const at = new Date().toISOString(); let done = 0, failed = 0;
+    for (let i = 0; i < pick.length; i += 400) {
+      const b = writeBatch(db);
+      pick.slice(i, i + 400).forEach(t => {
+        const ref = doc(db, "tickets", t.id);
+        if (action === "delete") b.delete(ref);
+        else { const next = action === "resolve" ? "resolved" : "open"; b.update(ref, { status: next, updatedAt: at, statusChangedBy: currentUserEmail, statusChangedAt: at, statusLog: arrayUnion({ status: next, by: currentUserEmail, at }) }); }
+      });
+      try { await b.commit(); done += Math.min(400, pick.length - i); } catch (e) { failed += Math.min(400, pick.length - i); console.warn("ticket bulk:", e && e.code); }
+    }
+    const verb = { resolve: "resolved", reopen: "reopened", delete: "deleted" }[action];
+    if (done) logActivity("Tickets " + verb + " (bulk)", "", done + " " + (done === 1 ? "ticket" : "tickets") + ": " + pick.slice(0, 10).map(t => "#" + (t.ticketId || t.id)).join(", "));
+    if (action === "delete" && pick.some(t => t.id === activeTicketId)) activeTicketId = null;
+    chatToast({ key: "tbulk", icon: failed ? "⚠️" : "✅", title: `${done} ${done === 1 ? "ticket" : "tickets"} ${verb}`, body: failed ? `${failed} couldn't be updated.` : "Done." });
+    tktPicked.clear(); renderTickets();
+  }
+  { const b = document.getElementById("tkt-bulk-btn"); if (b) b.addEventListener("click", () => { tktBulk = !tktBulk; tktPicked.clear(); renderTickets(); }); }
+
   async function sendTicketReply() {
     if (!activeTicketId) return;
     const ta = document.getElementById("tkt-reply");
     const text = ta.value.trim();
     if (!text) return;
-    const msg = { by: currentUserEmail || "unknown", role: isStaff ? "ops" : "homecare", text, at: new Date().toISOString() };
-    ta.value = "";
+    const msg = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), by: currentUserEmail || "unknown", role: isStaff ? "ops" : "homecare", text, at: new Date().toISOString() };
+    if (tktReplyTo && tktReplyTo.tid === activeTicketId) msg.replyTo = { by: tktReplyTo.by, text: tktReplyTo.text, at: tktReplyTo.at || "" };
+    ta.value = ""; tktSetReplyTo(null); tktAutoGrow();
     try {
       const upd = { messages: arrayUnion(msg), updatedAt: new Date().toISOString() };
       if (isStaff) { upd.status = "open"; }                                  // staff may reopen on reply
@@ -6267,6 +6942,16 @@ function setTabLoading(containerId, on) {
 
     // group by agency, split by city (so Helpful agency separates Riyadh / Jeddah; Tamaam HC stays as one)
     const groupKeyOf = u => (u.agency || "Unassigned agency") + (u.city ? " · " + u.city : "");
+    const groupMeta = {}; list.forEach(u => { groupMeta[groupKeyOf(u)] = { agency: u.agency || "", city: u.city || "" }; });
+    const knownCities = [...new Set(Object.values(bsUniverse).map(x => x.city).filter(Boolean))].sort();
+    const fmtDay = ms => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Riyadh" });
+    const citiesLine = u => {
+      const dc = u.deployedCities || [];
+      if (!dc.length && u.city) return `<span class="prof-cities" title="City set on her profile; no bookings yet">📍 ${escapeHtml(u.city)} · no bookings yet</span>`;
+      if (!dc.length) return isAdmin && !u.city ? `<select class="prof-setcity icon-input h-6 px-1 rounded border brd text-[11px]" data-slug="${u.slug}" data-name="${escapeHtml(u.name)}" title="No bookings yet: set her city"><option value="">📍 Set city…</option>${knownCities.map(c => `<option>${escapeHtml(c)}</option>`).join("")}<option value="__other">Other…</option></select>` : "";
+      const tip = "Deployed in: " + dc.map(x => `${x.city} (${x.n} booking${x.n === 1 ? "" : "s"}, last ${fmtDay(x.last)})`).join("; ");
+      return `<span class="prof-cities" title="${escapeHtml(tip)}">📍 ${dc.slice(0, 3).map((x, i) => i === 0 ? `<b>${escapeHtml(x.city)}</b>` : escapeHtml(x.city)).join(" · ")}${dc.length > 3 ? ` +${dc.length - 3}` : ""}</span>`;
+    };
     const dndOn = !searchText && isAdmin; // reordering only on the full list, admins only
     // Unify duplicate babysitter profiles: collapse names that normalize to the same
     // person, keeping the ACTIVE one visible. Hidden duplicates still feed Utilisation
@@ -6281,12 +6966,12 @@ function setTabLoading(containerId, on) {
     const grip = `<span class="prof-grip shrink-0" title="Drag to reorder" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.3"/><circle cx="7.5" cy="3" r="1.3"/><circle cx="2.5" cy="8" r="1.3"/><circle cx="7.5" cy="8" r="1.3"/><circle cx="2.5" cy="13" r="1.3"/><circle cx="7.5" cy="13" r="1.3"/></g></svg></span>`;
     let html = "";
     Object.keys(groups).sort().forEach(gkey => {
-      const ac = agencyColor(gkey);
+      const ac = agencyColor((groupMeta[gkey] || {}).agency || gkey);
       groups[gkey].sort((x,y) => (x.order ?? Infinity) - (y.order ?? Infinity) || x.name.localeCompare(y.name));
       html += `<div class="card rounded-2xl overflow-hidden mb-4">
         <div class="px-4 py-3 surface border-b brd flex items-center gap-2">
           <span class="h-3 w-3 rounded-full" style="background:${ac}"></span>
-          <span class="font-semibold">${escapeHtml(agencyDisplay(gkey))}</span>
+          <span class="font-semibold">${escapeHtml(agencyDisplay((groupMeta[gkey] || {}).agency || "") || "Unassigned agency")}${(groupMeta[gkey] || {}).city ? ` <span class="font-normal muted">· ${escapeHtml(groupMeta[gkey].city)}</span>` : ` <span class="font-normal text-xs" style="color:#b45309">· city not known yet</span>`}</span>
           <span class="text-xs muted2">${groups[gkey].length}</span></div>
         <div class="prof-group" data-group="${escapeHtml(gkey)}">`;
       groups[gkey].forEach(u => {
@@ -6301,7 +6986,7 @@ function setTabLoading(containerId, on) {
             : `<span class="h-9 w-9 rounded-full shrink-0 flex items-center justify-center text-xs font-bold text-white" style="background:${colorFor(u.name)}">${escapeHtml((u.name||'?').trim().slice(0,1).toUpperCase())}</span>`}
           <div class="min-w-0 flex-1">
             <div class="text-sm font-medium truncate">${escapeHtml(u.name)}</div>
-            <div class="text-[11px] muted2 truncate">${u.schedule?escapeHtml(u.schedule):"—"}</div></div>
+            <div class="text-[11px] muted2 truncate">${u.schedule?escapeHtml(u.schedule):""}${u.schedule && (u.deployedCities||[]).length ? " · " : ""}${citiesLine(u) || (u.schedule ? "" : "—")}</div></div>
           <div class="flex items-center gap-1.5 shrink-0">${currentBadge}${iqamaBadge}</div>
           <span class="text-xs font-medium shrink-0 ${u.active?"text-emerald-600":"muted2"}">${u.active?"Active":"Inactive"}</span>
           ${isAdmin ? `<button class="avpin-btn shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:${u.availableManual?'rgba(16,185,129,.15)':'var(--surface)'};color:${u.availableManual?'#10b981':'var(--text-2)'};border:1px solid ${u.availableManual?'rgba(16,185,129,.4)':'var(--border)'}" data-slug="${u.slug}" data-on="${u.availableManual?'1':'0'}" title="Pin as available for sales to offer">${u.availableManual?'✓ Available':'Pin available'}</button>` : ""}
@@ -6312,6 +6997,17 @@ function setTabLoading(containerId, on) {
       html += `</div></div>`;
     });
     document.getElementById("profiles-list").innerHTML = html || `<div class="text-center py-12 muted2 text-sm">No babysitters match.</div>`;
+    document.querySelectorAll("#profiles-list .prof-setcity").forEach(sel => {
+      sel.addEventListener("click", e => e.stopPropagation());
+      sel.addEventListener("change", async () => {
+        let city = sel.value; if (!city) return;
+        if (city === "__other") { city = (prompt("City for " + sel.getAttribute("data-name") + ":") || "").trim(); if (!city) { sel.value = ""; return; } }
+        const slug = sel.getAttribute("data-slug"), rec = { city };
+        if (!babysitterDocs[slug]) rec.name = sel.getAttribute("data-name");
+        try { await setDoc(doc(db, "babysitters", slug), rec, { merge: true }); logActivity("Profile city set", "", sel.getAttribute("data-name") + " → " + city); }
+        catch (e) { alert("Couldn't save the city (" + (e.code || e.message) + ")."); sel.value = ""; }
+      });
+    });
     document.getElementById("profiles-note").innerHTML = isAdmin
       ? `Drag the &#8942; handle to reorder babysitters within an agency — the order is saved and shared. ${searchText?"<b>Reordering is paused while searching</b> — clear the search box to drag. ":""}Toggle a babysitter off to hide her (and her bookings) from every operational view; she stays in the data. Saved to the Firestore <b>babysitters</b> collection.`
       : (isHomecare
