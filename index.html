@@ -487,6 +487,11 @@
     .no-print { display:none !important; }
   }
 </style>
+<link rel="manifest" href="/app/staff.webmanifest">
+<link rel="apple-touch-icon" href="/app/staff-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Valeo Ops">
 </head>
 <body>
   <!-- LOGIN GATE -->
@@ -535,6 +540,7 @@
         <button id="today-btn" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium">Today</button>
         <div id="order-count" class="h-9 px-3 rounded-lg flex items-center text-sm font-semibold" style="background:var(--gold-soft); border:1px solid var(--gold-soft-bd)">0 orders</div>
         <button id="theme-toggle" title="Toggle dark / light" class="nav-btn h-9 w-9 rounded-lg border brd flex items-center justify-center text-base">🌙</button>
+        <button id="app-btn" title="Install the app &amp; phone alerts" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium">&#128242; App</button>
         <button id="whoami-btn" title="Show my role & claims" class="nav-btn h-9 w-9 rounded-lg border brd flex items-center justify-center text-base">&#128100;</button>
         <button id="new-ticket-btn" title="Raise a general ticket" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium">&#43; Ticket</button>
         <button id="activity-btn" title="View activity log" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium admin-only">Activity</button>
@@ -571,6 +577,7 @@
     </div>
     <div id="m-drawer-links"></div>
     <div class="m-drawer-foot">
+      <button id="m-app" class="m-drawer-link">📲 App &amp; phone alerts</button>
       <button id="m-theme" class="m-drawer-link">🌙 Toggle theme</button>
       <button id="m-whoami" class="m-drawer-link">👤 My role</button>
       <button id="m-signout" class="m-drawer-link" style="color:#ef4444">Sign out</button>
@@ -2007,6 +2014,98 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
       if (!cur || /^data:image\//.test(cur)) await updateDoc(ref, { photoUrl: data });
     } catch (e) { /* unpublished profiles aren't readable here; they take the photo when published */ }
   }
+
+  // ---------- APP: install the dashboard on a phone, staff phone alerts (push), push settings ----------
+  const D_STANDALONE = (() => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } })();
+  const D_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const FB_MESSAGING_URL = "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
+  const STAFF_APP_NAME = "Valeo Ops";
+  let dInstallEvt = null, appPushCfg = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); dInstallEvt = e; });
+  window.addEventListener("appinstalled", () => { dInstallEvt = null; });
+  if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+  async function loadAppPushCfg(force) {
+    if (appPushCfg && !force) return appPushCfg;
+    try { const snap = await getDoc(doc(db, "meta", "appPush")); appPushCfg = (snap.exists() && snap.data()) || {}; } catch (e) { appPushCfg = {}; }
+    return appPushCfg;
+  }
+  function appPushPost(body) {
+    loadAppPushCfg().then(cfg => {
+      const url = String(cfg.webhook || "");
+      if (!/^https:\/\/[^\s"'<>]+$/.test(url)) return;
+      fetch(url, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) }).catch(() => {});
+    });
+  }
+  function pushChatFromStaff(c, kind) {
+    if (!c) return;
+    appPushPost({ audience: "chat", chatId: c.id, from: "staff", kind: kind || "message", family: String(c.familyName || "").split(/\s+/)[0], sitter: String(c.sitterName || "").split(/\s+/)[0] });
+  }
+  async function staffPushOn() {
+    const cfg = await loadAppPushCfg(true);
+    if (!cfg.vapidKey) throw new Error("Phone alerts aren't set up yet. An admin adds the push key in this window first.");
+    if (!("Notification" in window) || !("serviceWorker" in navigator)) throw new Error("This browser can't show notifications.");
+    if (D_IOS && !D_STANDALONE) throw new Error("On iPhone, add the dashboard to your Home Screen first, then turn alerts on from the app.");
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") throw new Error(perm === "denied" ? "Notifications are blocked for this site. Allow them in the browser or phone settings." : "Notifications weren't allowed.");
+    const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    const m = await import(FB_MESSAGING_URL);
+    if (m.isSupported && !(await m.isSupported())) throw new Error("This browser can't receive push notifications.");
+    const token = await m.getToken(m.getMessaging(app), { vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
+    if (!token) throw new Error("Firebase didn't return a push token.");
+    await setDoc(doc(db, "staffPush", auth.currentUser.uid), { token, email: currentUserEmail || "", role: isAdmin ? "admin" : "support", at: serverTimestamp(), ua: navigator.userAgent.slice(0, 120) });
+    try { localStorage.setItem("ops_push_on", "1"); } catch (e) {}
+    logActivity("Phone alerts turned on", "", currentUserEmail || "");
+  }
+  async function staffPushOff() {
+    await deleteDoc(doc(db, "staffPush", auth.currentUser.uid));
+    try { localStorage.removeItem("ops_push_on"); } catch (e) {}
+  }
+  const pushIsOn = () => { try { return localStorage.getItem("ops_push_on") === "1" && "Notification" in window && Notification.permission === "granted"; } catch (e) { return false; } };
+  async function openAppModal() {
+    let m = document.getElementById("app-modal");
+    if (!m) {
+      m = document.createElement("div"); m.id = "app-modal"; m.className = "modal-backdrop hidden"; m.style.zIndex = "70";
+      document.body.appendChild(m);
+      m.addEventListener("click", e => { if (e.target === m || e.target.closest('[data-am="close"]')) m.classList.add("hidden"); });
+    }
+    const cfg = isStaff ? await loadAppPushCfg(true) : {};
+    const sec = (title, body) => `<div class="mt-4 pt-4" style="border-top:1px solid var(--border)"><div class="font-bold text-sm mb-1">${title}</div>${body}</div>`;
+    const install = D_STANDALONE ? `<p class="text-sm muted">✅ You're using the app.</p>`
+      : dInstallEvt ? `<p class="text-sm muted mb-2">Opens full screen from your Home Screen or desktop, like a normal app.</p><button type="button" class="pe-btn pe-gold" id="am-install">📲 Install ${escapeHtml(STAFF_APP_NAME)}</button>`
+      : D_IOS ? `<ol class="text-sm muted" style="padding-inline-start:18px;list-style:decimal;line-height:1.7"><li>In Safari, tap the Share button (square with an arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>${escapeHtml(STAFF_APP_NAME)}</b> from your Home Screen and sign in once.</li></ol>`
+      : `<p class="text-sm muted">In Chrome or Edge: the install icon in the address bar, or menu &gt; <b>Install app</b>. On a phone: menu &gt; <b>Add to Home Screen</b>.</p>`;
+    const alerts = !isStaff ? "" : sec("🔔 Phone alerts", `<p class="text-sm muted mb-2">A notification on this device for new chats, contact details shared, family requests, feedback and praise (the same events as Slack). Families and babysitters turn on their own alerts from their chat.</p>
+      <div class="flex flex-wrap gap-2 items-center"><span class="text-sm font-semibold" id="am-status">${pushIsOn() ? "✅ On for this device" : (cfg.vapidKey ? "Off" : "Not set up yet")}</span>
+      <button type="button" class="pe-btn pe-gold${pushIsOn() ? " hidden" : ""}" id="am-on">Turn on</button><button type="button" class="pe-btn${pushIsOn() ? "" : " hidden"}" id="am-off">Turn off</button><button type="button" class="pe-btn${pushIsOn() ? "" : " hidden"}" id="am-test">Send me a test</button></div>
+      <div id="am-msg" class="text-sm mt-2" style="color:#e11d48"></div>`);
+    const setup = !isAdmin ? "" : sec("⚙️ Push setup (admins)", `<p class="text-xs muted mb-2">Firebase console &gt; Project settings &gt; Cloud Messaging &gt; Web Push certificates &gt; <b>Generate key pair</b>, then copy the key here. The webhook is the n8n "chat-push" workflow's Production URL.</p>
+      <label class="text-xs muted2 font-semibold">Web push key (public)</label><input id="am-vapid" class="w-full rounded-lg border brd px-3 py-2 text-sm mb-2" style="background:var(--surface);color:var(--text)" value="${escapeHtml(cfg.vapidKey || "")}" placeholder="BExample…" autocomplete="off">
+      <label class="text-xs muted2 font-semibold">Push webhook (n8n)</label><input id="am-hook" class="w-full rounded-lg border brd px-3 py-2 text-sm" style="background:var(--surface);color:var(--text)" value="${escapeHtml(cfg.webhook || "")}" placeholder="https://…/webhook/chat-push" autocomplete="off">
+      <div class="flex gap-2 items-center mt-2"><button type="button" class="pe-btn pe-gold" id="am-save">Save</button><span id="am-saved" class="text-sm"></span></div>`);
+    m.innerHTML = `<div class="modal-card card rounded-2xl p-5 w-full" style="max-width:480px;max-height:90vh;overflow:auto">
+      <div class="flex items-center justify-between mb-1"><h3 class="font-bold text-lg">📲 App &amp; phone alerts</h3><button type="button" class="muted2 text-xl leading-none" data-am="close" aria-label="Close">&times;</button></div>
+      <div class="font-bold text-sm mb-1 mt-2">Install the dashboard</div>${install}${alerts}${setup}
+      <p class="text-xs muted2 mt-4">Families and babysitters get the "Valeo Chat" app from the "Get the app" banner in their chat.</p></div>`;
+    m.classList.remove("hidden");
+    const $m = id => document.getElementById(id), msg = t => { const x = $m("am-msg"); if (x) x.textContent = t; };
+    if ($m("am-install")) $m("am-install").addEventListener("click", async () => { const ev = dInstallEvt; if (!ev) return; dInstallEvt = null; try { ev.prompt(); await ev.userChoice; } catch (x) {} openAppModal(); });
+    if ($m("am-on")) $m("am-on").addEventListener("click", async e => { e.target.disabled = true; msg(""); try { await staffPushOn(); openAppModal(); } catch (err) { e.target.disabled = false; msg(err.message || String(err)); } });
+    if ($m("am-off")) $m("am-off").addEventListener("click", async () => { try { await staffPushOff(); } catch (err) {} openAppModal(); });
+    if ($m("am-test")) $m("am-test").addEventListener("click", () => { appPushPost({ audience: "staff", event: "test", onlyUid: auth.currentUser.uid, family: "Test", sitter: "" }); msg(""); $m("am-status").textContent = "✅ Test sent: it should arrive in a few seconds"; });
+    if ($m("am-save")) $m("am-save").addEventListener("click", async () => {
+      const vapid = $m("am-vapid").value.trim(), hook = $m("am-hook").value.trim(), out = $m("am-saved");
+      if (vapid && !/^[A-Za-z0-9_-]{60,120}$/.test(vapid)) { out.style.color = "#e11d48"; out.textContent = "That key doesn't look right: copy the whole public key."; return; }
+      if (hook && !/^https:\/\/[^\s"'<>]+$/.test(hook)) { out.style.color = "#e11d48"; out.textContent = "The webhook must start with https://"; return; }
+      try {
+        await setDoc(doc(db, "meta", "appPush"), { vapidKey: vapid, webhook: hook, updatedAt: serverTimestamp(), updatedBy: currentUserEmail || "admin" });
+        appPushCfg = { vapidKey: vapid, webhook: hook };
+        logActivity("Push settings updated", "", currentUserEmail || "");
+        out.style.color = ""; out.textContent = "✅ Saved"; const st = $m("am-status"); if (st && !pushIsOn()) st.textContent = vapid ? "Off" : "Not set up yet";
+      } catch (err) { out.style.color = "#e11d48"; out.textContent = "Couldn't save (" + (err.code || err.message) + ")."; }
+    });
+  }
+  document.getElementById("app-btn").addEventListener("click", openAppModal);
+  document.getElementById("m-app").addEventListener("click", () => { closeMobileDrawer(); openAppModal(); });
 
   // ---------- UNIQUE COLOURS (one distinct hue per nurse) ----------
   let hueRegistry = {};
@@ -4762,6 +4861,7 @@ function setTabLoading(containerId, on) {
       await b.commit();
       chatFileCache.set(fid, { data, name, kind: "audio" }); chatScrollEnd = true;
       await updateDoc(doc(db, "chats", r.cid), { lastMessageAt: serverTimestamp(), lastMessagePreview: "🎤 Voice note (" + chatDur(dur) + ")", lastSender: "staff", unreadStaff: false });
+      pushChatFromStaff(chatById(r.cid), "file");
     } catch (e) { console.error("staff voice:", e); alert("Couldn't send the voice note (" + (e.code || e.message) + ")."); }
   }
   { const m = document.getElementById("chat-mic"); if (m) m.addEventListener("click", () => (staffRec ? staffRecFinish(true) : staffRecStart())); }
@@ -4777,6 +4877,7 @@ function setTabLoading(containerId, on) {
       await addDoc(collection(db, "chats", c.id, "messages"), { type: "text", text, role: "staff", uid: auth.currentUser.uid, at: serverTimestamp(), flagged: false,
         name: "Valeo Support", by: currentUserEmail || "", expireAt: Timestamp.fromMillis(Date.now() + CHAT_RETENTION_DAYS * 86400000) });
       await updateDoc(doc(db, "chats", c.id), { lastMessageAt: serverTimestamp(), lastMessagePreview: text.slice(0, 120), lastSender: "staff", unreadStaff: false });
+      pushChatFromStaff(c, "message");
     } catch (e) { ta.value = text; console.error("staff chat send:", e); alert("Couldn't send (" + (e.code || e.message) + ")."); }
   }
 
