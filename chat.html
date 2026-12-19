@@ -292,7 +292,38 @@
   .banner.renew{ flex-wrap:wrap; background:linear-gradient(135deg, var(--gold-soft), var(--card)); }
   .banner.renew .rb{ display:flex; gap:6px; align-items:center; flex-wrap:wrap; width:100%; padding-inline-start:28px; }
   .rphoto img{ display:block; max-width:100%; max-height:170px; border-radius:12px; margin-bottom:8px; }
+  /* App mode */
+  .chatlist{ display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+  .chatrow{ display:flex; align-items:center; gap:10px; width:100%; text-align:start; padding:10px 12px; border-radius:14px; border:1px solid var(--border-2); background:var(--surface); color:var(--text); font-size:13.5px; }
+  .chatrow.on{ border-color:var(--gold-dark); background:var(--gold-soft); }
+  .chatrow .cr-av{ width:38px; height:38px; flex:0 0 auto; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800; background:var(--gold); color:var(--navy); }
+  .chatrow .cr-t{ flex:1; min-width:0; } .chatrow .cr-t b{ display:block; } .chatrow .cr-t span{ display:block; font-size:12px; color:var(--text-3); }
+  ol.steps{ margin:8px 0 4px; padding-inline-start:20px; line-height:1.6; font-size:14px; } ol.steps li{ margin:6px 0; }
+  .shareico{ display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:6px; border:1.5px solid currentColor; font-size:12px; margin-inline-start:4px; }
 </style>
+<link rel="manifest" href="/app/family.webmanifest">
+<link rel="apple-touch-icon" href="/app/family-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Valeo Chat">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+/* App mode: opened from the Home Screen (or a notification) without a chat link: reopen the chat saved on this phone.
+   Chats are remembered in localStorage and in a cookie (iPhones copy a site's cookies into the Home Screen app). */
+(function () {
+  try {
+    var list = [];
+    try { list = JSON.parse(localStorage.getItem("vc_sessions") || "[]") || []; } catch (e) {}
+    if (!list.length) { var m = document.cookie.match(/(?:^|;\s*)vc_s=([^;]*)/); if (m) { try { list = JSON.parse(decodeURIComponent(m[1])) || []; localStorage.setItem("vc_sessions", JSON.stringify(list)); } catch (e) {} } }
+    window.__vcSessions = list;
+    if (/(^#|&)c=/.test(location.hash)) return;
+    var want = new URLSearchParams(location.search).get("open"), s = null;
+    for (var i = 0; i < list.length; i++) { if (want && list[i].c === want) { s = list[i]; break; } }
+    s = s || list[0];
+    if (s && s.c && s.r && s.k) history.replaceState(null, "", location.pathname + location.search + "#c=" + s.c + "&r=" + s.r + "&k=" + s.k);
+  } catch (e) {}
+})();
+</script>
 </head>
 <body>
 
@@ -303,6 +334,7 @@
   <button class="icon-btn" id="theme-btn" type="button" aria-label="Dark mode">
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
   </button>
+  <button class="icon-btn hidden" id="chats-btn" type="button" aria-label="My chats">💬</button>
   <button class="icon-btn snd" id="snd-btn" type="button" aria-label="Message sounds">🔔</button>
   <button class="icon-btn lang" id="lang-btn" type="button">عربي</button>
 </header>
@@ -440,6 +472,14 @@
       recShort:"That was too short to send.", recMax:"Voice notes can be up to 3 minutes, so this one was sent.",
       cantPlay:"This voice note can't play on this device, so it's downloading instead.", recording:"Recording…",
       praiseBtn:"Praise {n}",
+      appGet:"Get the {a} app", appGetSub:"Chats, daily reports and alerts on your Home Screen.", appInstall:"Install",
+      appIosTitle:"Add {a} to your Home Screen", appIos1:"In Safari, tap the Share button", appIos2:"Choose “Add to Home Screen”, then tap Add.",
+      appIos3:"Open {a} from your Home Screen. If it asks, tap “Paste my link”: we've copied it for you.", appCopied:"Your chat link is copied.",
+      notifTitle:"Turn on notifications", notifSub:"Get an alert when someone replies, even when the app is closed.", notifOn:"Turn on",
+      notifDone:"Notifications are on ✅", notifDenied:"Notifications are blocked. You can allow them in your phone's settings.",
+      connTitle:"Connect your chat", connBody:"Open the chat link we sent you on WhatsApp or SMS once. On iPhone, copy the link, then tap Paste here.",
+      connPaste:"Paste my link", connOr:"or paste it here", connGo:"Open chat", connBad:"That doesn't look like a chat link. Copy the whole link and try again.",
+      myChats:"My chats", roleFamily:"Family chat", roleSitter:"Babysitter chat",
       sndOn:"Message sounds on", sndOff:"Message sounds off", newMsgFrom:"New message from {n}",
       whereBtn:"Where is {n}?", whereSent:"We asked {n} to share her live location.", whereWait:"Already asked. {n} will share her location soon.",
       whereAskedYou:"You asked where {n} is. Her live location shows at the top when she shares it.", whereAskedSitter:"{f} asked where you are",
@@ -517,6 +557,14 @@
       recShort:"التسجيل قصير جداً لإرساله.", recMax:"الحد الأقصى للرسالة الصوتية 3 دقائق، لذلك تم إرسالها.",
       cantPlay:"لا يمكن تشغيل هذه الرسالة الصوتية على هذا الجهاز، لذلك يتم تنزيلها.", recording:"جارٍ التسجيل…",
       praiseBtn:"امدح {n}",
+      appGet:"حمّل تطبيق {a}", appGetSub:"المحادثات والتقارير اليومية والتنبيهات على شاشتك الرئيسية.", appInstall:"تثبيت",
+      appIosTitle:"أضف {a} إلى شاشتك الرئيسية", appIos1:"في سفاري، اضغط زر المشاركة", appIos2:"اختر «إضافة إلى الشاشة الرئيسية» ثم اضغط إضافة.",
+      appIos3:"افتح {a} من شاشتك الرئيسية. إذا طلب منك، اضغط «لصق الرابط»: لقد نسخناه لك.", appCopied:"تم نسخ رابط المحادثة.",
+      notifTitle:"فعّل الإشعارات", notifSub:"احصل على تنبيه عند وصول رد، حتى والتطبيق مغلق.", notifOn:"تفعيل",
+      notifDone:"الإشعارات مفعّلة ✅", notifDenied:"الإشعارات محظورة. يمكنك السماح بها من إعدادات الهاتف.",
+      connTitle:"اربط محادثتك", connBody:"افتح رابط المحادثة الذي أرسلناه لك عبر واتساب أو الرسائل مرة واحدة. على الآيفون، انسخ الرابط ثم اضغط لصق هنا.",
+      connPaste:"لصق الرابط", connOr:"أو الصقه هنا", connGo:"فتح المحادثة", connBad:"هذا لا يبدو رابط محادثة. انسخ الرابط كاملاً وحاول مرة أخرى.",
+      myChats:"محادثاتي", roleFamily:"محادثة العائلة", roleSitter:"محادثة جليسة الأطفال",
       sndOn:"أصوات الرسائل مفعّلة", sndOff:"أصوات الرسائل متوقفة", newMsgFrom:"رسالة جديدة من {n}",
       whereBtn:"أين {n}؟", whereSent:"طلبنا من {n} مشاركة موقعها المباشر.", whereWait:"تم الطلب بالفعل. ستشارك {n} موقعها قريباً.",
       whereAskedYou:"سألت عن مكان {n}. سيظهر موقعها المباشر في الأعلى عندما تشاركه.", whereAskedSitter:"{f} تسأل أين أنتِ",
@@ -651,7 +699,7 @@
   };
   const showLoading = () => showScreen(() => { $("screen").innerHTML = `<div class="panel"><div class="spin"></div><p>${esc(t("loading"))}</p></div>`; });
   const showBad   = () => showScreen(() => panel("🔗", t("badTitle"), t("badBody")));
-  const showEnded = () => showScreen(() => panel("🔒", t("endedTitle"), t("endedBody")));
+  const showEnded = () => { dropSession(); showScreen(() => panel("🔒", t("endedTitle"), t("endedBody"))); };
   const showFull  = () => showScreen(() => panel("📱", t("fullTitle"), t("fullBody")));
   const showError = () => showScreen(() => panel("⚠️", t("errTitle"), t("errBody"), t("retry"), () => location.reload()));
   const showConsent = (onAgree) => showScreen(() => {
@@ -934,7 +982,7 @@
 
   // ---------- Boot ----------
   async function boot(){
-    if (!linkValid) { showBad(); return; }
+    if (!linkValid) { if (APPMODE) showConnect(); else showBad(); return; }
     showLoading();
     try { await signInAnonymously(auth); }
     catch (e) { console.warn("anon sign-in:", e && e.code); showError(); }
@@ -962,7 +1010,7 @@
     if (!snap.exists()) { showBad(); return; }
     state.chat = snap.data();
     if (state.chat.status === "archived") { showEnded(); return; }
-    setHeader(); showChat(); loadProfile();
+    setHeader(); showChat(); loadProfile(); saveSession(); initPush();
     state.unsubs.push(onSnapshot(chatRef(), s => {
       if (!s.exists()) { cleanup(); showEnded(); return; }
       state.chat = s.data();
@@ -1136,6 +1184,7 @@
       const mins = Math.max(1, Math.round((live.until - now) / 60000));
       out.push(`<div class="banner live"><span class="dot"></span><span class="grow"><b>${esc(t("youShare"))}</b> · ${esc(t("endsIn"))} ${mins} ${esc(t("min"))}<br><small style="opacity:.75">${esc(t("keepOpen"))}</small></span><button type="button" class="link" data-act="stop-live">${esc(t("stop"))}</button></div>`);
     }
+    const ab = appBanner(); if (ab) out.push(ab);
     const lr = pendingLocReq();
     if (lr) out.push(`<div class="banner ask">📍 <span class="grow"><b>${esc(t("whereAskedSitter", { f: famName() }))}</b></span><button type="button" class="bbtn" data-act="share-live">🟢 ${esc(t("shareLive30"))}</button></div>`);
     const rn = renewInfo();
@@ -1553,6 +1602,7 @@
   }
   // Update the chat summary for staff and decide whether to alert Slack.
   async function afterSend(kind, preview, first, extra){
+    pushChat(kind);
     const c = state.chat || {};
     // Slack: the first message of a new chat, contact details shared, praise, and the first message after 24 h of quiet.
     // Every other message and reply stays in the dashboard only.
@@ -1577,6 +1627,7 @@
                       topic: x.topic || "", contact: x.contact || "", when: x.when || "", rating: x.rating || 0, tags: x.tags || 0,
                       detail: String(x.detail || "").slice(0, 160),
                       at: new Date().toISOString(), open: DASHBOARD_URL + "#chats=" + CID };
+    pushStaff(payload);
     // keepalive: the alert still goes out if the page is closed or the phone locks right after sending.
     fetch(ALERT_WEBHOOK, { method:"POST", mode:"no-cors", keepalive:true, headers:{ "Content-Type":"text/plain;charset=UTF-8" }, body: JSON.stringify(payload) }).catch(()=>{});
   }
@@ -1766,6 +1817,154 @@
       state.renewJust = false; renderBanners();
     }
   });
+  // ===============================================================================================
+
+  // ======================= App mode: Home Screen app, remembered chats, install, push notifications =======================
+  const STANDALONE = (() => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; } })();
+  const APPMODE = STANDALONE || new URLSearchParams(location.search).has("app");
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const APP_NAME = "Valeo Chat";
+  const FB_MESSAGING = "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";
+  const SESS_KEY = "vc_sessions";
+  function sessions(){
+    try { const l = JSON.parse(localStorage.getItem(SESS_KEY) || "null"); if (Array.isArray(l)) return l; } catch (e) {}
+    return Array.isArray(window.__vcSessions) ? window.__vcSessions : [];
+  }
+  function writeSessions(list){
+    list = list.filter(x => x && /^[A-Za-z0-9]{16,40}$/.test(x.c) && (x.r === "client" || x.r === "sitter") && /^[A-Za-z0-9]{24,64}$/.test(x.k)).slice(0, 10);
+    try { localStorage.setItem(SESS_KEY, JSON.stringify(list)); } catch (e) {}
+    try { document.cookie = "vc_s=" + encodeURIComponent(JSON.stringify(list.map(x => ({ c: x.c, r: x.r, k: x.k, t: x.t || "" })))) + "; Max-Age=34560000; Path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); } catch (e) {}
+    window.__vcSessions = list;
+  }
+  function saveSession(){
+    if (!linkValid) return;
+    const title = String(ROLE === "client" ? sitName() : famName()).slice(0, 60);
+    writeSessions([{ c: CID, r: ROLE, k: KEY, t: title, at: Date.now() }, ...sessions().filter(x => !(x.c === CID && x.r === ROLE))]);
+    paintChatsBtn();
+  }
+  function dropSession(){ if (linkValid) writeSessions(sessions().filter(x => !(x.c === CID && x.r === ROLE))); }
+  const linkOf = x => location.origin + location.pathname + (APPMODE ? "?app=1" : "") + "#c=" + x.c + "&r=" + x.r + "&k=" + x.k;
+  function openSession(x){ history.replaceState(null, "", linkOf(x)); location.reload(); }
+  function paintChatsBtn(){ $("chats-btn").classList.toggle("hidden", sessions().length < 2); }
+  $("chats-btn").addEventListener("click", () => {
+    const list = sessions();
+    openSheet(() => {
+      sheetHTML(`<h2>💬 ${esc(t("myChats"))}</h2><div class="chatlist" id="chatlist">${list.map((x, i) => {
+        const on = x.c === CID && x.r === ROLE;
+        return `<button type="button" class="chatrow${on ? " on" : ""}" data-i="${i}"><span class="cr-av">${esc(initials(x.t || "?"))}</span><span class="cr-t"><b>${esc(x.t || t("myChats"))}</b><span>${esc(t(x.r === "client" ? "roleFamily" : "roleSitter"))}</span></span>${on ? "✓" : "›"}</button>`;
+      }).join("")}</div>`);
+      $("chatlist").addEventListener("click", e => { const b = e.target.closest(".chatrow"); if (!b) return; const x = list[+b.dataset.i]; if (x && !(x.c === CID && x.r === ROLE)) openSession(x); else closeSheet(); });
+    });
+  });
+  paintChatsBtn();
+
+  // Connect screen: the app was opened with no chat saved on this phone (or an older iPhone that didn't copy it over).
+  function parseChatLink(txt){
+    const m = String(txt || "").match(/[#&?]c=([A-Za-z0-9]{16,40})&r=(client|sitter)&k=([A-Za-z0-9]{24,64})/);
+    return m ? { c: m[1], r: m[2], k: m[3] } : null;
+  }
+  const showConnect = () => showScreen(() => {
+    $("screen").innerHTML = `<div class="panel"><div class="ico">📲</div><h1>${esc(t("connTitle"))}</h1><p>${esc(t("connBody"))}</p>
+      <button class="btn" id="conn-paste" type="button">📋 ${esc(t("connPaste"))}</button>
+      <p style="margin:16px 0 6px">${esc(t("connOr"))}</p><input class="field" id="conn-in" type="url" dir="ltr" autocomplete="off" placeholder="https://…/chat#c=…" style="width:100%">
+      <div class="err" id="conn-err"></div><button class="btn" id="conn-go" type="button" style="margin-top:8px">${esc(t("connGo"))}</button></div>`;
+    const go = txt => { const x = parseChatLink(txt); if (!x) { $("conn-err").textContent = t("connBad"); return; } writeSessions([{ ...x, t: "", at: Date.now() }, ...sessions()]); openSession(x); };
+    $("conn-paste").addEventListener("click", async () => { try { const txt = await navigator.clipboard.readText(); $("conn-in").value = txt || ""; go(txt); } catch (e) { $("conn-in").focus(); } });
+    $("conn-go").addEventListener("click", () => go($("conn-in").value));
+  });
+
+  // Install: Android/desktop get the browser's install prompt; iPhone gets the Add to Home Screen steps.
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; if (state.ready) renderBanners(); });
+  window.addEventListener("appinstalled", () => { installEvt = null; if (state.ready) renderBanners(); });
+  const snoozed = k => { try { return Date.now() < +(localStorage.getItem(k) || 0); } catch (e) { return false; } };
+  const snooze = (k, days) => { try { localStorage.setItem(k, String(Date.now() + days * 86400000)); } catch (e) {} };
+  function appBanner(){
+    if (!state.ready) return "";
+    if (!STANDALONE && !snoozed("vc_app_snooze") && (installEvt || IOS))
+      return `<div class="banner ask app">📲 <span class="grow"><b>${esc(t("appGet", { a: APP_NAME }))}</b><br>${esc(t("appGetSub"))}</span><button type="button" class="bbtn" data-act="app-install">${esc(t("appInstall"))}</button><button type="button" class="x" data-act="app-x" aria-label="${esc(t("close"))}">✕</button></div>`;
+    if (pushState.can && Notification.permission === "default" && !snoozed("vc_push_snooze"))
+      return `<div class="banner ask app">🔔 <span class="grow"><b>${esc(t("notifTitle"))}</b><br>${esc(t("notifSub"))}</span><button type="button" class="bbtn" data-act="push-on">${esc(t("notifOn"))}</button><button type="button" class="x" data-act="push-x" aria-label="${esc(t("close"))}">✕</button></div>`;
+    return "";
+  }
+  function openIosSteps(){
+    try { navigator.clipboard.writeText(linkOf({ c: CID, r: ROLE, k: KEY })).catch(() => {}); } catch (e) {}
+    openSheet(() => sheetHTML(`<h2>📲 ${esc(t("appIosTitle", { a: APP_NAME }))}</h2><ol class="steps"><li>${esc(t("appIos1"))} <span class="shareico">⬆︎</span></li><li>${esc(t("appIos2"))}</li><li>${esc(t("appIos3", { a: APP_NAME }))}</li></ol><p class="sub">✅ ${esc(t("appCopied"))}</p>`));
+  }
+  $("banners").addEventListener("click", async e => {
+    const a = e.target.closest("[data-act]"); if (!a) return;
+    const act = a.dataset.act;
+    if (act === "app-install") {
+      if (installEvt) { const ev = installEvt; installEvt = null; try { ev.prompt(); await ev.userChoice; } catch (x) {} renderBanners(); }
+      else openIosSteps();
+    }
+    else if (act === "app-x") { snooze("vc_app_snooze", 14); renderBanners(); }
+    else if (act === "push-on") enablePush();
+    else if (act === "push-x") { snooze("vc_push_snooze", 14); renderBanners(); }
+  });
+
+  // Push notifications (Firebase Cloud Messaging). The key and webhook are set by an admin in the dashboard (meta/appPush).
+  // iPhones only allow web push inside the Home Screen app.
+  const pushState = { ready: false, can: false, cfg: {} };
+  let pushCfgP = null;
+  const pushCfg = () => (pushCfgP = pushCfgP || getDoc(doc(db, "meta", "appPush")).then(x => (x.exists() && x.data()) || {}).catch(() => ({})));
+  async function initPush(){
+    if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {});
+    const cfg = await pushCfg();
+    const supported = "serviceWorker" in navigator && "Notification" in window && "PushManager" in window;
+    pushState.cfg = cfg; pushState.ready = true;
+    pushState.can = !!(cfg.vapidKey && supported && (STANDALONE || !IOS));
+    if (pushState.can && Notification.permission === "granted") registerPush(false);
+    renderBanners();
+  }
+  async function registerPush(force){
+    try {
+      const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+      const m = await import(FB_MESSAGING);
+      if (m.isSupported && !(await m.isSupported())) return false;
+      const token = await m.getToken(m.getMessaging(app), { vapidKey: pushState.cfg.vapidKey, serviceWorkerRegistration: reg });
+      if (!token) return false;
+      let mark = {}; try { mark = JSON.parse(localStorage.getItem("vc_push_mark") || "{}") || {}; } catch (e) {}
+      const ids = [...new Set([CID, ...sessions().filter(x => x.r === ROLE).map(x => x.c)])];
+      let saved = 0;
+      for (const c of ids) {
+        const tl = token + "|" + (lang === "ar" ? "ar" : "en");
+        if (!force && mark[c] === tl) { saved++; continue; }
+        try { await setDoc(doc(db, "chats", c, "push", state.uid), { token, role: ROLE, lang: lang === "ar" ? "ar" : "en", at: serverTimestamp(), ua: navigator.userAgent.slice(0, 120) }); mark[c] = tl; saved++; }
+        catch (e) { /* this phone isn't a member of that chat */ }
+      }
+      try { localStorage.setItem("vc_push_mark", JSON.stringify(mark)); } catch (e) {}
+      return saved > 0;
+    } catch (e) { console.warn("push:", e && (e.code || e.message)); return false; }
+  }
+  async function enablePush(){
+    let perm = "default";
+    try { perm = await Notification.requestPermission(); } catch (e) {}
+    if (perm === "granted") { const ok = await registerPush(true); toast(t(ok ? "notifDone" : "failed")); }
+    else if (perm === "denied") toast(t("notifDenied"), 5000);
+    renderBanners();
+  }
+  function pushPost(body){
+    pushCfg().then(cfg => {
+      const url = String(cfg.webhook || "");
+      if (!/^https:\/\/[^\s"'<>]+$/.test(url)) return;
+      fetch(url, { method: "POST", mode: "no-cors", keepalive: true, headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(body) }).catch(() => {});
+    });
+  }
+  // The other side's phones: one notification per burst of typing (photos, reports and requests always go out).
+  let lastPushAt = 0;
+  function pushChat(kind){
+    const k = String(kind || "message");
+    const always = ["report", "locreq", "praise", "file", "location", "live"].includes(k);
+    if (!always && Date.now() - lastPushAt < 45000) return;
+    if (!always) lastPushAt = Date.now();
+    pushPost({ audience: "chat", chatId: CID, from: ROLE, kind: always ? k : "message", family: String(famName()).split(/\s+/)[0], sitter: sitFirst() });
+  }
+  // Staff phones: the same events Slack gets (names and order only, never the message text).
+  function pushStaff(payload){
+    if (payload.event === "joined") return;
+    pushPost({ audience: "staff", chatId: CID, event: payload.event, from: ROLE, family: payload.family, sitter: payload.sitter, orderId: payload.orderId, topic: payload.topic });
+  }
   // ===============================================================================================
 
   window.addEventListener("pagehide", () => { if (live.watch != null) stopLive(); cancelRec(); });
