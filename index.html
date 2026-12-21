@@ -141,10 +141,13 @@
   body.role-b2b #cat-medical, body.role-b2b #cat-sub, body.role-b2b #sync-btn, body.role-b2b #sync-stamp, body.role-b2b #new-ticket-btn,
   body.role-b2b .status-set-block, body.role-b2b #modal-open-ticket, body.role-b2b #modal-call-nurse, body.role-b2b #modal-wa-nurse,
   body.role-b2b #modal-homecare-row, body.role-b2b #modal-phone-row { display:none !important; }
-  /* Ops Associate: no booking status marks. CX account (role-viewer): calendar, utilisation and Available, read-only. */
+  /* Ops Associate: no booking status marks. CX account (role-viewer): Day, Week, Range and Available, read-only. */
   body.role-ops .ops-hide { display:none !important; }
   body:not(.role-admin):not(.role-ops) .ops-ok { display:none !important; }   /* Activity, Analytics, Incentives, Profiles */
-  body.role-viewer .view-btn[data-view]:not([data-view="day"]):not([data-view="week"]):not([data-view="range"]):not([data-view="utilisation"]):not([data-view="available"]) { display:none !important; }
+  body.role-viewer .view-btn[data-view]:not([data-view="day"]):not([data-view="week"]):not([data-view="range"]):not([data-view="available"]) { display:none !important; }
+  body.role-viewer #cat-row, body.role-viewer #cat-babysitting, body.role-viewer #cat-medical, body.role-viewer #cat-sub, body.role-viewer #export-menu,
+  body.role-viewer #whoami-btn, body.role-viewer #m-whoami, body.role-viewer #status-modal { display:none !important; }
+  body.role-viewer .booking-block, body.role-viewer .booking-card { cursor:default !important; }   /* view only: slots don't open */
   body.role-viewer .status-set-block, body.role-viewer .viewer-only, body.role-viewer .ops-hide, body.role-viewer #sync-btn, body.role-viewer #sync-stamp,
   body.role-viewer #new-ticket-btn, body.role-viewer #modal-open-ticket, body.role-viewer #modal-start-chat, body.role-viewer #modal-call-nurse,
   body.role-viewer #modal-wa-nurse, body.role-viewer #modal-phone-row, body.role-viewer #no-new-btn { display:none !important; }
@@ -558,7 +561,7 @@
         <button id="signout-btn" title="Sign out" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium hidden">Sign out</button>
       </div>
     </div>
-    <div class="flex items-center gap-2 px-5 pb-3 staff-only flex-wrap">
+    <div id="cat-row" class="flex items-center gap-2 px-5 pb-3 staff-only flex-wrap">
       <div class="view-tabs inline-flex items-center gap-1">
         <button id="cat-babysitting" class="view-btn" data-cat="babysitting" data-active="true">Babysitting</button>
         <button id="cat-medical" class="view-btn" data-cat="medical" data-active="false">Medical</button>
@@ -659,7 +662,7 @@
     </select>
     <select id="hc-filter" class="icon-input h-9 px-3 rounded-lg border brd text-sm staff-only"><option value="">All agencies</option></select>
     <select id="city-filter" class="icon-input h-9 px-3 rounded-lg border brd text-sm"><option value="">All cities</option></select>
-    <details class="relative staff-only">
+    <details id="export-menu" class="relative staff-only">
       <summary class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium cursor-pointer flex items-center gap-1">Export &#9662;</summary>
       <div class="absolute z-30 mt-1 left-0 card rounded-lg p-1 w-56" style="max-width:calc(100vw - 2rem)">
         <button id="exp-view" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export current view (CSV)</button>
@@ -1251,7 +1254,7 @@
       </div>
       <p class="viewer-only text-xs muted2 italic">Sick Leave requires a link to the medical report before it can be set.</p>
 
-      <div id="flag-partner-block" class="admin-tab-only mt-4 pt-3" style="border-top:1px solid var(--border)">
+      <div id="flag-partner-block" class="ops-ok mt-4 pt-3" style="border-top:1px solid var(--border)">
         <p class="text-xs font-semibold muted2 uppercase tracking-wide mb-2">&#128681; Flag to partner</p>
         <select id="flag-reason" class="icon-input w-full h-9 px-2 rounded-lg border brd text-sm mb-2">
           <option value="Availability check">Availability check</option>
@@ -7541,6 +7544,7 @@ function setTabLoading(containerId, on) {
   // ---------- MODAL ----------
   const modal = document.getElementById("status-modal");
   function openModal(booking) {
+    if (isViewer) return;   // CX account: sees the calendar and attendance only, never the booking card or ticket options
     activeModalDocId = booking.id; const d = booking.data;
     activeModalBooking = booking;
     paintModalNurse(booking);
@@ -7653,10 +7657,10 @@ function setTabLoading(containerId, on) {
     logActivity("Status set: " + newStatus, docId, extra && extra.sickLeaveDoc ? "sick-leave report attached" : "");
   }
 
-  // Admin → homecare ticket about THIS booking. Creates a tickets/ doc (direction=to_homecare)
+  // Admin / Ops Associate → homecare ticket about THIS booking. Creates a tickets/ doc (direction=to_homecare)
   // and POSTs to n8n, which emails the partner + notifies admins. Notification list carried in payload.
   async function sendPartnerFlag() {
-    if (!isAdmin || !activeModalBooking) return;
+    if (!(isAdmin || isOps) || !activeModalBooking) return;
     const d = activeModalBooking.data;
     const reason = document.getElementById("flag-reason").value;
     const msg = document.getElementById("flag-message").value.trim();
@@ -7683,7 +7687,7 @@ function setTabLoading(containerId, on) {
         nurse: payload.nurse || reason, client: "—", homecare: partner, city: payload.city,
         createdBy: currentUserEmail || "admin", createdByRole: currentRole,
         createdAt: nowIso, updatedAt: nowIso,
-        messages: [{ by: currentUserEmail || "admin", role: "admin", text: msg, at: nowIso }]
+        messages: [{ by: currentUserEmail || "admin", role: isAdmin ? "admin" : currentRole, text: msg, at: nowIso }]
       });
       fetch(TICKET_WEBHOOK, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(payload) }).catch(() => {});
       logActivity("Ticket to partner: " + reason, orderId, "to " + partner + " · " + ticketId);
@@ -7999,7 +8003,7 @@ function setTabLoading(containerId, on) {
         && !(isOps && ["activity","analytics","profiles","incentives"].includes(mode))) mode = "day";   // ops: view these four
     if (!isStaff && mode === "requests") mode = "day";
     if (!isStaff && !isViewer && mode === "available") mode = "day";
-    if (isViewer && !["day","week","range","span","utilisation","available"].includes(mode)) mode = "day";   // CX account
+    if (isViewer && !["day","week","range","span","available"].includes(mode)) mode = "day";   // CX account: calendar + Available only
     if (!isAdmin && !isOps && mode === "incentives") mode = "day";
     if (!isStaff && mode === "chats") mode = "day";                                                 // chats: Valeo staff only, never partners
     if (mode !== "chats" && viewMode === "chats") { if (chatMsgsUnsub) { chatMsgsUnsub(); chatMsgsUnsub = null; } try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
@@ -8055,7 +8059,7 @@ function setTabLoading(containerId, on) {
   function canOpen(view) {
     if (isHomecare) return ["day","week","range","utilisation","tickets","neworders"].includes(view);
     if (isB2B) return ["day","week","range"].includes(view);
-    if (isViewer) return ["day","week","range","utilisation","available"].includes(view);
+    if (isViewer) return ["day","week","range","available"].includes(view);
     if (isOps) return !["compliance","revenue"].includes(view);
     if (currentRole === "support") return !["compliance","revenue","activity","analytics","profiles","incentives","tickets"].includes(view);
     return true; // admin
@@ -8074,7 +8078,7 @@ function setTabLoading(containerId, on) {
     wrap.querySelectorAll(".m-drawer-link[data-view]").forEach(b => b.addEventListener("click", () => setView(b.getAttribute("data-view"))));
 
     // Bottom nav: up to 5 core views the role can open.
-    const coreOrder = isB2B ? ["day","week","range"] : isViewer ? ["day","week","range","available","utilisation"] : isOps ? ["day","chats","tickets","available","neworders"] : isHomecare
+    const coreOrder = isB2B ? ["day","week","range"] : isViewer ? ["day","week","range","available"] : isOps ? ["day","chats","tickets","available","neworders"] : isHomecare
       ? ["day","neworders","tickets","utilisation","week"]
       : (currentRole === "support"
           ? ["day","neworders","available","requests","utilisation"]
@@ -8744,11 +8748,14 @@ function setTabLoading(containerId, on) {
   const ADMIN_EMAILS = ["ahmed.hamed@ops.feelvaleo.com", "ahmed.elsawy@ops.feelvaleo.com", "rahul.patel@ops.feelvaleo.com", "karthik.ramachandran@ops.feelvaleo.com", "sundeep@ops.feelvaleo.com", "abhishek.jain@ops.feelvaleo.com", "raj@ops.feelvaleo.com"];
   // Homecare partner logins → the agency whose bookings they may see.
   const HOMECARE_AGENCY = { "giovannivillar0522@gmail.com": "Helpful Agency" };
+  // Shared CX logins: always view only, whatever else the account has.
+  const VIEWER_EMAILS = ["ksa-babysitting@ops.feelvaleo.com"];
   function roleOf(email) {
     // Fallback only — real roles come from the Firebase claim. A Valeo staff email (either
     // the current @ops.feelvaleo.com or the legacy @feelvaleo.com) defaults to support if a
     // claim hasn't loaded; anyone else defaults to homecare.
     const e = (email || "").toLowerCase().trim();
+    if (VIEWER_EMAILS.includes(e)) return "viewer";
     if (ADMIN_EMAILS.includes(e)) return "admin";
     if (e.endsWith("@ops.feelvaleo.com") || e.endsWith("@feelvaleo.com")) return "support";
     return "homecare";
@@ -8907,6 +8914,7 @@ function setTabLoading(containerId, on) {
       currentRole = (claimRole === "admin" || claimRole === "support" || claimRole === "homecare" || claimRole === "b2b" || claimRole === "ops" || claimRole === "viewer")
         ? claimRole
         : roleOf(currentUserEmail);   // fallback for accounts without a claim yet
+      if (VIEWER_EMAILS.includes(currentUserEmail.toLowerCase().trim())) { currentRole = "viewer"; canPublish = false; }   // shared CX login: view only, always
       isAdmin  = currentRole === "admin";
       isOps    = currentRole === "ops";
       isViewer = currentRole === "viewer";
