@@ -141,6 +141,14 @@
   body.role-b2b #cat-medical, body.role-b2b #cat-sub, body.role-b2b #sync-btn, body.role-b2b #sync-stamp, body.role-b2b #new-ticket-btn,
   body.role-b2b .status-set-block, body.role-b2b #modal-open-ticket, body.role-b2b #modal-call-nurse, body.role-b2b #modal-wa-nurse,
   body.role-b2b #modal-homecare-row, body.role-b2b #modal-phone-row { display:none !important; }
+  /* Ops Associate: no booking status marks. CX account (role-viewer): calendar, utilisation and Available, read-only. */
+  body.role-ops .ops-hide { display:none !important; }
+  body:not(.role-admin):not(.role-ops) .ops-ok { display:none !important; }   /* Activity, Analytics, Incentives, Profiles */
+  body.role-viewer .view-btn[data-view]:not([data-view="day"]):not([data-view="week"]):not([data-view="range"]):not([data-view="utilisation"]):not([data-view="available"]) { display:none !important; }
+  body.role-viewer .status-set-block, body.role-viewer .viewer-only, body.role-viewer .ops-hide, body.role-viewer #sync-btn, body.role-viewer #sync-stamp,
+  body.role-viewer #new-ticket-btn, body.role-viewer #modal-open-ticket, body.role-viewer #modal-start-chat, body.role-viewer #modal-call-nurse,
+  body.role-viewer #modal-wa-nurse, body.role-viewer #modal-phone-row, body.role-viewer #no-new-btn { display:none !important; }
+  body:not(.role-admin):not(.role-ops) .avail-post { display:none !important; }
   /* Admin/staff: the header date shimmers in a continuous loop — subtle design polish. */
   @keyframes dateShimmer { 0% { background-position: 200% center; } 100% { background-position: -200% center; } }
   body:not(.role-homecare) #subtitle {
@@ -543,8 +551,8 @@
         <button id="app-btn" title="Install the app &amp; phone alerts" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium">&#128242; App</button>
         <button id="whoami-btn" title="Show my role & claims" class="nav-btn h-9 w-9 rounded-lg border brd flex items-center justify-center text-base">&#128100;</button>
         <button id="new-ticket-btn" title="Raise a general ticket" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium">&#43; Ticket</button>
-        <button id="activity-btn" title="View activity log" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium admin-only">Activity</button>
-        <button id="analytics-btn" title="View analytics" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium admin-only">Analytics</button>
+        <button id="activity-btn" title="View activity log" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium ops-ok">Activity</button>
+        <button id="analytics-btn" title="View analytics" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium ops-ok">Analytics</button>
         <button id="signout-btn" title="Sign out" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium hidden">Sign out</button>
       </div>
     </div>
@@ -605,8 +613,8 @@
       <button id="view-requests" class="view-btn staff-tab-only" data-view="requests" data-active="false">Requests <span id="requests-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#4C7A63;color:#fff">0</span></button>
       <button id="view-chats" class="view-btn staff-tab-only" data-view="chats" data-active="false">Chats <span id="chats-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#ef4444;color:#fff">0</span></button>
       <button id="view-available" class="view-btn staff-tab-only" data-view="available" data-active="false">Available <span id="available-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#10b981;color:#fff">0</span></button>
-      <button id="view-incentives" class="view-btn admin-tab-only" data-view="incentives" data-active="false">Incentives</button>
-      <button id="view-profiles" class="view-btn admin-tab-only" data-view="profiles" data-active="false">Profiles</button>
+      <button id="view-incentives" class="view-btn ops-ok" data-view="incentives" data-active="false">Incentives</button>
+      <button id="view-profiles" class="view-btn ops-ok" data-view="profiles" data-active="false">Profiles</button>
       <button id="tabs-more" class="view-btn tabs-more hidden" type="button" aria-haspopup="true" aria-expanded="false"><span id="tabs-more-label">More</span> <span class="tabs-caret">&#9662;</span><span id="tabs-more-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#ef4444;color:#fff">0</span></button>
     </div>
     <div id="tabs-more-menu" class="tabs-more-menu hidden" role="menu"></div>
@@ -905,7 +913,7 @@
         </div>
         <input id="av-search" type="text" placeholder="Search name, agency, city…" class="icon-input h-9 px-3 rounded-lg border brd text-sm" style="min-width:220px" />
         <span id="av-count" class="text-xs muted2"></span>
-        <button id="av-add-btn" type="button" class="admin-only ml-auto h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">&#65291; Post a babysitter</button>
+        <button id="av-add-btn" type="button" class="avail-post ml-auto h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">&#65291; Post a babysitter</button>
       </div>
       <div id="av-summary" class="flex flex-wrap gap-2 mb-4"></div>
       <div id="av-list" class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))"></div>
@@ -999,8 +1007,8 @@
   <div id="incentives-container" class="hidden">
       <div class="flex flex-wrap items-center gap-2 mb-3">
         <span>Month</span><input type="month" id="inc-month" class="icon-input h-9 px-2 rounded-lg border brd text-sm" />
-        <button id="conv-log-btn" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">+ Log conversion</button>
-        <button id="inc-log-btn" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--surface);border:1px solid var(--border)">+ Performance bonus</button>
+        <button id="conv-log-btn" class="admin-only h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">+ Log conversion</button>
+        <button id="inc-log-btn" class="admin-only h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--surface);border:1px solid var(--border)">+ Performance bonus</button>
         <button id="inc-export" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--surface);border:1px solid var(--border)">Export CSV</button>
         <label class="admin-only flex items-center gap-1.5 text-xs muted" title="Auto bonuses (perfect attendance, zero delays, top hours) need at least this many attended visits in the month">Min. attended visits for auto bonuses
           <input id="inc-min" type="number" min="1" max="31" class="icon-input h-9 w-16 px-2 rounded-lg border brd text-sm" /></label>
@@ -2052,7 +2060,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     if (m.isSupported && !(await m.isSupported())) throw new Error("This browser can't receive push notifications.");
     const token = await m.getToken(m.getMessaging(app), { vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
     if (!token) throw new Error("Firebase didn't return a push token.");
-    await setDoc(doc(db, "staffPush", auth.currentUser.uid), { token, email: currentUserEmail || "", role: isAdmin ? "admin" : "support", at: serverTimestamp(), ua: navigator.userAgent.slice(0, 120) });
+    await setDoc(doc(db, "staffPush", auth.currentUser.uid), { token, email: currentUserEmail || "", role: currentRole, at: serverTimestamp(), ua: navigator.userAgent.slice(0, 120) });
     try { localStorage.setItem("ops_push_on", "1"); } catch (e) {}
     logActivity("Phone alerts turned on", "", currentUserEmail || "");
   }
@@ -2675,7 +2683,7 @@ function setTabLoading(containerId, on) {
   };
   // Shared editable capacity-tag control (calendar row labels + Profiles). Non-editors see a badge.
   function canEditEngFor(agency) {
-    return isAdmin || isStaff || (isHomecare && String(agency||"").toLowerCase() === String(currentAgency||"").toLowerCase());
+    return isAdmin || (isStaff && !isOps) || (isHomecare && String(agency||"").toLowerCase() === String(currentAgency||"").toLowerCase());
   }
   function engSelectHTML(name) {
     const eff = engagementOf(name), c = ENG_COLOR[eff] || "#94a3b8";
@@ -4328,9 +4336,9 @@ function setTabLoading(containerId, on) {
     }
   }
   let chatAutoTimer = null, chatAutoBusy = false; const chatAutoFailed = new Set();
-  function chatAutoArchiveSchedule() { if (!isStaff) return; clearTimeout(chatAutoTimer); chatAutoTimer = setTimeout(chatAutoArchiveRun, 6000); }
+  function chatAutoArchiveSchedule() { if (!canManage) return; clearTimeout(chatAutoTimer); chatAutoTimer = setTimeout(chatAutoArchiveRun, 6000); }
   async function chatAutoArchiveRun() {
-    if (!isStaff || !chatsUnsub || chatAutoBusy || !chatsList.length || !Array.isArray(allBookings) || !allBookings.length) return;
+    if (!canManage || !chatsUnsub || chatAutoBusy || !chatsList.length || !Array.isArray(allBookings) || !allBookings.length) return;
     chatAutoBusy = true;
     try {
       await chatPlanSync();
@@ -4374,10 +4382,10 @@ function setTabLoading(containerId, on) {
     bar.innerHTML = `<label class="flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" id="cb-all" ${allOn ? "checked" : ""} ${shown ? "" : "disabled"}/> All (${shown})</label>
       <span class="muted2">${picked.length} selected</span>
       <span class="flex-1"></span>
-      <button type="button" class="bb" data-bulk="close" ${nOpen ? "" : "disabled"} title="Close the selected chats (links stop working)">🔒 Close${nOpen ? " " + nOpen : ""}</button>
+      ${canManage ? `<button type="button" class="bb" data-bulk="close" ${nOpen ? "" : "disabled"} title="Close the selected chats (links stop working)">🔒 Close${nOpen ? " " + nOpen : ""}</button>
       <button type="button" class="bb" data-bulk="reopen" ${nArch ? "" : "disabled"}>↩ Reopen${nArch ? " " + nArch : ""}</button>
       <button type="button" class="bb" data-bulk="pause" ${nActive ? "" : "disabled"}>⏸ Pause${nActive ? " " + nActive : ""}</button>
-      <button type="button" class="bb" data-bulk="resume" ${nPaused ? "" : "disabled"}>▶ Resume${nPaused ? " " + nPaused : ""}</button>
+      <button type="button" class="bb" data-bulk="resume" ${nPaused ? "" : "disabled"}>▶ Resume${nPaused ? " " + nPaused : ""}</button>` : ""}
       <button type="button" class="bb" data-bulk="read" ${nUnread ? "" : "disabled"}>✓ Mark read${nUnread ? " " + nUnread : ""}</button>
       ${isAdmin ? `<button type="button" class="bb danger" data-bulk="delete" ${picked.length ? "" : "disabled"}>🗑 Delete${picked.length ? " " + picked.length : ""}</button>` : ""}
       <button type="button" class="bb" data-bulk="done">Done</button>`;
@@ -4386,6 +4394,7 @@ function setTabLoading(containerId, on) {
   }
   async function runChatBulk(action) {
     if (action === "done") { setChatBulk(false); return; }
+    if (!canManage && action !== "read") return;   // Ops Associates: mark read only
     const picked = [...chatPicked].map(chatById).filter(Boolean);
     const pick = {
       close: picked.filter(c => c.status !== "archived"), reopen: picked.filter(c => c.status === "archived"),
@@ -4540,16 +4549,16 @@ function setTabLoading(containerId, on) {
       <div class="flex flex-wrap gap-1.5 mt-2">
         <a class="chat-act" id="chat-wa-client" target="_blank" rel="noopener noreferrer" ${waC ? `href="${escapeHtml(waC)}"` : 'aria-disabled="true"'} title="${k && !k.clientPhone ? "No family number saved. Add it under Links & access." : "Opens WhatsApp with the message ready to send"}">📲 Notify family</a>
         <a class="chat-act" id="chat-wa-sitter" target="_blank" rel="noopener noreferrer" ${waS ? `href="${escapeHtml(waS)}"` : 'aria-disabled="true"'} title="${k && !k.sitterPhone ? "No babysitter number saved. Add it under Links & access." : "Opens WhatsApp with the message ready to send"}">📲 Notify babysitter</a>
-        <button type="button" class="chat-act" id="chat-links">🔐 Links &amp; access</button>
-        ${closed ? "" : `<button type="button" class="chat-act" id="chat-pause">${paused ? "▶️ Resume" : "⏸ Pause"}</button>`}
-        <button type="button" class="chat-act" id="chat-archive">${closed ? "↩️ Reopen" : "🔒 Close chat"}</button>
+        <button type="button" class="chat-act" id="chat-links">${canManage ? "🔐 Links &amp; access" : "🔗 Links"}</button>
+        ${closed || !canManage ? "" : `<button type="button" class="chat-act" id="chat-pause">${paused ? "▶️ Resume" : "⏸ Pause"}</button>`}
+        ${canManage ? `<button type="button" class="chat-act" id="chat-archive">${closed ? "↩️ Reopen" : "🔒 Close chat"}</button>` : ""}
         <button type="button" class="chat-act" id="chat-export">⬇ Export</button>
         ${isAdmin ? '<button type="button" class="chat-act danger" id="chat-delete">🗑 Delete</button>' : ""}
       </div>`;
     { const ac = chatAutoCloseNote(c); if (ac) { const meta = h.querySelector(".min-w-0.flex-1"); if (meta) meta.insertAdjacentHTML("beforeend", ac); } }
     document.getElementById("chat-back").addEventListener("click", closeChatPane);
     document.getElementById("chat-links").addEventListener("click", () => openChatLinks(c.id, false));
-    document.getElementById("chat-archive").addEventListener("click", () => setChatArchived(c.id, !closed));
+    { const ar = document.getElementById("chat-archive"); if (ar) ar.addEventListener("click", () => setChatArchived(c.id, !closed)); }
     { const p = document.getElementById("chat-pause"); if (p) p.addEventListener("click", () => setChatPaused(c.id, !paused)); }
     document.getElementById("chat-export").addEventListener("click", () => exportChat(c.id));
     { const del = document.getElementById("chat-delete"); if (del) del.addEventListener("click", () => deleteChatForever(c.id)); }
@@ -4659,11 +4668,11 @@ function setTabLoading(containerId, on) {
       const who = role === "client" ? (c.familyName || "Family") : role === "sitter" ? (c.sitterName || "Babysitter") : ("Valeo Support" + (m.by ? " · " + String(m.by).split("@")[0] : ""));
       const flagged = !m.removed && (m.flagged === true || chatHasContact(m.text));
       const type = m.type || "text";
-      const canEdit = isStaff && !m.removed && type !== "location" && !(type === "file" && m.fileKind === "audio" && !m.text) && chatEditing !== m.id;
+      const canEdit = canManage && !m.removed && type !== "location" && !(type === "file" && m.fileKind === "audio" && !m.text) && chatEditing !== m.id;
       const acts = (isStaff && !m.removed && chatEditing !== m.id) ? `<span class="chat-acts">` +
         `<button type="button" class="chat-mact" data-react-open="${escapeHtml(m.id)}" title="React">☺+</button>` +
         (canEdit ? `<button type="button" class="chat-mact" data-edit="${escapeHtml(m.id)}" title="Edit this message for everyone">✏️ Edit</button>` : "") +
-        `<button type="button" class="chat-mact chat-rm" data-rm="${escapeHtml(m.id)}" title="Remove this message for everyone">🗑 Remove</button></span>` : "";
+        (canManage ? `<button type="button" class="chat-mact chat-rm" data-rm="${escapeHtml(m.id)}" title="Remove this message for everyone">🗑 Remove</button>` : "") + `</span>` : "";
       const edited = m.editedAt && !m.removed ? ` · <span title="Edited by ${escapeHtml(String(m.editedBy || "Valeo"))}">edited</span>` : "";
       items.push({ key: "m-" + m.id, html: `<div class="chat-row ${role}${type === "praise" ? " praise" : ""}" data-mid="${escapeHtml(m.id)}"><div class="chat-who">${escapeHtml(who)} · ${d.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" })}${edited}${flagged ? ' · <span class="chat-flag">⚑ contact details</span>' : ""}${acts}</div>${chatMsgBody(m)}${m.removed ? "" : chatReactsHTML(m)}</div>` });
     });
@@ -4737,10 +4746,10 @@ function setTabLoading(containerId, on) {
     const t = sel => e.target.closest(sel);
     if (t("[data-react-open]")) { chatOpenReactBar(t("[data-react-open]").dataset.reactOpen, t("[data-react-open]")); return; }
     if (t("[data-react]")) { chatToggleReact(t("[data-react]").dataset.react, t("[data-react]").dataset.e); return; }
-    if (t("[data-edit]")) { chatEditing = t("[data-edit]").dataset.edit; renderChatMsgs(); return; }
+    if (t("[data-edit]")) { if (!canManage) return; chatEditing = t("[data-edit]").dataset.edit; renderChatMsgs(); return; }
     if (t("[data-edit-cancel]")) { chatEditing = null; renderChatMsgs(); return; }
     if (t("[data-edit-save]")) { chatSaveEdit(t("[data-edit-save]").dataset.editSave); return; }
-    if (t("[data-rm]")) { const m = chatMsgs.find(x => x.id === t("[data-rm]").dataset.rm); if (m && isStaff) chatRemoveMessage(m); return; }
+    if (t("[data-rm]")) { const m = chatMsgs.find(x => x.id === t("[data-rm]").dataset.rm); if (m && canManage) chatRemoveMessage(m); return; }
     const vb = t("[data-voice]");
     if (vb) {
       const fid = vb.dataset.voice, au = box.querySelector(`audio[data-audio="${CSS.escape(fid)}"]`);
@@ -4940,7 +4949,8 @@ function setTabLoading(containerId, on) {
     body.innerHTML = '<div class="p-4 text-center text-sm muted2">Loading…</div>';
     m.classList.remove("hidden");
     try {
-      const [cs, ks, ss] = await Promise.all([getDoc(doc(db, "chats", cid)), getDoc(doc(db, "chatKeys", cid)), getDocs(collection(db, "chats", cid, "slots"))]);
+      const lim = !canManage;   // Ops Associates: copy and send links only
+      const [cs, ks, ss] = await Promise.all([getDoc(doc(db, "chats", cid)), getDoc(doc(db, "chatKeys", cid)), lim ? Promise.resolve({ forEach() {} }) : getDocs(collection(db, "chats", cid, "slots"))]);
       if (!cs.exists() || !ks.exists()) { body.innerHTML = '<div class="p-4 text-sm" style="color:#ef4444">Chat not found.</div>'; return; }
       const c = { id: cid, ...cs.data() }, k = ks.data();
       const devices = { client: [], sitter: [] };
@@ -4970,7 +4980,7 @@ function setTabLoading(containerId, on) {
             ${last4(phone) && last4(phone) !== pin ? `<button type="button" class="chat-act" data-pinphone="${role}">Use last 4 of phone</button>` : ""}
             ${pin ? `<button type="button" class="chat-act" data-pinclear="${role}">Remove code</button>` : ""}
             <span class="text-[11px] muted2 w-full">${pin ? (pin === last4(phone) ? "Last 4 digits of their phone. The WhatsApp invite tells them this." : "Custom code: send it to them separately (not in the same message as the link).") : "No code: anyone with the link can join (up to 2 devices). Adding a code is recommended."}</span></div>
-          <div class="mt-2"><div class="text-xs muted2 mb-1">Devices (max 2)</div>
+          <div class="mt-2 cl-devs"><div class="text-xs muted2 mb-1">Devices (max 2)</div>
             ${devs.length ? devs.map((d, i) => `<div class="chat-dev"><span>📱 Device ${i + 1} · joined ${d.at ? new Date(chatTs(d.at)).toLocaleString("en-GB", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }) : "n/a"} · <span class="muted2">${escapeHtml(String(d.uid || "").slice(0, 6))}</span></span><button type="button" class="chat-act" data-rmdev="${role}|${escapeHtml(d.slot)}|${escapeHtml(d.uid || "")}">Remove</button></div>`).join("") : '<div class="text-xs muted2">Not opened yet</div>'}</div>
           <div class="flex gap-2 mt-2"><button type="button" class="chat-act" data-reset="${role}">♻️ Reset all devices</button><button type="button" class="chat-act" data-rotate="${role}">🔁 Replace link</button></div>
         </div>`;
@@ -4979,6 +4989,11 @@ function setTabLoading(containerId, on) {
       body.innerHTML = `<div class="chat-linkbox"><div class="flex items-center gap-2 flex-wrap"><span class="text-sm flex-1 min-w-0">⏳ ${expTxt}</span>
           <button type="button" class="chat-act" data-exp="7">+7 days</button><button type="button" class="chat-act" data-exp="30">+30 days</button><button type="button" class="chat-act" data-exp="90">+90 days</button><button type="button" class="chat-act" data-exp="0">No expiry</button></div></div>`
         + box("client", "👪 Family") + box("sitter", "🧑‍🍼 Babysitter");
+      if (lim) {
+        body.querySelectorAll("[data-toggle],[data-pinsave],[data-pinphone],[data-pinclear],[data-rmdev],[data-reset],[data-rotate],[data-exp],.cl-devs").forEach(el => el.remove());
+        body.querySelectorAll("[data-phone],[data-pin]").forEach(el => { el.readOnly = true; el.removeAttribute("data-pin"); });
+        body.insertAdjacentHTML("afterbegin", `<div class="text-xs muted2 mb-2">Copy or send each side their link. Access codes, devices, expiry and switching links on or off are managed by admins.</div>`);
+      }
       body.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
         const inp = b.parentElement.querySelector("input");
         try { await navigator.clipboard.writeText(inp.value); } catch (e) { inp.select(); document.execCommand("copy"); }
@@ -4994,6 +5009,7 @@ function setTabLoading(containerId, on) {
         const ph = body.querySelector(`[data-phone="${role}"]`);
         ph.addEventListener("input", () => refreshWa(role));
         ph.addEventListener("change", async () => {
+          if (lim) return;
           const v = ph.value.trim(), oldPin = k[role + "Pin"] || "", followPhone = oldPin && oldPin === last4(k[role + "Phone"]);
           const upd = { [role + "Phone"]: v }; if (followPhone && last4(v)) upd[role + "Pin"] = last4(v);   // code that tracked the phone keeps tracking it
           try { await updateDoc(doc(db, "chatKeys", cid), upd); await after("Chat phone updated (" + (role === "client" ? "family" : "babysitter") + ")"); }
@@ -5197,7 +5213,7 @@ function setTabLoading(containerId, on) {
   function monthKeyNow(){ const d = nowR(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); }
 
   async function loadIncentives() {
-    if (!isAdmin) return;
+    if (!isAdmin && !isOps) return;   // Ops Associates: view only
     const mEl = document.getElementById("inc-month");
     if (!mEl.value) mEl.value = monthKeyNow();
     incMonth = mEl.value;
@@ -5396,9 +5412,10 @@ function setTabLoading(containerId, on) {
           : c.earned
           ? `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(16,185,129,.15);color:#10b981">EARNED</span>`
           : `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(184,134,11,.15);color:#b8860b">PENDING</span>`;
-        const btn = c.excluded ? "" : c.earned
+        const btn = !isAdmin ? "" : (c.excluded ? "" : c.earned
           ? `<button data-conv-undo="${c.id}" class="text-[10px] underline muted2">undo</button>`
-          : `<button data-conv-earn="${c.id}" class="text-[10px] font-semibold px-1.5 py-0.5 rounded" style="background:var(--gold);color:#12151C">Mark completed</button>`;
+          : `<button data-conv-earn="${c.id}" class="text-[10px] font-semibold px-1.5 py-0.5 rounded" style="background:var(--gold);color:#12151C">Mark completed</button>`)
+          + `<button data-conv-del="${c.id}" data-conv-label="${escapeHtml(c.label + (c.ref ? " · " + c.ref : ""))}" class="text-[10px] underline" style="color:#ef4444" title="Delete this conversion">delete</button>`;
         const docFlag = c.documented || c.excluded ? "" : `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded" style="background:rgba(239,68,68,.14);color:#ef4444" title="No documentation reference — may not be credited in the invoice">NEEDS DOC</span>`;
         return `<div class="flex items-center justify-between gap-2 text-xs py-0.5">
           <span class="flex items-center gap-1.5 min-w-0"><span class="truncate" style="${c.excluded ? "text-decoration:line-through" : ""}">🎯 ${escapeHtml(c.label)}${c.ref?` · ${escapeHtml(c.ref)}`:""}</span>${badge}${docFlag}</span>
@@ -5446,6 +5463,7 @@ function setTabLoading(containerId, on) {
     // wire the Pending -> Earned state toggles
     wrap.querySelectorAll("[data-conv-earn]").forEach(b => b.addEventListener("click", () => setConvStatus(b.getAttribute("data-conv-earn"), "earned")));
     wrap.querySelectorAll("[data-conv-undo]").forEach(b => b.addEventListener("click", () => setConvStatus(b.getAttribute("data-conv-undo"), "pending")));
+    wrap.querySelectorAll("[data-conv-del]").forEach(b => b.addEventListener("click", () => deleteConversion(b.getAttribute("data-conv-del"), b.getAttribute("data-conv-label") || "")));
     bindIncActions(document.getElementById("incentives-container"));
 
     document.getElementById("inc-note").innerHTML = `<b>Two ways to earn, one combined cap.</b> <b>Conversions</b> (🎯, primary) are logged by admin and paid once the plan is completed: Pending → Earned. <b>Performance</b> (⭐) is auto from bookings plus logged bonuses. Each line shows the numbers behind it. <b>Perfect attendance</b>: every visit attended, no absences or no-shows, and no past visit left Pending. <b>Zero delays</b>: no attended visit more than ${INC_DELAY_MIN} min late. <b>Top hours</b>: most attended hours; if the leader is excluded, the next eligible babysitter wins automatically. Auto bonuses need at least <b>${Math.max(1, Number(incSettings.minAttended) || 1)}</b> attended visit(s) and are provisional until the month ends. Use <b>Exclude</b> to remove a babysitter from a bonus (or from all bonuses) with a reason; <b>restore</b> undoes it. Combined cap: ${fmtSAR(INCENTIVE_CAP)} per babysitter per month.`;
@@ -5514,6 +5532,17 @@ function setTabLoading(containerId, on) {
       await loadIncentives(); incAnnounceWinner(prev);
     }); }
 
+  // Admins: delete a logged (or chat-confirmed) conversion for good, e.g. one posted by mistake.
+  async function deleteConversion(id, label){
+    if (!isAdmin || !id) return;
+    const r = incConversions.find(x => x.id === id) || {};
+    if (!confirm("Delete this conversion?\n\n" + (r.bsName || r.name || "") + (label ? " · " + label : "") + "\n\nIt's removed from the month's incentives and payouts. This can't be undone.")) return;
+    try {
+      await deleteDoc(doc(db, "conversions", id));
+      logActivity("Conversion deleted", "", [r.bsName || r.name || r.slug || "", label, r.sar ? r.sar + " SAR" : ""].filter(Boolean).join(" · "));
+      await loadIncentives();
+    } catch (e) { alert("Could not delete (" + (e.code || e.message) + ")."); }
+  }
   async function setConvStatus(id, status){
     if (!isAdmin || !id) return;
     try {
@@ -5769,7 +5798,7 @@ function setTabLoading(containerId, on) {
   const AV_FORWARD_DAYS = 180;
 
   async function loadAvailable() {
-    if (!isStaff) return;
+    if (!isStaff && !isViewer) return;
     const listEl = document.getElementById("av-list");
     listEl.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">Checking upcoming bookings…</div>';
     const today = dateKey(nowR());
@@ -5925,16 +5954,18 @@ function setTabLoading(containerId, on) {
       c.addEventListener("click", open);
       c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } });
     });
-    document.getElementById("av-note").innerHTML = isAdmin
+    document.getElementById("av-note").innerHTML = isOps
+      ? `<b>Available to book</b> shows the babysitters the ops team has posted. Use <b>&#65291; Post a babysitter</b> each day for who's free, and take her off (open her card) once she's booked. <b>Booked</b> shows who's already booked. CVs and profile details are edited by admins.`
+      : isAdmin
       ? `<b>Available to book</b> shows only babysitters you've <b>pinned as available</b> (Pin in the Profiles tab, or <b>&#65291; Post a babysitter</b> here). Add her CV link when you post her so sales can share it. <b>Booked</b> shows babysitters with upcoming bookings, tagged Monthly / Weekly / Daily; monthly and weekly show the last date they're booked until. Tap a card to see her details and share her CV.`
       : `<b>Available to book</b> shows babysitters the ops team has marked as available to offer. <b>Booked</b> shows who's already booked, with their booking type and end date. Tap a card to see her details and share her CV with the customer.`;
   }
 
   // Admin: toggle a babysitter's manual "available" flag on her roster doc.
   async function setAvailManual(slug, on) {
-    if (!isAdmin || !slug) return;
+    if (!(isAdmin || isOps) || !slug) return;
     try {
-      await setDoc(doc(db, "babysitters", slug), { availableManual: !!on }, { merge: true });
+      await setDoc(doc(db, "babysitters", slug), { availableManual: !!on, availUpdatedAt: serverTimestamp(), availUpdatedBy: currentUserEmail || "" }, { merge: true });
       logActivity(on ? "Pinned as available" : "Removed from available list", "", slug);
       // The babysitters listener refreshes babysitterDocs and re-renders the grid + Available tab.
       if (viewMode === "available") loadAvailable();
@@ -6004,6 +6035,7 @@ function setTabLoading(containerId, on) {
       </div>
       ${cvBlock}
       ${isAdmin ? `<div class="flex justify-end mt-3"><button id="avc-edit" type="button" class="text-xs font-semibold underline muted2">Edit details and CV</button></div>` : ""}
+      ${(isAdmin || isOps) && u.availableManual ? `<button id="avc-unpin" type="button" class="w-full mt-3 h-10 px-3 rounded-lg text-sm font-semibold" style="background:var(--surface);color:var(--text);border:1px solid var(--border)">Take her off the available list</button>` : ""}
     </div>`;
     document.body.appendChild(overlay);
     const close = () => overlay.remove();
@@ -6016,16 +6048,17 @@ function setTabLoading(containerId, on) {
     const slug = u.slug || idKey(name);
     const ed = overlay.querySelector("#avc-edit"); if (ed) ed.addEventListener("click", () => { close(); openAvailManage(slug, false); });
     const ad = overlay.querySelector("#avc-addcv"); if (ad) ad.addEventListener("click", () => { close(); openAvailManage(slug, false); });
+    const un = overlay.querySelector("#avc-unpin"); if (un) un.addEventListener("click", async () => { if (!confirm("Take " + (name || "her") + " off the available list?")) return; close(); await setAvailManual(slug, false); });
   }
 
   // Admin: manage availability + the extra fields (shift prefs, experience, CV) for a babysitter.
   // openAvailManage(slug, true) = "Post as available": that babysitter preselected and pinned, ready for her CV link.
   function openAvailManage(presetSlug, post) {
-    if (!isAdmin) return;
+    if (!(isAdmin || isOps)) return;
     presetSlug = typeof presetSlug === "string" ? presetSlug : "";
     post = post === true;
     const roster = Object.values(babysitterDocs).filter(d => d.active !== false).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
-    if (presetSlug && !roster.some(d => d.slug === presetSlug)) {
+    if (presetSlug && !isOps && !roster.some(d => d.slug === presetSlug)) {
       const bu = bsUniverse[presetSlug] || {};
       roster.unshift({ slug: presetSlug, name: (babysitterDocs[presetSlug] || {}).name || bu.name || presetSlug, _new: !babysitterDocs[presetSlug] });
     }
@@ -6058,6 +6091,8 @@ function setTabLoading(containerId, on) {
     overlay.addEventListener("click", e => { if(e.target===overlay) close(); });
     const pick = overlay.querySelector("#avm-pick");
     const cvIn = overlay.querySelector("#avm-cv"), cvTest = overlay.querySelector("#avm-cv-test"), cvHint = overlay.querySelector("#avm-cv-hint");
+    // Ops Associates set availability and shifts only; experience and CV are profile details (admins).
+    if (isOps) { [overlay.querySelector("#avm-exp"), cvIn].forEach(el => { const box = el && el.closest(".mb-3"); if (box) box.style.display = "none"; }); }
     const cvCheck = () => {
       const v = cvIn.value.trim(), ok = safeCvUrl(v);
       cvTest.classList.toggle("hidden", !ok); if (ok) cvTest.href = ok;
@@ -6082,6 +6117,15 @@ function setTabLoading(containerId, on) {
       const slug = pick.value; if (!slug) return;
       const shiftPrefs = [...overlay.querySelectorAll(".avm-shift:checked")].map(c=>c.value);
       const cvRaw = overlay.querySelector("#avm-cv").value.trim();
+      if (isOps) {
+        try {
+          await setDoc(doc(db, "babysitters", slug), { availableManual: overlay.querySelector("#avm-avail").checked, shiftPrefs,
+            availUpdatedAt: serverTimestamp(), availUpdatedBy: currentUserEmail || "" }, { merge: true });
+          logActivity(overlay.querySelector("#avm-avail").checked ? "Posted as available" : "Removed from available list", "", slug);
+          close(); loadAvailable();
+        } catch (e) { console.error("avm save (ops):", e); alert("Could not save (" + (e.code || e.message) + ")."); }
+        return;
+      }
       if (cvRaw && !safeCvUrl(cvRaw)) { cvCheck(); cvIn.focus(); return; }
       const rec = {
         availableManual: overlay.querySelector("#avm-avail").checked,
@@ -6208,7 +6252,7 @@ function setTabLoading(containerId, on) {
     return d.getUTCFullYear() + "-W" + String(week).padStart(2,"0");
   }
   function loadAnalytics(force) {
-    if (!isAdmin) return;
+    if (!isAdmin && !isOps) return;
     // Default the range to Jan 1 this year → today, on first open.
     const fromEl = document.getElementById("an-from"), toEl = document.getElementById("an-to");
     if (!fromEl.value) fromEl.value = new Date(nowR().getFullYear(), 0, 1).toISOString().slice(0,10);
@@ -6814,7 +6858,7 @@ function setTabLoading(containerId, on) {
     return key ? ACTION_COLOR[key] : "#64748b";
   }
   function renderActivity() {
-    if (!isAdmin) { document.getElementById("activity-list").innerHTML = '<div class="p-6 text-center muted2 text-sm">Activity log is available to admins only.</div>'; return; }
+    if (!isAdmin && !isOps) { document.getElementById("activity-list").innerHTML = '<div class="p-6 text-center muted2 text-sm">Activity log is available to admins only.</div>'; return; }
     const q = activitySearch.trim().toLowerCase();
     const rows = activityLog
       .slice()
@@ -6901,7 +6945,7 @@ function setTabLoading(containerId, on) {
   }
   const tktWho = (t, m) => m.role === "ops" ? (m.by || "Ops") : (agencyDisplay(t.homecare) || m.by || "Home care");
   const tktMine = m => !!m.by && m.by === currentUserEmail;
-  const tktCanEdit = m => !m.removed && (isStaff || tktMine(m));
+  const tktCanEdit = m => !m.removed && ((isStaff && !isOps) || tktMine(m));
   function renderTicketMessages(t) {
     let lastDay = "";
     return (t.messages || []).map((m, i) => {
@@ -6920,7 +6964,7 @@ function setTabLoading(containerId, on) {
       const bar = tktReactFor && tktReactFor.tid === t.id && tktReactFor.i === i ? `<div class="tkt-react-bar">${TKT_REACTS.map(e => `<button type="button" class="tkt-react-pick" data-e="${e}">${e}</button>`).join("")}</div>` : "";
       const acts = editing || m.removed ? "" : `<div class="tkt-acts">
           <button type="button" data-act="react" title="React">😊</button><button type="button" data-act="reply" title="Reply to this message">↩ Reply</button><button type="button" data-act="copy" title="Copy text">Copy</button>
-          ${tktCanEdit(m) ? `<button type="button" data-act="edit">Edit</button><button type="button" data-act="delete" style="color:#dc2626">Delete</button>` : ""}</div>`;
+          ${tktCanEdit(m) ? `<button type="button" data-act="edit">Edit</button>${isOps ? "" : `<button type="button" data-act="delete" style="color:#dc2626">Delete</button>`}` : ""}</div>`;
       const meta = `<div class="tkt-meta">${escapeHtml(tktWho(t, m))} · ${escapeHtml(fmtRelative(ms))}${m.editedAt && !m.removed ? ` · <span title="Edited ${escapeHtml(fmtRelative(_tsMs(m.editedAt)))}${m.editedBy ? " by " + escapeHtml(m.editedBy) : ""}">edited</span>` : ""}</div>`;
       return dayHTML + `<div class="tkt-row ${side}" data-i="${i}">${bubble}${reacts}${bar}${meta}${acts}</div>`;
     }).join("");
@@ -6949,6 +6993,7 @@ function setTabLoading(containerId, on) {
         else if (act === "copy") { const ok = await copyToClipboard(m.text || ""); b.textContent = ok ? "Copied ✓" : "Copy failed"; setTimeout(() => { b.textContent = "Copy"; }, 1400); }
         else if (act === "edit") { tktEditing = { tid: t.id, i }; tktEditDraft = m.text || ""; renderTicketChat(t.id); const ta = document.querySelector("#tkt-chat-body .tkt-edit-ta"); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
         else if (act === "delete") {
+          if (isOps) return;
           if (!confirm("Delete this message? Everyone on the ticket will see that a message was removed.")) return;
           try { await tktMutate(t.id, i, x => ({ ...x, text: "", removed: true, removedBy: currentUserEmail || "", removedAt: new Date().toISOString(), reactions: {} })); logActivity("Ticket message removed", t.orderId || "", "ticket " + t.id); }
           catch (err) { alert("Couldn't delete the message (" + (err.code || err.message) + ")."); }
@@ -7332,7 +7377,7 @@ function setTabLoading(containerId, on) {
             <div class="text-[11px] muted2 truncate">${u.schedule?escapeHtml(u.schedule):""}${u.schedule && (u.deployedCities||[]).length ? " · " : ""}${citiesLine(u) || (u.schedule ? "" : "—")}</div></div>
           <div class="flex items-center gap-1.5 shrink-0">${currentBadge}${iqamaBadge}</div>
           <span class="text-xs font-medium shrink-0 ${u.active?"text-emerald-600":"muted2"}">${u.active?"Active":"Inactive"}</span>
-          ${isAdmin ? `<button class="avpin-btn shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:${u.availableManual?'rgba(16,185,129,.15)':'var(--surface)'};color:${u.availableManual?'#10b981':'var(--text-2)'};border:1px solid ${u.availableManual?'rgba(16,185,129,.4)':'var(--border)'}" data-slug="${u.slug}" data-on="${u.availableManual?'1':'0'}" title="Pin as available for sales to offer">${u.availableManual?'✓ Available':'Pin available'}</button>` : ""}
+          ${isAdmin || isOps ? `<button class="avpin-btn shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:${u.availableManual?'rgba(16,185,129,.15)':'var(--surface)'};color:${u.availableManual?'#10b981':'var(--text-2)'};border:1px solid ${u.availableManual?'rgba(16,185,129,.4)':'var(--border)'}" data-slug="${u.slug}" data-on="${u.availableManual?'1':'0'}" title="Pin as available for sales to offer">${u.availableManual?'✓ Available':'Pin available'}</button>` : ""}
           ${canPublish ? `<button class="pub-btn shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:var(--gold-soft);color:var(--gold-dark);border:1px solid var(--gold-soft-bd)" data-slug="${u.slug}" data-name="${escapeHtml(u.name)}" data-agency="${escapeHtml(u.agency||"")}" data-city="${escapeHtml(u.city||"")}" title="Publish to public gallery">Share ↗</button>` : ""}
           ${(isAdmin || isHomecare) ? `<div class="switch" draggable="false" data-on="${u.active}" data-slug="${u.slug}" data-name="${escapeHtml(u.name)}" data-agency="${escapeHtml(u.agency||"")}" data-city="${escapeHtml(u.city||"")}" role="switch" aria-checked="${u.active}" title="Toggle active"><span class="knob"></span></div>` : ""}
         </div>`;
@@ -7892,10 +7937,12 @@ function setTabLoading(containerId, on) {
   function setView(mode) {
     if (isHomecare && !["day","week","range","tickets","neworders"].includes(mode)) mode = "day";      // homecare partners
     if (isB2B && !["day","week","range"].includes(mode)) mode = "day";                                // B2B partner clients
-    if (!isAdmin && ["compliance","revenue","activity","analytics","profiles","incentives"].includes(mode)) mode = "day";
+    if (!isAdmin && ["compliance","revenue","activity","analytics","profiles","incentives"].includes(mode)
+        && !(isOps && ["activity","analytics","profiles","incentives"].includes(mode))) mode = "day";   // ops: view these four
     if (!isStaff && mode === "requests") mode = "day";
-    if (!isStaff && mode === "available") mode = "day";
-    if (!isAdmin && mode === "incentives") mode = "day";
+    if (!isStaff && !isViewer && mode === "available") mode = "day";
+    if (isViewer && !["day","week","range","span","utilisation","available"].includes(mode)) mode = "day";   // CX account
+    if (!isAdmin && !isOps && mode === "incentives") mode = "day";
     if (!isStaff && mode === "chats") mode = "day";                                                 // chats: Valeo staff only, never partners
     if (mode !== "chats" && viewMode === "chats") { if (chatMsgsUnsub) { chatMsgsUnsub(); chatMsgsUnsub = null; } try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
     // Tickets + New Orders are for admins and homecare partners only — never support.
@@ -7950,6 +7997,8 @@ function setTabLoading(containerId, on) {
   function canOpen(view) {
     if (isHomecare) return ["day","week","range","utilisation","tickets","neworders"].includes(view);
     if (isB2B) return ["day","week","range"].includes(view);
+    if (isViewer) return ["day","week","range","utilisation","available"].includes(view);
+    if (isOps) return !["compliance","revenue"].includes(view);
     if (currentRole === "support") return !["compliance","revenue","activity","analytics","profiles","incentives","tickets"].includes(view);
     return true; // admin
   }
@@ -7967,7 +8016,7 @@ function setTabLoading(containerId, on) {
     wrap.querySelectorAll(".m-drawer-link[data-view]").forEach(b => b.addEventListener("click", () => setView(b.getAttribute("data-view"))));
 
     // Bottom nav: up to 5 core views the role can open.
-    const coreOrder = isB2B ? ["day","week","range"] : isHomecare
+    const coreOrder = isB2B ? ["day","week","range"] : isViewer ? ["day","week","range","available","utilisation"] : isOps ? ["day","chats","tickets","available","neworders"] : isHomecare
       ? ["day","neworders","tickets","utilisation","week"]
       : (currentRole === "support"
           ? ["day","neworders","available","requests","utilisation"]
@@ -8033,7 +8082,7 @@ function setTabLoading(containerId, on) {
   document.addEventListener("change", async (e) => {
     const sel = e.target && e.target.closest ? e.target.closest(".eng-tag-select") : null;
     if (!sel) return;
-    if (!(isAdmin || isStaff || isHomecare)) return;
+    if (isOps || !(isAdmin || isStaff || isHomecare)) return;
     if (isHomecare && (sel.getAttribute("data-agency")||"").toLowerCase() !== (currentAgency||"").toLowerCase()) return;
     const raw = sel.value;
     const isAuto = raw === "__auto";
@@ -8477,7 +8526,7 @@ function setTabLoading(containerId, on) {
   let appStarted = false;
   function startApp() {
     if (appStarted) return; appStarted = true;
-    if (!isB2B) { startTicketsListener(); startNewOrdersListener(); }   // partner clients: bookings only
+    if (!isB2B && !isViewer) { startTicketsListener(); startNewOrdersListener(); }   // partner clients + CX account: bookings only
     startRequestsListener();
     // Background: compute the unassigned-orders count so the tab's red dot shows immediately (staff only).
     if (isStaff) { setTimeout(() => { loadUnassigned().catch(()=>{}); }, 3000); }
@@ -8487,9 +8536,9 @@ function setTabLoading(containerId, on) {
       const m = (location.hash || "").match(/^#chats(?:=([A-Za-z0-9]{16,40}))?$/);
       if (m) { if (m[1]) chatSel = m[1]; setTimeout(() => setView("chats"), 300); }
     }
-    if (!isB2B) startCostListeners();
-    // Admin-only audit trail listener (rules restrict reads to admins).
-    if (isAdmin) {
+    if (!isB2B && !isOps && !isViewer) startCostListeners();   // cost sheets: revenue only
+    // Audit trail listener: admins and Ops Associates (rules restrict reads to them).
+    if (isAdmin || isOps) {
       try {
         onSnapshot(query(collection(db, ACTIVITY_COLLECTION), orderBy("at", "desc"), limit(500)), (snap) => {
           const out = []; snap.forEach(r => out.push({ id: r.id, ...r.data() }));
@@ -8647,6 +8696,9 @@ function setTabLoading(containerId, on) {
   let currentRole = "homecare";
   let currentAgency = "";
   let isAdmin = false, isStaff = false, isHomecare = false, canPublish = false;
+  // Ops Associate (claim role "ops"): part of the team (isStaff) but canManage stays false: no deletes, no access
+  // controls, no status marks. CX shared account (claim role "viewer"): calendar + Available, read-only.
+  let isOps = false, isViewer = false, canManage = false;
   // B2B partner client (e.g. Mumzworld): read-only Day/Week/Range for their own bookings only.
   // Set with Cloud Shell: role "b2b" + partner "<exact b2bPartnerName value>".
   let isB2B = false, currentB2B = "";
@@ -8736,11 +8788,14 @@ function setTabLoading(containerId, on) {
       let claimRole = null, claimAgency = "", claimPartner = "";
       try { const _r = await user.getIdTokenResult(true); claimRole = _r.claims.role || null; claimAgency = _r.claims.agency || ""; claimPartner = typeof _r.claims.partner === "string" ? _r.claims.partner.trim() : ""; canPublish = (claimRole === "admin") || _r.claims.canPublish === true; }
       catch(e){ canPublish = false; }
-      currentRole = (claimRole === "admin" || claimRole === "support" || claimRole === "homecare" || claimRole === "b2b")
+      currentRole = (claimRole === "admin" || claimRole === "support" || claimRole === "homecare" || claimRole === "b2b" || claimRole === "ops" || claimRole === "viewer")
         ? claimRole
         : roleOf(currentUserEmail);   // fallback for accounts without a claim yet
       isAdmin  = currentRole === "admin";
-      isStaff  = currentRole === "admin" || currentRole === "support";
+      isOps    = currentRole === "ops";
+      isViewer = currentRole === "viewer";
+      isStaff  = currentRole === "admin" || currentRole === "support" || isOps;
+      canManage = currentRole === "admin" || currentRole === "support";
       isHomecare = currentRole === "homecare";
       isB2B = currentRole === "b2b";
       currentB2B = isB2B ? claimPartner : "";
@@ -8749,14 +8804,14 @@ function setTabLoading(containerId, on) {
       document.body.classList.toggle("can-publish", canPublish);
       // Agency comes from the claim (set via Cloud Shell); hardcoded map is only a fallback.
       currentAgency = isHomecare ? (claimAgency || HOMECARE_AGENCY[currentUserEmail.toLowerCase()] || "") : "";
-      document.body.classList.remove("role-admin", "role-support", "role-homecare", "role-b2b", "viewer");
+      document.body.classList.remove("role-admin", "role-support", "role-homecare", "role-b2b", "role-ops", "role-viewer", "viewer");
       document.body.classList.add("role-" + currentRole);
       try { buildMobileNav(); } catch(e){ console.warn("mobile nav:", e); }
       if (!isAdmin) document.body.classList.add("viewer");   // .admin-only stays admin-exclusive
       loginOverlay.classList.add("hidden");
       const so = document.getElementById("signout-btn");
       so.classList.remove("hidden");
-      const roleLabel = isAdmin ? "admin" : (isStaff ? "support" : isB2B ? ("partner · " + currentB2B) : ("homecare" + (currentAgency ? " · " + currentAgency : "")));
+      const roleLabel = isAdmin ? "admin" : isOps ? "ops associate" : isViewer ? "view only" : (isStaff ? "support" : isB2B ? ("partner · " + currentB2B) : ("homecare" + (currentAgency ? " · " + currentAgency : "")));
       so.title = "Sign out (" + (user.email || "") + " · " + roleLabel + ")";
       // Header co-brand badge: homecare partners see "Valeo <> {partner}".
       { const cb = document.getElementById("cobrand-badge");
