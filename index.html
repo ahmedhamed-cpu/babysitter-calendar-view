@@ -149,6 +149,7 @@
   body.role-viewer #new-ticket-btn, body.role-viewer #modal-open-ticket, body.role-viewer #modal-start-chat, body.role-viewer #modal-call-nurse,
   body.role-viewer #modal-wa-nurse, body.role-viewer #modal-phone-row, body.role-viewer #no-new-btn { display:none !important; }
   body:not(.role-admin):not(.role-ops) .avail-post { display:none !important; }
+  body.role-viewer #pw-btn, body.role-viewer .pw-link { display:none !important; }   /* shared CX login: admins change it */
   /* Admin/staff: the header date shimmers in a continuous loop — subtle design polish. */
   @keyframes dateShimmer { 0% { background-position: 200% center; } 100% { background-position: -200% center; } }
   body:not(.role-homecare) #subtitle {
@@ -553,6 +554,7 @@
         <button id="new-ticket-btn" title="Raise a general ticket" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium">&#43; Ticket</button>
         <button id="activity-btn" title="View activity log" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium ops-ok">Activity</button>
         <button id="analytics-btn" title="View analytics" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium ops-ok">Analytics</button>
+        <button id="pw-btn" title="Change my password" class="nav-btn h-9 w-9 rounded-lg border brd flex items-center justify-center text-base hidden">&#128273;</button>
         <button id="signout-btn" title="Sign out" class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium hidden">Sign out</button>
       </div>
     </div>
@@ -588,6 +590,7 @@
       <button id="m-app" class="m-drawer-link">📲 App &amp; phone alerts</button>
       <button id="m-theme" class="m-drawer-link">🌙 Toggle theme</button>
       <button id="m-whoami" class="m-drawer-link">👤 My role</button>
+      <button id="m-password" class="m-drawer-link pw-link">🔑 Change password</button>
       <button id="m-signout" class="m-drawer-link" style="color:#ef4444">Sign out</button>
     </div>
   </nav>
@@ -1375,8 +1378,8 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc, getDoc, getDocs, deleteDoc, arrayUnion, serverTimestamp, query, where, orderBy, limit, limitToLast, addDoc, writeBatch, Timestamp, deleteField } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+  import { getFirestore, collection, onSnapshot, doc, updateDoc, setDoc, getDoc, getDocs, deleteDoc, arrayUnion, serverTimestamp, query, where, orderBy, limit, limitToLast, addDoc, writeBatch, Timestamp, deleteField, runTransaction } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail, EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
   const firebaseConfig = {
     apiKey: "AIzaSyB5OShyCIKMqu5RijdCKhohu4uB7yzARIY",
     authDomain: "bs-calendar-view.firebaseapp.com",
@@ -5808,29 +5811,7 @@ function setTabLoading(containerId, on) {
     try { rows = await fetchPeriod(today, hiKey); }
     catch(e){ console.warn("available fetch:", e); listEl.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">Could not load bookings.</div>'; return; }
 
-    // Which babysitters have an upcoming booking (from now onward, active statuses only)?
-    const now = nowR();
-    const busyMap = {};   // idKey -> { count, next, last, tier, name }
-    const TIER_RANK = { Monthly:3, Weekly:2, Daily:1 };
-    rows.forEach(b => {
-      if (!passStatus(b)) return;                       // ignore cancelled/void
-      // Babysitting bookings only — medical orders don't make a babysitter "busy".
-      const sub = subcategoryOf(b.data);
-      if (!(sub === "Babysitter" || sub === "Elderly Care")) return;
-      const dt = parseSlotDateTime(b.data);
-      if (!dt || dt < now) return;                      // only genuinely upcoming
-      const nurse = fieldVal(b.data, FIELD.nurseName) || "";
-      const k = idKey(nurse);
-      if (!k) return;
-      const tier = fieldVal(b.data, ["Booking Duration Tier","bookingTier","Booking Tier"]) || "Daily";
-      const cur = busyMap[k] || { count:0, next:null, last:null, tier:"Daily", name:nurse };
-      if (!cur.name && nurse) cur.name = nurse;
-      cur.count++;
-      if (!cur.next || dt < cur.next) cur.next = dt;     // earliest upcoming
-      if (!cur.last || dt > cur.last) cur.last = dt;     // latest upcoming (end date)
-      if ((TIER_RANK[tier]||1) > (TIER_RANK[cur.tier]||1)) cur.tier = tier;
-      busyMap[k] = cur;
-    });
+    const busyMap = availBusyMap(rows);   // idKey -> { count, next, last, tier, name, order }
 
     // BABYSITTERS ONLY: restrict to people in the curated `babysitters` roster collection
     // (medical nurses appear only via bookings, never in this roster). Active profiles only.
@@ -5872,10 +5853,82 @@ function setTabLoading(containerId, on) {
     free.sort((a,b)=> (b.availableManual?1:0)-(a.availableManual?1:0) || a.name.localeCompare(b.name));
     busy.sort((a,b)=>(a.next?.getTime()||0)-(b.next?.getTime()||0));
     avData = { free, busy };
+    availAutoRemoveSoon();
     const bookable = free.filter(u => u.availableManual);
     const badge = document.getElementById("available-badge");
     if (badge){ if(bookable.length){ badge.textContent=bookable.length; badge.classList.remove("hidden"); } else badge.classList.add("hidden"); }
     renderAvailable();
+  }
+
+  // Who is booked: an active babysitting / elderly-care booking today (even if it already started) or later.
+  function availBusyMap(rows) {
+    const now = nowR(), today = dateKey(now);
+    const busyMap = {};   // idKey -> { count, next, last, tier, name, order }
+    const TIER_RANK = { Monthly:3, Weekly:2, Daily:1 };
+    (rows || []).forEach(b => {
+      if (!passStatus(b)) return;                       // ignore cancelled/void
+      // Babysitting bookings only: medical orders don't make a babysitter "busy".
+      const sub = subcategoryOf(b.data);
+      if (!(sub === "Babysitter" || sub === "Elderly Care")) return;
+      const dt = parseSlotDateTime(b.data);
+      if (!dt || (dt < now && bDateKey(b) !== today)) return;   // upcoming, or today (she's working today)
+      const nurse = fieldVal(b.data, FIELD.nurseName) || "";
+      const k = idKey(nurse);
+      if (!k) return;
+      const tier = fieldVal(b.data, ["Booking Duration Tier","bookingTier","Booking Tier"]) || "Daily";
+      const cur = busyMap[k] || { count:0, next:null, last:null, tier:"Daily", name:nurse, order:"" };
+      if (!cur.name && nurse) cur.name = nurse;
+      cur.count++;
+      if (!cur.next || dt < cur.next) { cur.next = dt; cur.order = String(fieldVal(b.data, FIELD.orderId) || b.id || ""); }   // earliest
+      if (!cur.last || dt > cur.last) cur.last = dt;     // latest upcoming (end date)
+      if ((TIER_RANK[tier]||1) > (TIER_RANK[cur.tier]||1)) cur.tier = tier;
+      busyMap[k] = cur;
+    });
+    return busyMap;
+  }
+  const availBookedInfo = name => availBusyMap(allBookings)[idKey(name || "")] || null;
+  const availBookedMsg = (name, bz) => (name || "She") + " is booked" + (bz.last ? " until " + fmtShortDate(bz.last) : "")
+    + ", so she can't be posted as available. Post her once she's free.";
+
+  // Auto-remove: a babysitter posted as available who gets booked is taken off the list, so she doesn't come back
+  // by herself when that booking is over. Runs when new booking data arrives, when the roster changes and when the
+  // Available tab loads, in admin and Ops Associate sessions. A transaction makes sure only one open dashboard
+  // removes her (one Activity entry). Removing her by hand works as before.
+  const availAutoTried = new Set();
+  let availAutoTimer = null;
+  function availAutoRemoveSoon() {
+    if (!(isAdmin || isOps)) return;
+    clearTimeout(availAutoTimer);
+    availAutoTimer = setTimeout(() => { availAutoRemove().catch(e => console.warn("auto-remove:", e && (e.code || e.message))); }, 1500);
+  }
+  async function availAutoRemove() {
+    if (!(isAdmin || isOps) || !allBookings.length) return 0;
+    const pinned = Object.values(babysitterDocs).filter(d => d.availableManual === true && d.active !== false && d.slug);
+    if (!pinned.length) return 0;
+    const busyMap = availBusyMap(allBookings);
+    let n = 0;
+    for (const d of pinned) {
+      const info = busyMap[idKey(d.name || "")];
+      const key = d.slug + "|" + (info ? info.order : "");
+      if (!info || availAutoTried.has(key)) continue;
+      availAutoTried.add(key);
+      try {
+        const ref = doc(db, "babysitters", d.slug);
+        const flipped = await runTransaction(db, async tx => {
+          const snap = await tx.get(ref);
+          if (!snap.exists() || snap.data().availableManual !== true) return false;   // someone else already did it
+          tx.update(ref, { availableManual: false, availUpdatedAt: serverTimestamp(), availUpdatedBy: currentUserEmail || "" });
+          return true;
+        });
+        d.availableManual = false;
+        if (flipped) {
+          n++;
+          logActivity("Auto-removed from available (booked)", info.order || "", (d.name || d.slug) + (info.next ? " · booked " + fmtShortDate(info.next) : ""));
+        }
+      } catch (e) { availAutoTried.delete(key); console.warn("auto-remove:", d.slug, e && (e.code || e.message)); }
+    }
+    if (n && viewMode === "available") loadAvailable();
+    return n;
   }
 
   const SHIFT_LABELS = { morning:"🌅 Morning", evening:"🌆 Evening", overnight:"🌙 Overnight" };
@@ -5964,6 +6017,7 @@ function setTabLoading(containerId, on) {
   // Admin: toggle a babysitter's manual "available" flag on her roster doc.
   async function setAvailManual(slug, on) {
     if (!(isAdmin || isOps) || !slug) return;
+    if (on) { const nm = (babysitterDocs[slug] || {}).name || slug, bz = availBookedInfo(nm); if (bz) { alert(availBookedMsg(nm, bz)); return; } }
     try {
       await setDoc(doc(db, "babysitters", slug), { availableManual: !!on, availUpdatedAt: serverTimestamp(), availUpdatedBy: currentUserEmail || "" }, { merge: true });
       logActivity(on ? "Pinned as available" : "Removed from available list", "", slug);
@@ -6115,6 +6169,10 @@ function setTabLoading(containerId, on) {
     });
     overlay.querySelector("#avm-save").addEventListener("click", async () => {
       const slug = pick.value; if (!slug) return;
+      if (overlay.querySelector("#avm-avail").checked && (babysitterDocs[slug] || {}).availableManual !== true) {
+        const nm = (babysitterDocs[slug] || {}).name || slug, bz = availBookedInfo(nm);
+        if (bz) { alert(availBookedMsg(nm, bz)); return; }
+      }
       const shiftPrefs = [...overlay.querySelectorAll(".avm-shift:checked")].map(c=>c.value);
       const cvRaw = overlay.querySelector("#avm-cv").value.trim();
       if (isOps) {
@@ -8639,6 +8697,7 @@ function setTabLoading(containerId, on) {
       rebuildColors();
       renderGrid();
       try { chatAutoArchiveSchedule(); } catch (e) {}   // daily-booking chats may now be due to close
+      try { availAutoRemoveSoon(); } catch (e) {}       // posted babysitters who just got booked come off Available
     };
     // The n8n sync writes bookings one by one; re-drawing the whole dashboard for each write froze the
     // page. Now: the first load draws immediately, later changes are batched (0.5 s quiet, at most every 3 s).
@@ -8670,6 +8729,7 @@ function setTabLoading(containerId, on) {
       rebuildNameIndex();
       renderGrid();
       if (viewMode === "available") loadAvailable();   // reflect activate/deactivate + edits live
+      availAutoRemoveSoon();
     }, (err) => { console.warn("babysitters listener:", err && err.code); });
 
      rebuildNameIndex();
@@ -8755,6 +8815,62 @@ function setTabLoading(containerId, on) {
     }
   });
   document.getElementById("signout-btn").addEventListener("click", async () => { try { await signOut(auth); } catch (e) {} location.reload(); });
+  // ---------- Change my password (needs the current one; other devices then need the new one) ----------
+  function openPasswordModal() {
+    const u = auth.currentUser;
+    if (!u || !u.email || isViewer) return;
+    let m = document.getElementById("pw-modal");
+    if (!m) {
+      m = document.createElement("div"); m.id = "pw-modal"; m.className = "modal-backdrop hidden"; m.style.zIndex = "70";
+      document.body.appendChild(m);
+      m.addEventListener("click", e => { if (e.target === m || e.target.closest('[data-pw="close"]')) m.classList.add("hidden"); });
+    }
+    const field = (id, label, ac) => `<label class="text-xs muted2 font-semibold" for="${id}">${label}</label>
+      <input id="${id}" type="password" autocomplete="${ac}" class="w-full rounded-lg border brd px-3 py-2 text-sm mb-3" style="background:var(--surface);color:var(--text)">`;
+    m.innerHTML = `<form class="modal-card card rounded-2xl p-5 w-full" style="max-width:400px" id="pw-form" novalidate>
+      <div class="flex items-center justify-between mb-1"><h3 class="font-bold text-lg">&#128273; Change password</h3><button type="button" class="muted2 text-xl leading-none" data-pw="close" aria-label="Close">&times;</button></div>
+      <p class="text-xs muted2 mb-3">${escapeHtml(u.email)}</p>
+      <input type="text" autocomplete="username" value="${escapeHtml(u.email)}" style="display:none" readonly>
+      ${field("pw-cur", "Current password", "current-password")}
+      ${field("pw-new", "New password (at least 8 characters, with a letter and a number)", "new-password")}
+      ${field("pw-new2", "New password again", "new-password")}
+      <label class="text-xs muted2 flex items-center gap-2 mb-3"><input type="checkbox" id="pw-show"> Show passwords</label>
+      <div id="pw-msg" class="text-sm mb-3" style="color:#e11d48"></div>
+      <div class="flex gap-2 justify-end"><button type="button" class="pe-btn" data-pw="close">Cancel</button><button type="submit" class="pe-btn pe-gold" id="pw-save">Change password</button></div>
+      <p class="text-xs muted2 mt-3">Other phones or computers signed in to this account will ask for the new password.</p></form>`;
+    m.classList.remove("hidden");
+    const $p = id => document.getElementById(id), msg = (t, okc) => { const x = $p("pw-msg"); x.style.color = okc ? "#059669" : "#e11d48"; x.textContent = t; };
+    setTimeout(() => $p("pw-cur").focus(), 50);
+    $p("pw-show").addEventListener("change", e => ["pw-cur", "pw-new", "pw-new2"].forEach(id => { $p(id).type = e.target.checked ? "text" : "password"; }));
+    $p("pw-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const cur = $p("pw-cur").value, nw = $p("pw-new").value, nw2 = $p("pw-new2").value;
+      if (!cur) { msg("Enter your current password."); $p("pw-cur").focus(); return; }
+      if (nw.length < 8 || !/[A-Za-z]/.test(nw) || !/[0-9]/.test(nw)) { msg("The new password needs at least 8 characters, with a letter and a number."); $p("pw-new").focus(); return; }
+      if (nw !== nw2) { msg("The two new passwords don't match."); $p("pw-new2").focus(); return; }
+      if (nw === cur) { msg("The new password is the same as the current one."); $p("pw-new").focus(); return; }
+      const btn = $p("pw-save"); btn.disabled = true; msg("");
+      try {
+        await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email, cur));
+        await updatePassword(u, nw);
+        logActivity("Password changed", "", u.email);
+        $p("pw-form").innerHTML = `<div class="text-center py-4"><div class="text-3xl mb-2">&#9989;</div><div class="font-bold mb-1">Password changed</div>
+          <p class="text-sm muted2 mb-4">Use the new password next time you sign in.</p><button type="button" class="pe-btn pe-gold" data-pw="close">Done</button></div>`;
+      } catch (err) {
+        btn.disabled = false;
+        const c = String(err && err.code || "");
+        msg(/wrong-password|invalid-credential|invalid-login-credentials/.test(c) ? "Your current password isn't right."
+          : /too-many-requests/.test(c) ? "Too many tries. Wait a few minutes, then try again."
+          : /weak-password/.test(c) ? "That password is too weak. Try a longer one."
+          : /requires-recent-login/.test(c) ? "Please sign out, sign in again, then change your password."
+          : /network/.test(c) ? "No connection. Check your internet and try again."
+          : "Couldn't change the password (" + (c || (err && err.message) || "error") + ").");
+      }
+    });
+  }
+  document.getElementById("pw-btn").addEventListener("click", openPasswordModal);
+  { const mp = document.getElementById("m-password"); if (mp) mp.addEventListener("click", () => { closeMobileDrawer(); openPasswordModal(); }); }
+
   document.getElementById("whoami-btn").addEventListener("click", async () => {
     const u = auth.currentUser;
     if (!u) { alert("Not signed in."); return; }
@@ -8811,6 +8927,7 @@ function setTabLoading(containerId, on) {
       loginOverlay.classList.add("hidden");
       const so = document.getElementById("signout-btn");
       so.classList.remove("hidden");
+      document.getElementById("pw-btn").classList.remove("hidden");
       const roleLabel = isAdmin ? "admin" : isOps ? "ops associate" : isViewer ? "view only" : (isStaff ? "support" : isB2B ? ("partner · " + currentB2B) : ("homecare" + (currentAgency ? " · " + currentAgency : "")));
       so.title = "Sign out (" + (user.email || "") + " · " + roleLabel + ")";
       // Header co-brand badge: homecare partners see "Valeo <> {partner}".
@@ -8834,6 +8951,7 @@ function setTabLoading(containerId, on) {
     } else {
       loginOverlay.classList.remove("hidden");
       document.getElementById("signout-btn").classList.add("hidden");
+      document.getElementById("pw-btn").classList.add("hidden");
     }
   });
 </script>
