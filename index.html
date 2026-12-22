@@ -251,7 +251,7 @@
   /* in-dashboard chat alerts */
   #chat-toasts { position:fixed; right:16px; top:76px; z-index:70; display:flex; flex-direction:column; gap:8px; width:min(360px, calc(100vw - 24px)); pointer-events:none; }
   .chat-toast { pointer-events:auto; background:var(--card); color:var(--text); border:1px solid var(--border); border-left:4px solid var(--gold); border-radius:14px; box-shadow:0 12px 32px rgba(0,0,0,.18); padding:10px 12px; animation:chatToastIn .2s ease-out; }
-  .chat-toast.warn { border-left-color:#f59e0b; } .chat-toast.req { border-left-color:#dc2626; }
+  .chat-toast.warn { border-left-color:#f59e0b; } .chat-toast.req { border-left-color:#dc2626; } .chat-toast.tkt { border-left-color:#6366f1; }
   @keyframes chatToastIn { from { transform:translateY(8px); opacity:0; } to { transform:none; opacity:1; } }
   @media (max-width:768px) { #chat-toasts { left:12px; right:12px; width:auto; top:12px; } }
   /* quick replies */
@@ -512,12 +512,27 @@
       <img src="data:image/png;base64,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" alt="Valeo Health" class="h-11 w-auto" />
       <h1 class="text-lg font-semibold text-center" style="color:var(--text)">KSA - Ops Dashboard</h1>
       <p class="text-sm muted2 text-center mb-6">Sign in to continue</p>
+      <div id="login-main">
       <input id="login-email" type="email" autocomplete="username" placeholder="Email" class="w-full h-11 px-3 mb-3 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)" />
       <input id="login-password" type="password" autocomplete="current-password" placeholder="Password" class="w-full h-11 px-3 mb-4 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)" />
       <button id="login-btn" class="w-full h-11 rounded-lg font-semibold" style="background:var(--gold);color:#3a2f00">Sign in</button>
       <button id="forgot-btn" class="w-full text-center text-xs muted2 mt-3 hover:underline">Forgot password?</button>
       <p id="login-error" class="text-sm text-rose-600 mt-3 text-center hidden"></p>
       <p id="login-info" class="text-sm text-emerald-600 mt-3 text-center hidden"></p>
+      </div>
+      <!-- Dashboard logins aren't real mailboxes, so a reset link can't reach them: the request goes to the admins instead. -->
+      <div id="pwreq" class="hidden">
+        <div class="text-sm font-semibold mb-1" style="color:var(--text)">Ask an admin to reset your password</div>
+        <p class="text-xs muted2 mb-3">Dashboard logins don't receive emails, so a Valeo admin resets it for you and sends you the new password.</p>
+        <input id="pwreq-email" type="email" autocomplete="username" placeholder="Your login email" class="w-full h-10 px-3 mb-2 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)" />
+        <input id="pwreq-name" type="text" autocomplete="name" maxlength="60" placeholder="Your name" class="w-full h-10 px-3 mb-2 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)" />
+        <input id="pwreq-contact" type="text" maxlength="60" placeholder="WhatsApp number or Slack name" class="w-full h-10 px-3 mb-2 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)" />
+        <p class="text-[11px] muted2 mb-3">Where should we send your new password?</p>
+        <input id="pwreq-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" />
+        <button id="pwreq-send" class="w-full h-11 rounded-lg font-semibold" style="background:var(--gold);color:#3a2f00">Send request</button>
+        <button id="pwreq-back" class="w-full text-center text-xs muted2 mt-3 hover:underline">Back to sign in</button>
+        <p id="pwreq-msg" class="text-sm mt-3 text-center hidden"></p>
+      </div>
     </div>
   </div>
 
@@ -1148,6 +1163,7 @@
       <input id="tkt-search" type="text" placeholder="Search ticket #, order ID, name…" class="icon-input h-9 px-3 rounded-lg border brd text-sm" style="min-width:200px" />
       <span id="tkt-count" class="text-xs muted2"></span>
       <button id="tkt-bulk-btn" type="button" class="staff-only h-9 px-3 rounded-lg border brd text-sm font-semibold" title="Select several tickets">☑ Select</button>
+      <button id="tkt-alerts-btn" type="button" class="h-9 px-3 rounded-lg border brd text-sm font-semibold" title="Ticket alerts: sound, pop-ups and phone notifications">🔔 Alerts</button>
     </div>
     <div class="grid gap-3" style="grid-template-columns: minmax(260px, 340px) 1fr;">
       <div class="card rounded-2xl overflow-hidden" style="max-height:70vh;overflow-y:auto"><div id="tkt-bulkbar" class="bulkbar hidden" style="position:sticky;top:0;z-index:2"></div><div id="tkt-list"></div></div>
@@ -1569,6 +1585,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
       createdAt: nowIso, updatedAt: nowIso, messages: [firstMsg]
     });
     logActivity("Ticket opened: " + type.label, (toPartner ? "" : ""), (toPartner ? "to " + pickedAgency + " · " : "") + ticketId);
+    pushTicket(ticketId, "new");
     fetch(TICKET_WEBHOOK, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(payload) }).catch(() => {});
     document.getElementById("gticket-submit").classList.add("hidden");
     document.getElementById("gticket-success-msg").textContent =
@@ -2066,12 +2083,17 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     if (m.isSupported && !(await m.isSupported())) throw new Error("This browser can't receive push notifications.");
     const token = await m.getToken(m.getMessaging(app), { vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
     if (!token) throw new Error("Firebase didn't return a push token.");
-    await setDoc(doc(db, "staffPush", auth.currentUser.uid), { token, email: currentUserEmail || "", role: currentRole, at: serverTimestamp(), ua: navigator.userAgent.slice(0, 120) });
+    if (isHomecare) {
+      if (!currentAgency) throw new Error("Your login isn't linked to a partner yet. Ask Valeo to check your access.");
+      await setDoc(doc(db, "partnerPush", auth.currentUser.uid), { token, email: currentUserEmail || "", role: "homecare", partner: currentAgency, at: serverTimestamp(), ua: navigator.userAgent.slice(0, 120) });
+    } else {
+      await setDoc(doc(db, "staffPush", auth.currentUser.uid), { token, email: currentUserEmail || "", role: currentRole, at: serverTimestamp(), ua: navigator.userAgent.slice(0, 120) });
+    }
     try { localStorage.setItem("ops_push_on", "1"); } catch (e) {}
-    logActivity("Phone alerts turned on", "", currentUserEmail || "");
+    if (isStaff) logActivity("Phone alerts turned on", "", currentUserEmail || "");
   }
   async function staffPushOff() {
-    await deleteDoc(doc(db, "staffPush", auth.currentUser.uid));
+    await deleteDoc(doc(db, isHomecare ? "partnerPush" : "staffPush", auth.currentUser.uid));
     try { localStorage.removeItem("ops_push_on"); } catch (e) {}
   }
   const pushIsOn = () => { try { return localStorage.getItem("ops_push_on") === "1" && "Notification" in window && Notification.permission === "granted"; } catch (e) { return false; } };
@@ -2082,13 +2104,15 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
       document.body.appendChild(m);
       m.addEventListener("click", e => { if (e.target === m || e.target.closest('[data-am="close"]')) m.classList.add("hidden"); });
     }
-    const cfg = isStaff ? await loadAppPushCfg(true) : {};
+    const cfg = (isStaff || isHomecare) ? await loadAppPushCfg(true) : {};
     const sec = (title, body) => `<div class="mt-4 pt-4" style="border-top:1px solid var(--border)"><div class="font-bold text-sm mb-1">${title}</div>${body}</div>`;
     const install = D_STANDALONE ? `<p class="text-sm muted">✅ You're using the app.</p>`
       : dInstallEvt ? `<p class="text-sm muted mb-2">Opens full screen from your Home Screen or desktop, like a normal app.</p><button type="button" class="pe-btn pe-gold" id="am-install">📲 Install ${escapeHtml(STAFF_APP_NAME)}</button>`
       : D_IOS ? `<ol class="text-sm muted" style="padding-inline-start:18px;list-style:decimal;line-height:1.7"><li>In Safari, tap the Share button (square with an arrow).</li><li>Choose <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>${escapeHtml(STAFF_APP_NAME)}</b> from your Home Screen and sign in once.</li></ol>`
       : `<p class="text-sm muted">In Chrome or Edge: the install icon in the address bar, or menu &gt; <b>Install app</b>. On a phone: menu &gt; <b>Add to Home Screen</b>.</p>`;
-    const alerts = !isStaff ? "" : sec("🔔 Phone alerts", `<p class="text-sm muted mb-2">A notification on this device for new chats, contact details shared, family requests, feedback and praise (the same events as Slack). Families and babysitters turn on their own alerts from their chat.</p>
+    const alertsInfo = isHomecare ? "A notification on this device when Valeo opens a ticket for you or replies to one. Everyone on your team turns it on on their own phone or computer."
+      : "A notification on this device for new chats, contact details shared, family requests, feedback, praise and partner tickets (the same events as Slack). Families and babysitters turn on their own alerts from their chat.";
+    const alerts = !(isStaff || isHomecare) ? "" : sec("🔔 Phone alerts", `<p class="text-sm muted mb-2">${alertsInfo}</p>
       <div class="flex flex-wrap gap-2 items-center"><span class="text-sm font-semibold" id="am-status">${pushIsOn() ? "✅ On for this device" : (cfg.vapidKey ? "Off" : "Not set up yet")}</span>
       <button type="button" class="pe-btn pe-gold${pushIsOn() ? " hidden" : ""}" id="am-on">Turn on</button><button type="button" class="pe-btn${pushIsOn() ? "" : " hidden"}" id="am-off">Turn off</button><button type="button" class="pe-btn${pushIsOn() ? "" : " hidden"}" id="am-test">Send me a test</button></div>
       <div id="am-msg" class="text-sm mt-2" style="color:#e11d48"></div>`);
@@ -2099,13 +2123,13 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     m.innerHTML = `<div class="modal-card card rounded-2xl p-5 w-full" style="max-width:480px;max-height:90vh;overflow:auto">
       <div class="flex items-center justify-between mb-1"><h3 class="font-bold text-lg">📲 App &amp; phone alerts</h3><button type="button" class="muted2 text-xl leading-none" data-am="close" aria-label="Close">&times;</button></div>
       <div class="font-bold text-sm mb-1 mt-2">Install the dashboard</div>${install}${alerts}${setup}
-      <p class="text-xs muted2 mt-4">Families and babysitters get the "Valeo Chat" app from the "Get the app" banner in their chat.</p></div>`;
+      ${isStaff ? `<p class="text-xs muted2 mt-4">Families and babysitters get the "Valeo Chat" app from the "Get the app" banner in their chat.</p>` : ""}</div>`;
     m.classList.remove("hidden");
     const $m = id => document.getElementById(id), msg = t => { const x = $m("am-msg"); if (x) x.textContent = t; };
     if ($m("am-install")) $m("am-install").addEventListener("click", async () => { const ev = dInstallEvt; if (!ev) return; dInstallEvt = null; try { ev.prompt(); await ev.userChoice; } catch (x) {} openAppModal(); });
     if ($m("am-on")) $m("am-on").addEventListener("click", async e => { e.target.disabled = true; msg(""); try { await staffPushOn(); openAppModal(); } catch (err) { e.target.disabled = false; msg(err.message || String(err)); } });
     if ($m("am-off")) $m("am-off").addEventListener("click", async () => { try { await staffPushOff(); } catch (err) {} openAppModal(); });
-    if ($m("am-test")) $m("am-test").addEventListener("click", () => { appPushPost({ audience: "staff", event: "test", onlyUid: auth.currentUser.uid, family: "Test", sitter: "" }); msg(""); $m("am-status").textContent = "✅ Test sent: it should arrive in a few seconds"; });
+    if ($m("am-test")) $m("am-test").addEventListener("click", () => { appPushPost({ audience: isHomecare ? "partner" : "staff", event: "test", onlyUid: auth.currentUser.uid, family: "Test", sitter: "" }); msg(""); $m("am-status").textContent = "✅ Test sent: it should arrive in a few seconds"; });
     if ($m("am-save")) $m("am-save").addEventListener("click", async () => {
       const vapid = $m("am-vapid").value.trim(), hook = $m("am-hook").value.trim(), out = $m("am-saved");
       if (vapid && !/^[A-Za-z0-9_-]{60,120}$/.test(vapid)) { out.style.color = "#e11d48"; out.textContent = "That key doesn't look right: copy the whole public key."; return; }
@@ -4033,8 +4057,8 @@ function setTabLoading(containerId, on) {
     if (c && c.status === "archived" && chatFilter !== "archived") { chatFilter = "archived"; const f = document.getElementById("chat-filter"); if (f) f.value = "archived"; }
     selectChat(cid);
   }
-  function chatToast({ key, icon, title, body, kind, cid, onOpen, openLabel }) {
-    if (!chatPrefs.popup) return;
+  function chatToast({ key, icon, title, body, kind, cid, onOpen, openLabel, always }) {
+    if (!chatPrefs.popup && !always) return;
     let box = document.getElementById("chat-toasts");
     if (!box) { box = document.createElement("div"); box.id = "chat-toasts"; box.setAttribute("aria-live", "polite"); document.body.appendChild(box); }
     if (key) box.querySelectorAll(".chat-toast").forEach(t => { if (t.dataset.key === key) t.remove(); });
@@ -7132,25 +7156,117 @@ function setTabLoading(containerId, on) {
   document.addEventListener("click", e => { const p = document.getElementById("tkt-qr-pop"); if (p && !p.classList.contains("hidden") && !e.target.closest("#tkt-qr-pop") && !e.target.closest("#tkt-qr")) tktQrClose(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") { tktQrClose(); if (tktReactFor) { tktReactFor = null; if (activeTicketId) renderTicketChat(activeTicketId); } } });
 
-  // Sound + pop-up when the other side replies on a ticket (staff hear partners; partners hear Valeo).
-  let tktSeen = null;
+  // TICKET ALERTS: a light bell + pop-up in the dashboard, and a desktop notification when the dashboard is in the background.
+  //   Team (admin, support, ops): anything a partner writes, plus a new ticket a colleague opens.
+  //   Partners: anything Valeo writes on their tickets (new tickets and replies).
+  //   Phone alerts (when the dashboard is closed) come from the push workflow; see pushTicket() and the App window.
+  const TKT_PREFS_KEY = "tkt_alert_prefs";
+  let tktPrefs = (() => { const d = { sound: true, popup: true, desktop: true };
+    try { return { ...d, ...(JSON.parse(localStorage.getItem(TKT_PREFS_KEY) || "{}") || {}) }; } catch (e) { return d; } })();
+  const saveTktPrefs = () => { try { localStorage.setItem(TKT_PREFS_KEY, JSON.stringify(tktPrefs)); } catch (e) {} };
+  let tktSeen = null, tktPendingOpen = null;
+  window.__tktBells = 0;
+  // A light double "ding" (bell partials with a soft decay), so tickets sound different from the chat chime.
+  function ticketBell(force) {
+    if (!tktPrefs.sound && !force) return;
+    window.__tktBells++;
+    try {
+      chatAudio = chatAudio || new (window.AudioContext || window.webkitAudioContext)();
+      if (chatAudio.state === "suspended") chatAudio.resume().catch(() => {});
+      const t0 = chatAudio.currentTime + 0.02;
+      [[1568, 0], [2093, 0.2]].forEach(([base, dt]) => {
+        [[1, 0.13, 1.1], [2.76, 0.035, 0.5], [5.4, 0.015, 0.3]].forEach(([mult, vol, len]) => {
+          const o = chatAudio.createOscillator(), g = chatAudio.createGain(), st = t0 + dt;
+          o.type = "sine"; o.frequency.value = base * mult;
+          g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(vol, st + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, st + len);
+          o.connect(g); g.connect(chatAudio.destination); o.start(st); o.stop(st + len + 0.05);
+        });
+      });
+    } catch (e) {}
+  }
   function openTicketFromAlert(id) { try { window.focus(); } catch (e) {} if (viewMode !== "tickets") setView("tickets"); openTicketThread(id); }
+  function ticketDesktop(t, title, body) {
+    if (!tktPrefs.desktop || !("Notification" in window) || Notification.permission !== "granted") return;
+    if (document.visibilityState === "visible" && document.hasFocus()) return;   // the pop-up covers it
+    try {
+      // Same tag as the phone push for this ticket, so a device with both shows one notification, not two.
+      const n = new Notification(title, { body, tag: "tkt-" + t.id, icon: "/app/staff-192.png" });
+      n.onclick = () => { n.close(); openTicketFromAlert(t.id); };
+    } catch (e) {}
+  }
+  function ticketAlert(t, last, isNew) {
+    const fromPartner = last.role === "homecare";
+    const who = fromPartner ? (isStaff ? (agencyDisplay(t.homecare) || "Partner") : "Your team")
+      : isStaff ? "Valeo · " + String(last.by || "").split("@")[0] : "Valeo";
+    const title = `${isNew ? "New ticket" : "Ticket"} #${t.ticketId || t.id}${t.nurse ? " · " + t.nurse : ""}`;
+    const body = who + ": " + String(last.text || t.category || "").slice(0, 140);
+    ticketBell();
+    if (tktPrefs.popup) chatToast({ key: "tkt_" + t.id, icon: isNew ? "🎫" : "💬", kind: "tkt", title, body, always: true,
+      openLabel: "Open ticket", onOpen: () => openTicketFromAlert(t.id) });
+    ticketDesktop(t, (isNew ? "🎫 " : "💬 ") + title, body);
+  }
   function tktAfterSnapshot(out) {
     const first = tktSeen === null, prev = tktSeen || new Map(), next = new Map();
+    const me = String(currentUserEmail || "").toLowerCase();
     out.forEach(t => {
-      const n = (t.messages || []).length; next.set(t.id, n);
+      const msgs = t.messages || [], n = msgs.length; next.set(t.id, n);
       if (first) return;
-      const was = prev.has(t.id) ? prev.get(t.id) : 0;
+      const isNew = !prev.has(t.id), was = isNew ? 0 : prev.get(t.id);
       if (n <= was) return;
-      const last = t.messages[n - 1] || {};
-      const fromOther = isStaff ? last.role === "homecare" : last.role === "ops";
-      if (!fromOther || !last.text) return;
+      const last = msgs[n - 1] || {};
+      if (!last.text || last.removed) return;
+      if (me && String(last.by || "").toLowerCase() === me) return;                 // my own message
+      const fromPartner = last.role === "homecare";
+      const relevant = isStaff ? (fromPartner || (isNew && n === 1)) : !fromPartner;
+      if (!relevant) return;
       if (viewMode === "tickets" && activeTicketId === t.id && document.visibilityState === "visible" && document.hasFocus()) return;
-      chatAlert({ key: "tkt_" + t.id, icon: "🎫", sound: "msg", openLabel: "Open ticket", onOpen: () => openTicketFromAlert(t.id),
-        title: `Ticket #${t.ticketId || t.id}${t.nurse ? " · " + t.nurse : ""}`, body: (isStaff ? (agencyDisplay(t.homecare) || "Partner") : "Valeo") + ": " + String(last.text).slice(0, 140) });
+      ticketAlert(t, last, isNew);
     });
     tktSeen = next;
+    if (tktPendingOpen && out.some(t => t.id === tktPendingOpen)) { const id = tktPendingOpen; tktPendingOpen = null; setTimeout(() => openTicketFromAlert(id), 250); }
   }
+  // Tell the push workflow a ticket changed; it reads the ticket itself and decides who gets a phone alert.
+  function pushTicket(ticketId, event) { if (ticketId) appPushPost({ audience: "ticket", ticketId: String(ticketId), event: event || "reply" }); }
+  // Opening a ticket from a phone or desktop notification (#tickets=<id>), also while the dashboard is already open.
+  window.addEventListener("hashchange", () => {
+    const tm = (location.hash || "").match(/^#tickets=([A-Za-z0-9_.-]{1,120})$/);
+    if (tm && !isB2B && !isViewer) { if (allTickets.some(t => t.id === tm[1])) openTicketFromAlert(tm[1]); else { tktPendingOpen = tm[1]; if (viewMode !== "tickets") setView("tickets"); } return; }
+    const cm = (location.hash || "").match(/^#chats=([A-Za-z0-9]{16,40})$/);
+    if (cm && isStaff && typeof chatOpenFromAlert === "function") chatOpenFromAlert(cm[1]);
+  });
+  function openTicketAlertSettings() {
+    const overlay = document.createElement("div");
+    overlay.className = "modal-backdrop"; overlay.style.display = "flex"; overlay.id = "tkt-alert-modal";
+    const can = "Notification" in window, perm = can ? Notification.permission : "unsupported";
+    overlay.innerHTML = `<div class="modal-card card rounded-2xl p-5 w-full" style="max-width:420px">
+      <div class="flex items-center justify-between mb-1"><h3 class="font-bold text-lg">🔔 Ticket alerts</h3><button id="tal-close" class="muted2 text-xl leading-none">&times;</button></div>
+      <p class="text-xs muted2 mb-3">${isStaff ? "You're alerted when a partner opens or replies to a ticket, and when a colleague opens a new one." : "You're alerted when Valeo opens a ticket for you or replies to one."} These work on this device while the dashboard is open. Each person sets their own.</p>
+      <label class="flex items-center gap-2 text-sm mb-2"><input type="checkbox" id="tal-sound" ${tktPrefs.sound ? "checked" : ""}/> Ring a bell for new tickets and replies</label>
+      <label class="flex items-center gap-2 text-sm mb-2"><input type="checkbox" id="tal-popup" ${tktPrefs.popup ? "checked" : ""}/> Show a pop-up in the dashboard</label>
+      <label class="flex items-center gap-2 text-sm mb-1"><input type="checkbox" id="tal-desktop" ${tktPrefs.desktop && perm === "granted" ? "checked" : ""} ${can ? "" : "disabled"}/> Desktop notifications when the dashboard is in the background</label>
+      <div id="tal-perm" class="text-[11px] muted2 mb-3 ml-6">${!can ? "This browser doesn't support desktop notifications." : perm === "denied" ? "Notifications are blocked for this site. Allow them in the browser's site settings (padlock icon)." : ""}</div>
+      <div class="rounded-xl p-3 mb-4 text-sm" style="background:var(--surface);border:1px solid var(--border)"><div class="font-semibold mb-1">📲 Phone alerts</div>
+        <div class="text-xs muted2 mb-2">Get a notification on your phone or computer even when the dashboard is closed.</div>
+        <button id="tal-phone" type="button" class="h-8 px-3 rounded-lg border brd text-xs font-semibold">${pushIsOn() ? "✅ On for this device: manage" : "Set up phone alerts"}</button></div>
+      <div class="flex gap-2"><button id="tal-test" type="button" class="flex-1 h-9 rounded-lg border brd text-sm font-semibold">Test alert</button>
+        <button id="tal-save" type="button" class="flex-1 h-9 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">Done</button></div>
+    </div>`;
+    document.body.appendChild(overlay);
+    const g = id => overlay.querySelector("#" + id);
+    const apply = () => { tktPrefs.sound = g("tal-sound").checked; tktPrefs.popup = g("tal-popup").checked; tktPrefs.desktop = g("tal-desktop").checked; saveTktPrefs(); };
+    const close = () => { apply(); overlay.remove(); };
+    g("tal-close").addEventListener("click", close); g("tal-save").addEventListener("click", close);
+    overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+    g("tal-desktop").addEventListener("change", async e => {
+      if (!e.target.checked || !can) return;
+      try { const r = await Notification.requestPermission(); if (r !== "granted") { e.target.checked = false; g("tal-perm").textContent = "Notifications are blocked for this site. Allow them in the browser's site settings (padlock icon)."; } else g("tal-perm").textContent = ""; }
+      catch (err) { e.target.checked = false; }
+    });
+    g("tal-phone").addEventListener("click", () => { close(); openAppModal(); });
+    g("tal-test").addEventListener("click", () => { apply(); ticketBell(true);
+      if (tktPrefs.popup) chatToast({ key: "tkt_test", icon: "🎫", kind: "tkt", always: true, title: "Test ticket alert", body: "This is how new tickets and replies will look and sound." }); });
+  }
+  { const b = document.getElementById("tkt-alerts-btn"); if (b) b.addEventListener("click", openTicketAlertSettings); }
 
   // Bulk select tickets (staff): resolve, reopen, delete (admin).
   let tktBulk = false, tktShownIds = [];
@@ -7211,6 +7327,7 @@ function setTabLoading(containerId, on) {
       if (isStaff) { upd.status = "open"; }                                  // staff may reopen on reply
       else if (currentAgency) { upd.homecare = currentAgency; }              // homecare: normalize agency, no status change
       await updateDoc(doc(db, "tickets", activeTicketId), upd);
+      pushTicket(activeTicketId, "reply");
     } catch (e) { console.error(e); alert("Couldn't send reply. If 'permission-denied', publish the tickets rules."); ta.value = text; }
   }
   document.getElementById("tkt-send").addEventListener("click", sendTicketReply);
@@ -7691,6 +7808,7 @@ function setTabLoading(containerId, on) {
       });
       fetch(TICKET_WEBHOOK, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(payload) }).catch(() => {});
       logActivity("Ticket to partner: " + reason, orderId, "to " + partner + " · " + ticketId);
+      pushTicket(ticketId, "new");
       note.textContent = "\u2713 Sent to " + partner + ". They'll be emailed.";
       note.className = "text-xs mt-1"; note.style.color = "#10b981"; note.classList.remove("hidden");
       document.getElementById("flag-message").value = "";
@@ -7843,6 +7961,7 @@ function setTabLoading(containerId, on) {
       });
       // Notify Slack (fire-and-forget; keeps Slack webhook server-side in n8n).
       payload.ticketId = ticketId;
+      pushTicket(ticketId, "new");
      fetch(TICKET_WEBHOOK, {
   method: "POST",
   mode: "no-cors",
@@ -8589,6 +8708,9 @@ function setTabLoading(containerId, on) {
   function startApp() {
     if (appStarted) return; appStarted = true;
     if (!isB2B && !isViewer) { startTicketsListener(); startNewOrdersListener(); }   // partner clients + CX account: bookings only
+    // Deep link from a ticket notification: #tickets or #tickets=<ticket id>
+    { const tm = (location.hash || "").match(/^#tickets(?:=([A-Za-z0-9_.-]{1,120}))?$/);
+      if (tm && !isB2B && !isViewer) { if (tm[1]) tktPendingOpen = tm[1]; setTimeout(() => setView("tickets"), 300); } }
     startRequestsListener();
     // Background: compute the unassigned-orders count so the tab's red dot shows immediately (staff only).
     if (isStaff) { setTimeout(() => { loadUnassigned().catch(()=>{}); }, 3000); }
@@ -8782,7 +8904,7 @@ function setTabLoading(containerId, on) {
       case "auth/wrong-password":
       case "auth/user-not-found": return "Email or password is incorrect.";
       case "auth/too-many-requests": return "Too many attempts. Try again in a few minutes.";
-      case "auth/network-request-failed": return "Network problem — check your connection.";
+      case "auth/network-request-failed": return "Network problem. Check your connection.";
       default: return "Could not sign in. Please try again.";
     }
   }
@@ -8806,20 +8928,36 @@ function setTabLoading(containerId, on) {
   document.getElementById("login-btn").addEventListener("click", doLogin);
   document.getElementById("login-password").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
   document.getElementById("login-email").addEventListener("keydown", e => { if (e.key === "Enter") doLogin(); });
-  document.getElementById("forgot-btn").addEventListener("click", async () => {
-    const email = document.getElementById("login-email").value.trim();
+  // ---------- Forgot password: dashboard logins aren't real mailboxes, so the request goes to the admins ----------
+  // n8n "Dashboard password requests" emails the main admin (cc the second admin); they reset it with team.js.
+  const PASSWORD_REQUEST_WEBHOOK = "https://feelvaleo.app.n8n.cloud/webhook/dashboard-password-request";
+  const PWREQ_KEY = "pwreq_sent";
+  const pwq = id => document.getElementById(id);
+  function pwreqShow(on) {
+    pwq("login-main").classList.toggle("hidden", on); pwq("pwreq").classList.toggle("hidden", !on);
     loginError.classList.add("hidden"); loginInfo.classList.add("hidden");
-    if (!email) { loginError.textContent = "Enter your email above first, then tap Forgot password."; loginError.classList.remove("hidden"); return; }
+    if (on) { const e = pwq("login-email").value.trim(); if (e && !pwq("pwreq-email").value) pwq("pwreq-email").value = e; (pwq("pwreq-email").value ? pwq("pwreq-name") : pwq("pwreq-email")).focus(); }
+  }
+  function pwreqMsg(text, good) { const m = pwq("pwreq-msg"); m.textContent = text; m.className = "text-sm mt-3 text-center " + (good ? "text-emerald-600" : "text-rose-600"); }
+  document.getElementById("forgot-btn").addEventListener("click", () => pwreqShow(true));
+  pwq("pwreq-back").addEventListener("click", () => pwreqShow(false));
+  pwq("pwreq-send").addEventListener("click", async () => {
+    const email = pwq("pwreq-email").value.trim().toLowerCase(), name = pwq("pwreq-name").value.trim(), contact = pwq("pwreq-contact").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return pwreqMsg("Enter the email you sign in with.");
+    if (name.length < 2) return pwreqMsg("Enter your name.");
+    if (contact.length < 4) return pwreqMsg("Add a WhatsApp number or Slack name so we can send you the new password.");
+    let last = null; try { last = JSON.parse(localStorage.getItem(PWREQ_KEY) || "null"); } catch (e) {}
+    if (last && last.email === email && Date.now() - last.at < 15 * 60000) return pwreqMsg("✅ Already sent. An admin will send you a new password soon.", true);
+    if (pwq("pwreq-hp").value) return pwreqMsg("✅ Request sent.", true);     // a bot filled the hidden field
+    const btn = pwq("pwreq-send"); btn.disabled = true; btn.textContent = "Sending…";
     try {
-      await sendPasswordResetEmail(auth, email);
-      loginInfo.textContent = "If an account exists for that email, a reset link is on its way.";
-      loginInfo.classList.remove("hidden");
-    } catch (err) {
-      console.warn("Reset failed:", err.code);
-      // Don't reveal whether the email exists; show the same friendly note unless it's clearly malformed.
-      if (err.code === "auth/invalid-email") { loginError.textContent = "That doesn't look like a valid email."; loginError.classList.remove("hidden"); }
-      else { loginInfo.textContent = "If an account exists for that email, a reset link is on its way."; loginInfo.classList.remove("hidden"); }
-    }
+      await fetch(PASSWORD_REQUEST_WEBHOOK, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify({ kind: "password_reset", loginEmail: email, name, contact, at: new Date().toISOString(), ua: navigator.userAgent.slice(0, 120) }) });
+      try { localStorage.setItem(PWREQ_KEY, JSON.stringify({ email, at: Date.now() })); } catch (e) {}
+      pwreqMsg("✅ Request sent to the Valeo admins. They'll reset your password and send you the new one.", true);
+    } catch (e) {
+      pwreqMsg("Couldn't send. Check your connection and try again, or message your Valeo contact.");
+    } finally { btn.disabled = false; btn.textContent = "Send request"; }
   });
   document.getElementById("signout-btn").addEventListener("click", async () => { try { await signOut(auth); } catch (e) {} location.reload(); });
   // ---------- Change my password (needs the current one; other devices then need the new one) ----------
