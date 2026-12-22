@@ -2748,7 +2748,7 @@ function setTabLoading(containerId, on) {
     { const facts = getNurseFacts();
       Object.values(map).forEach(e => { const f = facts.get(e.slug);
         if (f && f.cities && f.cities.size) { e.deployedCities = [...f.cities.entries()].map(([city, v]) => ({ city, n: v.n, last: v.last })).sort((a, b) => b.last - a.last); e.city = e.deployedCities[0].city; } }); }
-    Object.values(babysitterDocs).forEach(d => { const e = ensure(d.slug, d.name || d.slug); if (d.agency && !e.agency) e.agency = canonAgency(d.agency); if (d.city && !e.city) e.city = d.city; e.active = d.active !== false; if (typeof d.order === "number") e.order = d.order; if (d.photoUrl) e.photoUrl = d.photoUrl; e.shiftPrefs = d.shiftPrefs||[]; e.experience = d.experience||""; e.cvUrl = d.cvUrl||""; e.availableManual = d.availableManual === true; });
+    Object.values(babysitterDocs).forEach(d => { const e = ensure(d.slug, d.name || d.slug); if (d.agency && !e.agency) e.agency = canonAgency(d.agency); if (d.city && !e.city) e.city = d.city; e.active = d.active !== false; if (typeof d.order === "number") e.order = d.order; if (d.photoUrl) e.photoUrl = d.photoUrl; e.shiftPrefs = d.shiftPrefs||[]; e.experience = d.experience||""; e.cvUrl = d.cvUrl||""; e.availableManual = d.availableManual === true; e.availFrom = d.availFrom || ""; });
     return map;
   }
   // Different sources spell the agency differently ("Helpful agency"/"Helpful Agency",
@@ -5860,7 +5860,8 @@ function setTabLoading(containerId, on) {
           shiftPrefs: d.shiftPrefs || [],
           experience: d.experience || "",
           cvUrl: d.cvUrl || "",
-          availableManual: d.availableManual === true
+          availableManual: d.availableManual === true,
+          availFrom: d.availFrom || ""
         };
       })
       // Honor the toolbar agency/city filters so you can narrow the list (optional).
@@ -5875,9 +5876,15 @@ function setTabLoading(containerId, on) {
       const u = activeByKey[k] || bsUniverse[k] || { name: info.name || k, agency:"", city:"", photoUrl:"", shiftPrefs:[], experience:"", cvUrl:"", availableManual:false, slug:k };
       busy.push({ ...u, name: u.name || info.name || k, upcoming:info.count, next:info.next, last:info.last, tier:info.tier });
     });
-    // FREE: active roster babysitters who are NOT booked.
-    active.forEach(u => { if (!bookedKeys.has(idKey(u.name))) free.push({ ...u }); });
-    free.sort((a,b)=> (b.availableManual?1:0)-(a.availableManual?1:0) || a.name.localeCompare(b.name));
+    // FREE: active roster babysitters who are NOT booked, plus posted ones who are booked now but free from their
+    // "available from" date (e.g. booked today, available from tomorrow).
+    const fromMaps = {};
+    const bookedFrom = (u, k) => ((fromMaps[k] = fromMaps[k] || availBusyMap(rows, k))[idKey(u.name)]) || null;
+    active.forEach(u => {
+      if (!bookedKeys.has(idKey(u.name))) free.push({ ...u });
+      else if (u.availableManual && availFromLater(u) && !bookedFrom(u, availFromKey(u))) free.push({ ...u });
+    });
+    free.sort((a,b)=> (b.availableManual?1:0)-(a.availableManual?1:0) || availFromKey(a).localeCompare(availFromKey(b)) || a.name.localeCompare(b.name));
     busy.sort((a,b)=>(a.next?.getTime()||0)-(b.next?.getTime()||0));
     avData = { free, busy };
     availAutoRemoveSoon();
@@ -5888,7 +5895,7 @@ function setTabLoading(containerId, on) {
   }
 
   // Who is booked: an active babysitting / elderly-care booking today (even if it already started) or later.
-  function availBusyMap(rows) {
+  function availBusyMap(rows, fromKey) {
     const now = nowR(), today = dateKey(now);
     const busyMap = {};   // idKey -> { count, next, last, tier, name, order }
     const TIER_RANK = { Monthly:3, Weekly:2, Daily:1 };
@@ -5899,6 +5906,7 @@ function setTabLoading(containerId, on) {
       if (!(sub === "Babysitter" || sub === "Elderly Care")) return;
       const dt = parseSlotDateTime(b.data);
       if (!dt || (dt < now && bDateKey(b) !== today)) return;   // upcoming, or today (she's working today)
+      if (fromKey && fromKey > today && dateKey(dt) < fromKey) return;   // before her "available from" date
       const nurse = fieldVal(b.data, FIELD.nurseName) || "";
       const k = idKey(nurse);
       if (!k) return;
@@ -5913,9 +5921,21 @@ function setTabLoading(containerId, on) {
     });
     return busyMap;
   }
-  const availBookedInfo = name => availBusyMap(allBookings)[idKey(name || "")] || null;
-  const availBookedMsg = (name, bz) => (name || "She") + " is booked" + (bz.last ? " until " + fmtShortDate(bz.last) : "")
-    + ", so she can't be posted as available. Post her once she's free.";
+  // "Available from": a babysitter can be posted to start on a later day (booked today, free from tomorrow).
+  // Stored as availFrom = "YYYY-MM-DD" on her roster doc; empty or a past date means available now.
+  const availTodayKey = () => dateKey(nowR());
+  const availFromKey = d => { const f = String((d && d.availFrom) || ""), t = availTodayKey(); return /^\d{4}-\d{2}-\d{2}$/.test(f) && f > t ? f : t; };
+  const availFromLater = d => availFromKey(d) > availTodayKey();
+  const addDaysKey = (k, n) => { const d = new Date(k + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return dateKey(d); };
+  const fmtFromKey = k => k === availTodayKey() ? "today" : k === addDaysKey(availTodayKey(), 1) ? "tomorrow"
+    : new Date(k + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  const availBookedInfo = (name, fromKey) => availBusyMap(allBookings, fromKey)[idKey(name || "")] || null;
+  const availNextFreeKey = bz => bz && bz.last ? addDaysKey(dateKey(bz.last), 1) : availTodayKey();
+  const availBookedMsg = (name, bz, fromKey) => {
+    const later = fromKey && fromKey > availTodayKey();
+    return (name || "She") + " is booked " + (later ? "on " + fmtShortDate(bz.next) + (bz.last && dateKey(bz.last) !== dateKey(bz.next) ? " (until " + fmtShortDate(bz.last) + ")" : "") : "until " + fmtShortDate(bz.last))
+      + ". Set \"Available from\" to " + fmtFromKey(availNextFreeKey(bz)) + " or later to post her.";
+  };
 
   // Auto-remove: a babysitter posted as available who gets booked is taken off the list, so she doesn't come back
   // by herself when that booking is over. Runs when new booking data arrives, when the roster changes and when the
@@ -5932,10 +5952,11 @@ function setTabLoading(containerId, on) {
     if (!(isAdmin || isOps) || !allBookings.length) return 0;
     const pinned = Object.values(babysitterDocs).filter(d => d.availableManual === true && d.active !== false && d.slug);
     if (!pinned.length) return 0;
-    const busyMap = availBusyMap(allBookings);
+    const maps = {};
     let n = 0;
     for (const d of pinned) {
-      const info = busyMap[idKey(d.name || "")];
+      const fk = availFromKey(d);
+      const info = (maps[fk] = maps[fk] || availBusyMap(allBookings, fk))[idKey(d.name || "")];   // booked on/after her start date
       const key = d.slug + "|" + (info ? info.order : "");
       if (!info || availAutoTried.has(key)) continue;
       availAutoTried.add(key);
@@ -5944,7 +5965,7 @@ function setTabLoading(containerId, on) {
         const flipped = await runTransaction(db, async tx => {
           const snap = await tx.get(ref);
           if (!snap.exists() || snap.data().availableManual !== true) return false;   // someone else already did it
-          tx.update(ref, { availableManual: false, availUpdatedAt: serverTimestamp(), availUpdatedBy: currentUserEmail || "" });
+          tx.update(ref, { availableManual: false, availFrom: "", availUpdatedAt: serverTimestamp(), availUpdatedBy: currentUserEmail || "" });
           return true;
         });
         d.availableManual = false;
@@ -5971,7 +5992,7 @@ function setTabLoading(containerId, on) {
     let basePool;
     if (avFilter==="free") {
       // "Available to book" = ONLY babysitters an admin pinned (from the Profiles tab). Same for everyone.
-      basePool = free.filter(u => u.availableManual).map(u=>({...u,_free:true}));
+      basePool = free.filter(u => u.availableManual).map(u=>({...u,_free:true}));   // sorted: available now first, then by start date
     } else {
       basePool = busy.map(u=>({...u,_free:false}));
     }
@@ -5986,17 +6007,23 @@ function setTabLoading(containerId, on) {
     else wrap.innerHTML = pool.map(u => {
       const ac = agencyColor(u.agency);
       const avatar = bsAvatar(u.name, 48, { url: u.photoUrl, slug: u.slug });
-      const statusPill = u._free
+      const fromLater = u._free && u.availableManual && availFromLater(u);
+      const statusPill = fromLater
+        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:${hexA('#0ea5e9',0.16)};color:#0284c7">● From ${escapeHtml(fmtFromKey(availFromKey(u)))}</span>`
+        : u._free
         ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:${hexA('#10b981',0.16)};color:#10b981">● Free</span>`
         : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full" style="background:${hexA('#f59e0b',0.16)};color:#b8860b">Booked</span>`;
-      const manualPill = (u._free && u.availableManual) ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full" style="background:${hexA('#3b82f6',0.14)};color:#3b82f6" title="Marked available by admin">admin-listed</span>` : "";
+      const manualPill = (u._free && u.availableManual) ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full" style="background:${hexA('#3b82f6',0.14)};color:#3b82f6" title="Marked available by admin">admin-listed</span>`
+        : (!u._free && u.availableManual && availFromLater(u)) ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full" style="background:${hexA('#0ea5e9',0.14)};color:#0284c7" title="Posted as available from this date">posted from ${escapeHtml(fmtFromKey(availFromKey(u)))}</span>` : "";
       const shifts = (u.shiftPrefs||[]).length
         ? `<div class="flex flex-wrap gap-1 mt-1.5">${u.shiftPrefs.map(s=>`<span class="text-[10px] px-1.5 py-0.5 rounded-full" style="background:var(--surface);color:var(--text-2)">${SHIFT_LABELS[s]||escapeHtml(s)}</span>`).join("")}</div>`
         : "";
       const exp = u.experience ? `<div class="text-[11px] muted2 mt-1">Experience: ${escapeHtml(u.experience)}</div>` : "";
       const cv = safeCvUrl(u.cvUrl) ? `<a href="${escapeHtml(safeCvUrl(u.cvUrl))}" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold mt-1 inline-block" style="color:var(--gold-dark)">📄 View Valeo CV</a>`
         : `<div class="text-[11px] muted2 mt-1">No CV link yet</div>`;
-      const detail = u._free
+      const detail = fromLater
+        ? `<div class="text-xs mt-1" style="color:#0284c7">Available to offer from <b>${escapeHtml(fmtFromKey(availFromKey(u)))}</b></div>`
+        : u._free
         ? `<div class="text-xs mt-1" style="color:#10b981">Available to offer</div>`
         : (() => {
             const tier = u.tier || "Daily";
@@ -6044,9 +6071,9 @@ function setTabLoading(containerId, on) {
   // Admin: toggle a babysitter's manual "available" flag on her roster doc.
   async function setAvailManual(slug, on) {
     if (!(isAdmin || isOps) || !slug) return;
-    if (on) { const nm = (babysitterDocs[slug] || {}).name || slug, bz = availBookedInfo(nm); if (bz) { alert(availBookedMsg(nm, bz)); return; } }
+    if (on) { const d0 = babysitterDocs[slug] || {}, nm = d0.name || slug, fk = availFromKey(d0), bz = availBookedInfo(nm, fk); if (bz) { alert(availBookedMsg(nm, bz, fk)); return; } }
     try {
-      await setDoc(doc(db, "babysitters", slug), { availableManual: !!on, availUpdatedAt: serverTimestamp(), availUpdatedBy: currentUserEmail || "" }, { merge: true });
+      await setDoc(doc(db, "babysitters", slug), { availableManual: !!on, ...(on ? {} : { availFrom: "" }), availUpdatedAt: serverTimestamp(), availUpdatedBy: currentUserEmail || "" }, { merge: true });
       logActivity(on ? "Pinned as available" : "Removed from available list", "", slug);
       // The babysitters listener refreshes babysitterDocs and re-renders the grid + Available tab.
       if (viewMode === "available") loadAvailable();
@@ -6070,7 +6097,9 @@ function setTabLoading(containerId, on) {
     const cvUrl = safeCvUrl(u.cvUrl);
     const name = u.name || "";
     const tier = u.tier || "Daily";
-    const status = u._free
+    const status = u._free && u.availableManual && availFromLater(u)
+      ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background:${hexA('#0ea5e9',0.16)};color:#0284c7">Available from ${escapeHtml(fmtFromKey(availFromKey(u)))}</span>`
+      : u._free
       ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background:${hexA('#10b981',0.16)};color:#10b981">Available to book</span>`
       : `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full" style="background:${hexA('#f59e0b',0.16)};color:#b8860b">Booked (${escapeHtml(tier)})</span>`;
     const until = u._free ? "" : ((tier === "Monthly" || tier === "Weekly")
@@ -6151,6 +6180,15 @@ function setTabLoading(containerId, on) {
       <select id="avm-pick" class="icon-input w-full h-10 px-2 rounded-lg border brd text-sm mb-3"><option value="">Select a babysitter…</option>${roster.map(d=>`<option value="${escapeHtml(d.slug)}">${escapeHtml(d.name||d.slug)}</option>`).join("")}</select>
       <div id="avm-form" class="hidden">
         <label class="flex items-center gap-2 text-sm font-semibold mb-3"><input type="checkbox" id="avm-avail" /> Pinned as available to offer</label>
+        <div id="avm-from-row" class="mb-3 rounded-xl p-3" style="background:var(--surface);border:1px solid var(--border)">
+          <label class="text-xs muted2 block mb-1.5">Available from</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="avm-from-q h-8 px-3 rounded-lg border brd text-xs font-semibold" data-d="0">Today</button>
+            <button type="button" class="avm-from-q h-8 px-3 rounded-lg border brd text-xs font-semibold" data-d="1">Tomorrow</button>
+            <input type="date" id="avm-from" class="icon-input h-8 px-2 rounded-lg border brd text-sm" />
+          </div>
+          <div id="avm-from-hint" class="text-[11px] muted2 mt-1.5"></div>
+        </div>
         <div class="mb-3"><label class="text-xs muted2 block mb-1">Shift preferences</label>
           <div class="flex gap-3 text-sm">
             <label class="flex items-center gap-1"><input type="checkbox" class="avm-shift" value="morning" /> Morning</label>
@@ -6182,6 +6220,20 @@ function setTabLoading(containerId, on) {
       else { cvHint.innerHTML = "Set the file to <b>Anyone with the link can view</b>. Slack links only open for Valeo staff, not customers."; cvHint.style.color = ""; }
     };
     cvIn.addEventListener("input", cvCheck);
+    // "Available from": today, tomorrow or any later date (e.g. she's booked today and free from tomorrow).
+    const fromIn = overlay.querySelector("#avm-from"), fromHint = overlay.querySelector("#avm-from-hint"), availBox = overlay.querySelector("#avm-avail");
+    fromIn.min = availTodayKey();
+    const fromVal = () => { const v = fromIn.value; return /^\d{4}-\d{2}-\d{2}$/.test(v) && v > availTodayKey() ? v : availTodayKey(); };
+    const fromPaint = () => {
+      const v = fromVal();
+      overlay.querySelectorAll(".avm-from-q").forEach(b => { const on = addDaysKey(availTodayKey(), Number(b.dataset.d)) === v;
+        b.style.background = on ? "var(--gold)" : ""; b.style.color = on ? "#12151C" : ""; });
+      overlay.querySelector("#avm-from-row").style.display = availBox.checked ? "" : "none";
+    };
+    const fromSet = (k, hint) => { fromIn.value = k; fromHint.textContent = hint || ""; fromPaint(); };
+    overlay.querySelectorAll(".avm-from-q").forEach(b => b.addEventListener("click", () => fromSet(addDaysKey(availTodayKey(), Number(b.dataset.d)))));
+    fromIn.addEventListener("change", () => { if (fromIn.value && fromIn.value < availTodayKey()) fromIn.value = availTodayKey(); fromHint.textContent = ""; fromPaint(); });
+    availBox.addEventListener("change", fromPaint);
     pick.addEventListener("change", () => {
       const slug = pick.value; const form = overlay.querySelector("#avm-form");
       if (!slug){ form.classList.add("hidden"); return; }
@@ -6191,22 +6243,27 @@ function setTabLoading(containerId, on) {
       overlay.querySelector("#avm-exp").value = d.experience || "";
       overlay.querySelector("#avm-cv").value = d.cvUrl || "";
       if (post) overlay.querySelector("#avm-avail").checked = true;
+      { const nm = d.name || slug, bz = availBookedInfo(nm, availTodayKey());
+        if (d.availableManual === true && availFromLater(d)) fromSet(availFromKey(d));
+        else if (bz) { const nk = availNextFreeKey(bz); fromSet(nk, nm + " is booked until " + fmtShortDate(bz.last) + ", so she's set to start " + fmtFromKey(nk) + ". Change it if needed."); }
+        else fromSet(availTodayKey()); }
       cvCheck();
       form.classList.remove("hidden");
     });
     overlay.querySelector("#avm-save").addEventListener("click", async () => {
       const slug = pick.value; if (!slug) return;
-      if (overlay.querySelector("#avm-avail").checked && (babysitterDocs[slug] || {}).availableManual !== true) {
-        const nm = (babysitterDocs[slug] || {}).name || slug, bz = availBookedInfo(nm);
-        if (bz) { alert(availBookedMsg(nm, bz)); return; }
+      const fromK = fromVal(), availFrom = availBox.checked && fromK > availTodayKey() ? fromK : "";
+      if (availBox.checked) {
+        const nm = (babysitterDocs[slug] || {}).name || slug, bz = availBookedInfo(nm, fromK);
+        if (bz) { fromSet(availNextFreeKey(bz), availBookedMsg(nm, bz, fromK)); alert(availBookedMsg(nm, bz, fromK)); return; }
       }
       const shiftPrefs = [...overlay.querySelectorAll(".avm-shift:checked")].map(c=>c.value);
       const cvRaw = overlay.querySelector("#avm-cv").value.trim();
       if (isOps) {
         try {
-          await setDoc(doc(db, "babysitters", slug), { availableManual: overlay.querySelector("#avm-avail").checked, shiftPrefs,
+          await setDoc(doc(db, "babysitters", slug), { availableManual: overlay.querySelector("#avm-avail").checked, availFrom, shiftPrefs,
             availUpdatedAt: serverTimestamp(), availUpdatedBy: currentUserEmail || "" }, { merge: true });
-          logActivity(overlay.querySelector("#avm-avail").checked ? "Posted as available" : "Removed from available list", "", slug);
+          logActivity(overlay.querySelector("#avm-avail").checked ? "Posted as available" : "Removed from available list", "", slug + (availFrom ? " · from " + availFrom : ""));
           close(); loadAvailable();
         } catch (e) { console.error("avm save (ops):", e); alert("Could not save (" + (e.code || e.message) + ")."); }
         return;
@@ -6214,6 +6271,7 @@ function setTabLoading(containerId, on) {
       if (cvRaw && !safeCvUrl(cvRaw)) { cvCheck(); cvIn.focus(); return; }
       const rec = {
         availableManual: overlay.querySelector("#avm-avail").checked,
+        availFrom,
         shiftPrefs,
         experience: overlay.querySelector("#avm-exp").value.trim(),
         cvUrl: safeCvUrl(cvRaw)
@@ -6223,7 +6281,7 @@ function setTabLoading(containerId, on) {
       if (rec.cvUrl !== (before.cvUrl || "")) rec.cvUpdatedAt = new Date().toISOString();
       try {
         await setDoc(doc(db, "babysitters", slug), rec, { merge:true });
-        logActivity(post ? "Posted as available" : "Updated availability profile", "", slug + (rec.cvUrl ? " (with CV)" : ""));
+        logActivity(post ? "Posted as available" : "Updated availability profile", "", slug + (availFrom ? " · from " + availFrom : "") + (rec.cvUrl ? " (with CV)" : ""));
         close(); loadAvailable(); if (viewMode === "profiles") renderProfiles();
       }
       catch(e){ console.error("avm save:", e); alert("Could not save (check babysitters write rules)."); }
@@ -7555,7 +7613,7 @@ function setTabLoading(containerId, on) {
             <div class="text-[11px] muted2 truncate">${u.schedule?escapeHtml(u.schedule):""}${u.schedule && (u.deployedCities||[]).length ? " · " : ""}${citiesLine(u) || (u.schedule ? "" : "—")}</div></div>
           <div class="flex items-center gap-1.5 shrink-0">${currentBadge}${iqamaBadge}</div>
           <span class="text-xs font-medium shrink-0 ${u.active?"text-emerald-600":"muted2"}">${u.active?"Active":"Inactive"}</span>
-          ${isAdmin || isOps ? `<button class="avpin-btn shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:${u.availableManual?'rgba(16,185,129,.15)':'var(--surface)'};color:${u.availableManual?'#10b981':'var(--text-2)'};border:1px solid ${u.availableManual?'rgba(16,185,129,.4)':'var(--border)'}" data-slug="${u.slug}" data-on="${u.availableManual?'1':'0'}" title="Pin as available for sales to offer">${u.availableManual?'✓ Available':'Pin available'}</button>` : ""}
+          ${isAdmin || isOps ? `<button class="avpin-btn shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:${u.availableManual?'rgba(16,185,129,.15)':'var(--surface)'};color:${u.availableManual?'#10b981':'var(--text-2)'};border:1px solid ${u.availableManual?'rgba(16,185,129,.4)':'var(--border)'}" data-slug="${u.slug}" data-on="${u.availableManual?'1':'0'}" title="Pin as available for sales to offer">${u.availableManual ? (availFromLater(u) ? '✓ From ' + escapeHtml(fmtFromKey(availFromKey(u))) : '✓ Available') : 'Pin available'}</button>` : ""}
           ${canPublish ? `<button class="pub-btn shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:var(--gold-soft);color:var(--gold-dark);border:1px solid var(--gold-soft-bd)" data-slug="${u.slug}" data-name="${escapeHtml(u.name)}" data-agency="${escapeHtml(u.agency||"")}" data-city="${escapeHtml(u.city||"")}" title="Publish to public gallery">Share ↗</button>` : ""}
           ${(isAdmin || isHomecare) ? `<div class="switch" draggable="false" data-on="${u.active}" data-slug="${u.slug}" data-name="${escapeHtml(u.name)}" data-agency="${escapeHtml(u.agency||"")}" data-city="${escapeHtml(u.city||"")}" role="switch" aria-checked="${u.active}" title="Toggle active"><span class="knob"></span></div>` : ""}
         </div>`;
@@ -8850,7 +8908,7 @@ function setTabLoading(containerId, on) {
     startSitterPhotos();
     if (!isB2B) onSnapshot(rosterSource, (snap) => {
       const m = {};
-      snap.forEach(rec => { const x = rec.data(); m[rec.id] = { slug:rec.id, name:x.name||"", agency:x.agency||"", city:x.city||"", active: x.active !== false, order: typeof x.order === "number" ? x.order : undefined, engagement: x.engagement||"", engagementManual: x.engagementManual === true, photoUrl: x.photoUrl||"", shiftPrefs: Array.isArray(x.shiftPrefs)?x.shiftPrefs:[], experience: x.experience||"", cvUrl: x.cvUrl||"", availableManual: x.availableManual === true }; });
+      snap.forEach(rec => { const x = rec.data(); m[rec.id] = { slug:rec.id, name:x.name||"", agency:x.agency||"", city:x.city||"", active: x.active !== false, order: typeof x.order === "number" ? x.order : undefined, engagement: x.engagement||"", engagementManual: x.engagementManual === true, photoUrl: x.photoUrl||"", shiftPrefs: Array.isArray(x.shiftPrefs)?x.shiftPrefs:[], experience: x.experience||"", cvUrl: x.cvUrl||"", availableManual: x.availableManual === true, availFrom: typeof x.availFrom === "string" ? x.availFrom : "" }; });
       babysitterDocs = m;
       rebuildNameIndex();
       renderGrid();
