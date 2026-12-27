@@ -251,6 +251,7 @@
   /* in-dashboard chat alerts */
   #chat-toasts { position:fixed; right:16px; top:76px; z-index:70; display:flex; flex-direction:column; gap:8px; width:min(360px, calc(100vw - 24px)); pointer-events:none; }
   .chat-toast { pointer-events:auto; background:var(--card); color:var(--text); border:1px solid var(--border); border-left:4px solid var(--gold); border-radius:14px; box-shadow:0 12px 32px rgba(0,0,0,.18); padding:10px 12px; animation:chatToastIn .2s ease-out; }
+  .inv-card:focus-within { outline:3px solid var(--ring); outline-offset:2px; }
   .chat-toast.warn { border-left-color:#f59e0b; } .chat-toast.req { border-left-color:#dc2626; } .chat-toast.tkt { border-left-color:#6366f1; }
   @keyframes chatToastIn { from { transform:translateY(8px); opacity:0; } to { transform:none; opacity:1; } }
   @media (max-width:768px) { #chat-toasts { left:12px; right:12px; width:auto; top:12px; } }
@@ -1744,6 +1745,8 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
 
     if (ed.labCost != null) { labCost = ed.labCost; haveLab = true; missingParts = []; labParts = [{ name: "Corrected in the Revenue tab", cost: ed.labCost }]; }
     if (ed.hcCharge != null) { hcCharge = ed.hcCharge; haveHc = true; hcBasis = "Corrected in the Revenue tab"; }
+    const hcBase = haveHc ? hcCharge : 0, extra = ed.extra || 0, deduct = ed.deduct || 0;   // extra cost (recollection) and penalty on this order
+    hcCharge = Math.round((hcBase + extra - deduct) * 100) / 100;
     const net = (gross == null) ? null : (gross - labCost - hcCharge);
     // Specific, fixable review items (code + the exact missing combination as key).
     const reviewItems = [], item = (code, key, text) => reviewItems.push({ code, key, text });
@@ -1768,7 +1771,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     return {
       gross, price: gross, labCost, hcCharge, cost: labCost + hcCharge, revenue: net,
       lab, partner, labParts, missingParts, hcBasis, isLabOrder, orderCity, nPartner, svcName,
-      missingLab: !haveLab, missingHc: !haveHc, missing, reviewItems, reviewReasons: reviewItems.map(x => x.text),
+      hcBase, extra, deduct, missingLab: !haveLab, missingHc: !haveHc, missing, reviewItems, reviewReasons: reviewItems.map(x => x.text),
       review: reviewItems.length > 0
     };
   }
@@ -2292,7 +2295,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   // Penalty hours (from the Penalty Tracker sheet sync).
   function penaltyOf(d) {
     if (!d) return { hours: 0, reason: "" };
-    if (d.__rev && d.__rev.penalty != null) return { hours: d.__rev.penalty, reason: "corrected in the Revenue tab" };
+    if (d.__rev && d.__rev.penalty != null) return { hours: d.__rev.penalty, reason: ((d.penalty && typeof d.penalty === "object" ? d.penalty : _parseJSON(d.penaltyJson)) || {}).reason || "" };
     let p = d.penalty && typeof d.penalty === "object" ? d.penalty : null;
     if (!p && d.penaltyJson) p = _parseJSON(d.penaltyJson);
     if (!p) return { hours: 0, reason: "" };
@@ -2324,7 +2327,10 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     const partnerMismatch = !!(!ed.homecare && AGENCY_RATES[bkPartner] && AGENCY_RATES[profPartner] && bkPartner !== profPartner);
     const rateInfo = ed.rate != null ? { rate: ed.rate, ok: true } : ed.cost != null ? { ...agencyRateFor(agency, pkgH), ok: true } : agencyRateFor(agency, pkgH);
     const rate = rateInfo.rate;
-    const cost = ed.cost != null ? ed.cost : Math.round(billable * rate * 100) / 100;
+    const baseCost = ed.cost != null ? ed.cost : Math.round(billable * rate * 100) / 100;
+    const extra = ed.extra || 0;   // e.g. a recollection the partner is paid for
+    const cost = Math.round((baseCost + extra) * 100) / 100;
+    const agreedCost = ed.cost != null || !isBillable || pkgH == null ? baseCost : Math.round(pkgH * rate * 100) / 100;   // before penalty hours
     const revenue = revenueOf(d);
     const list = listPriceOf(d);
     const revPerHour = (revenue != null && pkgH) ? Math.round(revenue / pkgH * 100) / 100 : null;
@@ -2345,7 +2351,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     if (d.__revChecked) reviewItems.length = 0;   // an admin checked this order
     const reviewReasons = reviewItems.map(x => x.text);
     const review = reviewItems.length > 0;
-    return { status, isException, pkgH, logH, penaltyHours: pen.hours, penaltyReason: pen.reason, billable, agency, rate, rateOk: rateInfo.ok, cost, revenue, list, revPerHour, margin, usedFallback, review, reviewReasons, reviewItems, partnerMismatch, bookingPartner: bkPartner, profilePartner: profPartner };
+    return { status, isException, pkgH, logH, penaltyHours: pen.hours, penaltyReason: pen.reason, billable, agency, rate, rateOk: rateInfo.ok, cost, revenue, list, revPerHour, margin, usedFallback, review, reviewReasons, reviewItems, partnerMismatch, bookingPartner: bkPartner, profilePartner: profPartner, extra, agreedCost, penaltyCost: Math.round((baseCost - agreedCost) * 100) / 100 };
   }
   const fmtSAR = n => (n == null ? "—" : (Math.round(n * 100) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " SAR");
   const monthKeyOf = dt => dt ? dt.getUTCFullYear() + "-" + String(dt.getUTCMonth() + 1).padStart(2, "0") : "";
@@ -3285,7 +3291,7 @@ function setTabLoading(containerId, on) {
         const pnl = medicalPnL(d);
         rows.push({ ...base, medical: true, lab: pnl.lab || "—",
           billable: null, price: pnl.gross, revenue: pnl.revenue, cost: pnl.cost,
-          labCost: pnl.labCost, hcCharge: pnl.hcCharge, missingLab: pnl.missingLab, missingHc: pnl.missingHc, missingParts: pnl.missingParts,
+          labCost: pnl.labCost, hcCharge: pnl.hcCharge, hcBase: pnl.hcBase, extra: pnl.extra, deduct: pnl.deduct, missingLab: pnl.missingLab, missingHc: pnl.missingHc, missingParts: pnl.missingParts,
           missing: pnl.missing, reviewItems: pnl.reviewItems, reviewReasons: pnl.reviewReasons, partner: pnl.partner, sheetPartner: pnl.nPartner, svcName: pnl.svcName, orderCity: pnl.orderCity,
           review: pnl.review });
       } else {
@@ -3394,7 +3400,8 @@ function setTabLoading(containerId, on) {
   }
   const REV_TEXT = { nurse: "nurseName", client: "customer", homecare: "homecare", lab: "lab", pkg: "pkg", city: "city" };   // edit key -> FIELD key
   const REV_LABEL = { nurse: "Babysitter / nurse", client: "Client", homecare: "Partner", lab: "Lab", pkg: "Package", city: "City", hours: "Package hours", penalty: "Penalty hours",
-    rate: "Rate (SAR/h)", cost: "Cost", revenue: "Revenue", gross: "Gross price", labCost: "Lab cost", hcCharge: "Homecare charge" };
+    rate: "Rate (SAR/h)", cost: "Cost", revenue: "Revenue", gross: "Gross price", labCost: "Lab cost", hcCharge: "Homecare charge",
+    extra: "Extra cost", deduct: "Penalty", why: "Reason" };
   // A booking with a set of corrections applied (the original stays in .orig).
   function revApply(b, set, checked) {
     set = set || {};
@@ -3416,7 +3423,7 @@ function setTabLoading(containerId, on) {
     if (canon) return Object.keys(AGENCY_RATES).find(k => k.toLowerCase() === canon) || canon;
     return canonAgency(t);
   }
-  const revShow = (k, v) => v == null || v === "" ? "empty" : k === "homecare" ? agencyDisplay(v) : ["cost", "revenue", "gross", "labCost", "hcCharge"].includes(k) ? fmtSAR(v) : k === "hours" || k === "penalty" ? v + "h" : String(v);
+  const revShow = (k, v) => v == null || v === "" ? "empty" : k === "homecare" ? agencyDisplay(v) : ["cost", "revenue", "gross", "labCost", "hcCharge", "extra", "deduct"].includes(k) ? fmtSAR(v) : k === "hours" || k === "penalty" ? v + "h" : String(v);
 
   // Other orders of this month with the same gap, so one answer can fix them all.
   function revPeers(kind, b, medical) {
@@ -3440,7 +3447,7 @@ function setTabLoading(containerId, on) {
   }
   function revDocFor(raw, set, checked, note, extra) {
     const old = revEdits[raw.id] || {}, was = old.set || {}, st = parseSlotDateTime(raw.data), o = raw.data;
-    const synced = k => k === "nurse" ? displayName(fieldVal(o, FIELD.nurseName) || "") : REV_TEXT[k] ? fieldVal(o, FIELD[REV_TEXT[k]]) : k === "hours" ? packageHours(o) : k === "penalty" ? penaltyOf(o).hours : k === "revenue" ? revenueOf(o) : k === "gross" ? (listPriceOf(o) != null ? listPriceOf(o) : revenueOf(o)) : null;
+    const synced = k => k === "nurse" ? displayName(fieldVal(o, FIELD.nurseName) || "") : REV_TEXT[k] ? fieldVal(o, FIELD[REV_TEXT[k]]) : k === "hours" ? packageHours(o) : k === "penalty" ? penaltyOf(o).hours : k === "revenue" ? revenueOf(o) : k === "gross" ? (listPriceOf(o) != null ? listPriceOf(o) : revenueOf(o)) : k === "extra" || k === "deduct" ? 0 : null;
     const what = [...new Set([...Object.keys(was), ...Object.keys(set)])].filter(k => was[k] !== set[k])
       .map(k => { const from = was[k] != null ? was[k] : synced(k); return `${REV_LABEL[k] || k}: ${from == null && ["rate", "cost", "labCost", "hcCharge"].includes(k) ? "automatic" : revShow(k, from)} → ${set[k] != null ? revShow(k, set[k]) : "back to synced"}`; });
     if (!!old.checked !== !!checked) what.push(checked ? "Marked as checked" : "Check mark removed");
@@ -3461,10 +3468,10 @@ function setTabLoading(containerId, on) {
     // What the sync says today (null = the dashboard works it out)
     const syncedV = { nurse: displayName(fieldVal(o, FIELD.nurseName) || "") || "", client: String(fieldVal(o, FIELD.customer) || ""), pkg: String(fieldVal(o, FIELD.pkg) || ""), city: String(fieldVal(o, FIELD.city) || ""),
       homecare: medical ? String(fieldVal(o, FIELD.homecare) || "") : bill0.agency, lab: String(fieldVal(o, FIELD.lab) || ""),
-      hours: null, penalty: medical ? null : bill0.penaltyHours, revenue: medical ? null : bill0.revenue, gross: medical ? pnl0.gross : null };
+      hours: null, penalty: medical ? null : bill0.penaltyHours, revenue: medical ? null : bill0.revenue, gross: medical ? pnl0.gross : null, extra: 0, deduct: 0 };
     const text = medical ? ["nurse", "client", "homecare", "lab", "pkg", "city"] : ["nurse", "client", "homecare", "pkg"];
-    const nums = medical ? ["gross", "labCost", "hcCharge"] : ["hours", "penalty", "rate", "cost", "revenue"], AUTO = ["hours", "rate", "cost", "labCost", "hcCharge"];
-    const lbl = { ...REV_LABEL, nurse: medical ? "Nurse" : "Babysitter", homecare: medical ? "Homecare partner" : "Partner", revenue: "Revenue (client paid)", gross: "Gross price (client paid)", cost: "Cost (total to partner)" };
+    const nums = medical ? ["gross", "labCost", "hcCharge", "extra", "deduct"] : ["revenue", "hours", "rate", "cost", "penalty", "extra"], AUTO = ["hours", "rate", "cost", "labCost", "hcCharge"];
+    const lbl = { ...REV_LABEL, nurse: medical ? "Nurse" : "Babysitter", homecare: medical ? "Homecare partner" : "Partner", revenue: "Revenue (client paid)", gross: "Gross price (client paid)", cost: "Agreed cost", hcCharge: "Homecare charge", extra: "Extra / recollection", deduct: "Penalty (SAR)" };
     const touched = {}; Object.keys(was).forEach(k => { touched[k] = true; });
     const uniq = a => [...new Set(a.map(x => String(x || "").trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y));
     const lists = { nurse: uniq(Object.values(bsUniverse).map(u => u.name)),
@@ -3489,10 +3496,12 @@ function setTabLoading(containerId, on) {
       <div class="grid gap-3 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">${text.map(field).join("")}
         <div class="min-w-0"><label class="text-[11px] font-semibold muted2 block mb-1" for="re-status">Attendance</label><select id="re-status" ${inCls}>${[...KNOWN_STATUSES].map(s => `<option ${s === effStatus(o) ? "selected" : ""}>${escapeHtml(s)}</option>`).join("")}</select><div class="text-[10px] muted2 mt-0.5">Also changes on the calendar</div></div></div>
       <div class="grid gap-3 mb-3 pt-3" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));border-top:1px solid var(--border-2)">${nums.map(field).join("")}</div>
+      <div class="mb-3"><label class="text-[11px] font-semibold muted2 block mb-1" for="re-why">Reason for the extra cost or penalty (the partner sees this on their invoice)</label>
+        <input id="re-why" type="text" maxlength="120" list="re-dl-why" autocomplete="off" placeholder="Recollection" ${inCls} value="${escapeHtml(was.why || "")}" /><datalist id="re-dl-why">${["Recollection", "Late arrival", "Late cancellation", "Extra hours", "Transport"].map(v => `<option value="${v}"></option>`).join("")}</datalist></div>
       <div id="re-calc" class="rounded-xl px-3 py-2.5 mb-3 text-sm" style="background:#1A2238;color:#fff" aria-live="polite"></div>
       <div id="re-flags" class="text-xs mb-3"></div>
       <label class="flex items-start gap-2 text-sm mb-3"><input type="checkbox" id="re-checked" class="mt-0.5" ${saved.checked ? "checked" : ""}/> <span>I've checked this order, clear its ⚑${medical ? ` <span class="muted2 text-xs">(a missing cost still shows until you add it)</span>` : ""}</span></label>
-      <label class="text-[11px] font-semibold muted2 block mb-1" for="re-note">Note (reason, partner's reply…)</label>
+      <label class="text-[11px] font-semibold muted2 block mb-1" for="re-note">Internal note (never on the partner's copy)</label>
       <textarea id="re-note" rows="2" maxlength="500" class="w-full px-3 py-2 rounded-lg border brd text-sm mb-3" style="background:var(--card);color:var(--text)">${escapeHtml(saved.note || "")}</textarea>
       ${(saved.history || []).length ? `<details class="mb-3 text-xs"><summary class="cursor-pointer font-semibold">Change history (${saved.history.length})</summary><ul class="mt-2" style="display:flex;flex-direction:column;gap:6px">${[...saved.history].reverse().map(h => `<li><span class="muted2">${escapeHtml(fmtStamp(h.at))} · ${escapeHtml(String(h.by || "").split("@")[0])}</span><br>${escapeHtml(h.what || "")}${h.note ? `<br><span class="muted">"${escapeHtml(h.note)}"</span>` : ""}</li>`).join("")}</ul></details>` : ""}
       <p id="re-msg" class="text-sm mb-2 hidden" style="color:#dc2626" role="alert"></p>
@@ -3510,6 +3519,7 @@ function setTabLoading(containerId, on) {
       nums.forEach(k => { const el = g(k); if (el.validity && el.validity.badInput) { bad = lbl[k]; return; } const s = el.value.trim(); if (s === "") return; const n = revNum(s);
         if (!(n >= 0 && n <= 1000000) || (["hours", "penalty"].includes(k) && n > 24)) { bad = lbl[k]; return; }
         if (AUTO.includes(k) || n !== syncedV[k]) set[k] = n; });
+      const why = g("why").value.trim(); if (why && (set.extra || set.deduct || (!medical && billOf(revApply(raw, set, false).data).penaltyHours))) set.why = why;
       return set; };
     const withStatus = (set, checked) => { const x = revApply(raw, set, checked), sv = g("status").value; return sv === effStatus(o) ? x : { ...x, data: { ...x.data, adminStatus: sv } }; };
     const PEER = { hcCharge: n => `Also add it to ${n} other order${n === 1 ? "" : "s"} this month missing the same charge`, labCost: n => `Also add it to ${n} other order${n === 1 ? "" : "s"} this month with the same test and lab`,
@@ -3520,18 +3530,18 @@ function setTabLoading(containerId, on) {
       box.querySelector("input").checked = !!on; box.querySelector("span").textContent = PEER[k](list.length); };
     const paint = () => {
       const set = read(), x = withStatus(set, g("checked").checked), without = k => { const c = { ...set }; delete c[k]; return withStatus(c, false).data; };
-      [...text, ...nums].forEach(k => { const w = g("was-" + k); w.innerHTML = set[k] != null && !AUTO.includes(k) ? `Synced: ${escapeHtml(revShow(k, syncedV[k]))} · <button type="button" class="underline" data-undo="${k}">undo</button>` : set[k] != null ? `<button type="button" class="underline" data-undo="${k}">Back to automatic</button>` : ""; });
+      [...text, ...nums].forEach(k => { const w = g("was-" + k); w.innerHTML = set[k] != null && (k === "extra" || k === "deduct") ? `<button type="button" class="underline" data-undo="${k}">Remove</button>` : set[k] != null && !AUTO.includes(k) ? `Synced: ${escapeHtml(revShow(k, syncedV[k]))} · <button type="button" class="underline" data-undo="${k}">undo</button>` : set[k] != null ? `<button type="button" class="underline" data-undo="${k}">Back to automatic</button>` : ""; });
       let chips, r;
       if (medical) { r = medicalPnL(x.data);
         const pl = medicalPnL(without("labCost")), ph = medicalPnL(without("hcCharge"));
-        g("labCost").placeholder = pl.missingLab ? (pl.labCost ? "missing (found " + pl.labCost + ")" : "missing") : "auto " + pl.labCost; g("hcCharge").placeholder = ph.missingHc ? "missing" : "auto " + ph.hcCharge;
-        chips = [["Gross", fmtSAR(r.gross)], ["Lab cost", r.missingLab ? "missing" : fmtSAR(r.labCost)], ["Homecare", r.missingHc ? "missing" : fmtSAR(r.hcCharge)], ["Net revenue", fmtSAR(r.revenue)]];
+        g("labCost").placeholder = pl.missingLab ? (pl.labCost ? "missing (found " + pl.labCost + ")" : "missing") : "auto " + pl.labCost; g("hcCharge").placeholder = ph.missingHc ? "missing" : "auto " + ph.hcBase;
+        chips = [["Gross", fmtSAR(r.gross)], ["Lab cost", r.missingLab ? "missing" : fmtSAR(r.labCost)], ["Homecare" + (r.extra || r.deduct ? " (with extra / penalty)" : ""), r.missingHc ? "missing" : fmtSAR(r.hcCharge)], ["Net revenue", fmtSAR(r.revenue)]];
         peerSet("hcCharge", set.hcCharge != null && ph.missingHc ? revPeers("hcCharge", { id, data: without("hcCharge") }, true) : []);
         peerSet("labCost", set.labCost != null && pl.missingLab ? revPeers("labCost", { id, data: without("labCost") }, true) : []);
       } else { r = billOf(x.data);
         const pr = billOf(without("rate")), pc = billOf(without("cost"));
-        const ph0 = billOf(without("hours")).pkgH; g("hours").placeholder = ph0 == null ? "unknown" : "auto " + ph0; g("rate").placeholder = "auto " + pr.rate; g("cost").placeholder = "auto " + pc.cost;
-        chips = [["Billable hours", r.billable], ["Rate", set.cost != null ? "fixed amount" : r.rate + " SAR/h"], ["Cost", fmtSAR(r.cost)], ["Revenue", fmtSAR(r.revenue)], ["Margin", fmtSAR(r.margin)]];
+        const ph0 = billOf(without("hours")).pkgH; g("hours").placeholder = ph0 == null ? "unknown" : "auto " + ph0; g("rate").placeholder = "auto " + pr.rate; g("cost").placeholder = "auto " + r2(pc.cost - pc.extra);
+        chips = [["Billable hours", r.billable], ["Rate", set.cost != null ? "fixed amount" : r.rate + " SAR/h"], ["Cost to partner" + (r.extra ? " (with extra)" : ""), fmtSAR(r.cost)], ["Revenue", fmtSAR(r.revenue)], ["Margin", fmtSAR(r.margin)]];
         peerSet("rate", set.rate != null && !pr.rateOk ? revPeers("rate", { id, data: without("rate") }, false) : []);
         peerSet("homecare", set.homecare && set.homecare !== was.homecare ? revPeers("homecare", { id, data: without("homecare") }, false) : []);
       }
@@ -3576,7 +3586,8 @@ function setTabLoading(containerId, on) {
 
   // ---------- INVOICE & RECONCILIATION (Excel + print/PDF, Valeo navy and gold) ----------
   // Built from exactly what the Revenue tab shows, corrections included: one section per partner, grouped per babysitter.
-  //   Internal version: amount, revenue and margin.   Partner version: amounts only (never what the client paid).
+  //   Valeo invoice: amount, revenue and margin.   Partner invoice / timesheet: visits, completed, hours, the agreed cost,
+  //   penalties, extra costs and the amount due. It never holds what the client paid, client names or our notes, and it's always one partner per file.
   const INV_NAVY = "1A2238", INV_GOLD = "F6BD22", INV_SOFT = "FBEFC8", INV_AMBER = "FDE68A";
   const EXCELJS_SRI = "sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz";
   const EXCELJS_URLS = ["/app/exceljs.min.js", "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"];   // our own copy first, then the public one (same file, checked)
@@ -3600,21 +3611,29 @@ function setTabLoading(containerId, on) {
     let rows = revenueRows();
     if (opt.partner) rows = rows.filter(r => invPartnerOf(r) === opt.partner);
     if (opt.nurse) rows = rows.filter(r => r.nurse === opt.nurse);
-    if (opt.attended) rows = rows.filter(r => effStatus(r.d) === "Attended" || (r.edit && (r.edit.cost > 0 || r.edit.hcCharge > 0)));
+    // Kept even if not attended: a cost or extra typed in for that very order. (A filled-in homecare charge is only a missing price, not a decision to pay.)
+    const agreedAnyway = r => !!r.edit && (r.edit.extra > 0 || (!r.medical && r.edit.cost > 0));
+    if (opt.attended) rows = rows.filter(r => effStatus(r.d) === "Attended" || agreedAnyway(r));
+    let upcoming = 0;   // visits that haven't happened yet don't belong on a partner's invoice
+    if (!internal) { const today = dateKey(nowR()); rows = rows.filter(r => { const later = r.date > today && effStatus(r.d) === "Pending" && !agreedAnyway(r); if (later) upcoming++; return !later; }); }
+    const clock = v => { const ms = _tsMs(v); return ms ? new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Riyadh" }) : ""; };
+    const why = r => String((r.edit && r.edit.why) || (!r.medical && r.penaltyReason) || "").trim();
+    const detailOf = (r, pen, ex) => { const n = []; if (pen) n.push(r.medical ? "Penalty" : `Penalty ${r.penaltyHours}h`); if (ex) n.push("Extra cost"); return n.length ? n.join(" + ") + (why(r) ? ": " + why(r) : "") : ""; };
     const noteOf = r => { const n = [];
       if (r.missingLab) n.push("Lab cost missing"); if (r.missingHc) n.push("Homecare charge missing"); if (r.medical ? r.price == null : r.revenue == null) n.push("Price missing");
-      if (!r.medical && r.isException) n.push(r.status); if (!r.medical && r.penaltyHours) n.push(`Penalty ${r.penaltyHours}h`);
-      if (r.edit && Object.keys(r.edit).length) n.push("Corrected: " + Object.keys(r.edit).map(k => REV_LABEL[k].toLowerCase()).join(", "));
+      if (!r.medical && r.isException) n.push(r.status); { const x = detailOf(r, r.medical ? r.deduct : r.penaltyHours, r.extra); if (x) n.push(x); }
+      const ek = Object.keys(r.edit || {}).filter(k => !["extra", "deduct", "why"].includes(k)); if (ek.length) n.push("Corrected: " + ek.map(k => REV_LABEL[k].toLowerCase()).join(", "));
       const s = revEdits[r.id]; if (s && s.note) n.push(s.note); return n.join(" · "); };
     const amountOf = r => r2(medical ? (internal ? r.cost : r.hcCharge) : r.cost);
-    const add = (t, r) => { t.n++; t.hours += r.hours || 0; t.pen += r.pen || 0; t.amount += r.amount; t.revenue += r.rev || 0; t.lab += r.lab$ || 0; t.hc += r.hc$ || 0; t.gross += r.gross || 0; if (r.status === "Attended") t.attended++; if (r.gap) t.gaps++; if (r.flag) t.flags++; return t; };
-    const zero = () => ({ n: 0, attended: 0, hours: 0, pen: 0, amount: 0, revenue: 0, lab: 0, hc: 0, gross: 0, gaps: 0, flags: 0 });
+    const add = (t, r) => { t.n++; t.hours += r.hours || 0; t.agreed += r.agreed || 0; t.pen$ += r.pen$ || 0; t.extra += r.extra || 0; t.amount += r.amount; t.revenue += r.rev || 0; t.lab += r.lab$ || 0; t.hc += r.hc$ || 0; t.gross += r.gross || 0; if (r.status === "Attended") t.attended++; else if (r.status === "Pending") t.unmarked++; else t.absent++; if (r.gap) t.gaps++; if (r.flag) t.flags++; return t; };
+    const zero = () => ({ n: 0, attended: 0, hours: 0, agreed: 0, pen$: 0, extra: 0, absent: 0, unmarked: 0, amount: 0, revenue: 0, lab: 0, hc: 0, gross: 0, gaps: 0, flags: 0 });
     const P = new Map(), tot = zero();
     rows.forEach(r => {
       const pk = invPartnerOf(r), nurse = invTxt(r.nurse) || (medical ? "No nurse assigned" : "Unassigned");
       const x = { id: r.id, date: r.date, oid: revOid(r.b), client: invTxt(r.client), pkg: invTxt(r.pkg), city: invTxt(r.city), status: effStatus(r.d), lab: invTxt(r.lab),
-        hours: medical ? null : r.billable, pen: medical ? null : (r.penaltyHours || null), rate: medical || (r.edit && r.edit.cost != null) ? null : r.rate, amount: amountOf(r), rev: r.revenue == null ? null : r2(r.revenue), gross: r.price == null ? null : r2(r.price),
-        lab$: r2(r.labCost), hc$: r2(r.hcCharge), missingLab: !!r.missingLab, missingHc: !!r.missingHc, gap: !!(internal ? (r.missingLab || r.missingHc) : r.missingHc), flag: !!r.review, edited: !!(r.edit && Object.keys(r.edit).length), note: internal ? noteOf(r) : "" };
+        hours: medical ? null : internal ? r.billable : (r.status === "Attended" ? r.pkgH : 0), agreed: r2(medical ? r.hcBase : r.agreedCost), pen$: r2(medical ? -r.deduct : r.penaltyCost) || null, extra: r2(r.extra) || null,
+        tin: clock(r.d.nurseStartedAt), tout: clock(r.d.nurseEndedAt), svc: medical ? invTxt(r.svcName) || invTxt(r.pkg) : "", detail: internal ? "" : detailOf(r, medical ? r.deduct : r.penaltyCost, r.extra), rate: medical || (r.edit && r.edit.cost != null) ? null : r.rate, amount: amountOf(r), rev: r.revenue == null ? null : r2(r.revenue), gross: r.price == null ? null : r2(r.price),
+        lab$: r2(r.labCost), hc$: r2(medical ? r.hcBase : 0), missingLab: !!r.missingLab, missingHc: !!r.missingHc, gap: !!(internal ? (r.missingLab || r.missingHc) : r.missingHc), flag: !!r.review, edited: !!(r.edit && Object.keys(r.edit).length), note: internal ? noteOf(r) : "" };
       if (!P.has(pk)) P.set(pk, { label: pk, groups: new Map(), tot: zero() });
       const S = P.get(pk); if (!S.groups.has(nurse)) S.groups.set(nurse, { name: nurse, rows: [], tot: zero() });
       const G = S.groups.get(nurse); G.rows.push(x); add(G.tot, x); add(S.tot, x); add(tot, x);
@@ -3624,24 +3643,33 @@ function setTabLoading(containerId, on) {
     const changes = !internal ? [] : Object.keys(revEdits).filter(id => ids.has(id)).flatMap(id => { const r = rows.find(x => x.id === id);
       return (revEdits[id].history || []).map(h => ({ oid: revOid(r.b), date: r.date, nurse: r.nurse, what: h.what || "", note: h.note || "", by: String(h.by || "").split("@")[0], at: h.at || "" })); }).sort((a, b) => String(b.at).localeCompare(String(a.at)));
     const slugP = opt.partner ? opt.partner.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "partner" : "All-partners";
-    return { medical, internal, mk, month: invMonth(mk), sections, tot, changes, n: rows.length, title: internal ? "Invoice & reconciliation" : "Invoice statement",
-      ref: `KSA-${mk}-${medical ? "MED-" : ""}${slugP.toUpperCase()}`, file: `Valeo_${slugP}_${mk}_${medical ? "medical_" : ""}${internal ? "reconciliation" : "invoice"}` };
+    return { medical, internal, mk, month: invMonth(mk), sections, tot, changes, upcoming, n: rows.length, title: internal ? "Invoice & reconciliation" : "Partner invoice & timesheet",
+      clocked: sections.some(S => S.groups.some(G => G.rows.some(x => x.tin || x.tout))), detailed: sections.some(S => S.groups.some(G => G.rows.some(x => x.detail))),
+      ref: `KSA-${mk}-${medical ? "MED-" : ""}${slugP.toUpperCase()}`, file: `Valeo_${slugP}_${mk}_${medical ? "medical_" : ""}${internal ? "reconciliation" : "partner-invoice"}` };
   }
   // Columns: k = row key, t = heading, w = Excel width, money/num formats, sum = totalled
   function invCols(M) {
+    const T = M.tot, adj = [...(T.pen$ ? [["pen$", "Penalty (SAR)", 14, "m"]] : []), ...(T.extra ? [["extra", "Extra cost (SAR)", 14, "m"]] : [])];   // only when there are any
     if (M.medical) return M.internal
-      ? [["date", "Date", 14], ["oid", "Child order ID", 15], ["client", "Client", 22], ["pkg", "Package", 30], ["lab", "Lab", 15], ["gross", "Gross (SAR)", 16, "m"], ["lab$", "Lab cost (SAR)", 16, "m"], ["hc$", "Homecare (SAR)", 16, "m"], ["amount", "Amount (SAR)", 16, "m"], ["rev", "Net revenue (SAR)", 18, "m"], ["note", "Notes", 34]]
-      : [["date", "Date", 15], ["oid", "Child order ID", 17], ["pkg", "Service", 40], ["city", "City", 16], ["status", "Status", 13], ["amount", "Amount (SAR)", 17, "m"]];
+      ? [["date", "Date", 14], ["oid", "Child order ID", 15], ["client", "Client", 22], ["pkg", "Package", 30], ["lab", "Lab", 15], ["gross", "Gross (SAR)", 16, "m"], ["lab$", "Lab cost (SAR)", 16, "m"], ["hc$", "Homecare (SAR)", 16, "m"], ...adj, ["amount", "Amount (SAR)", 16, "m"], ["rev", "Net revenue (SAR)", 18, "m"], ["note", "Notes", 34]]
+      : [["date", "Date", 14], ["oid", "Child order ID", 16], ["svc", "Service", 32], ["city", "City", 14], ["status", "Status", 13], ["agreed", "Agreed cost (SAR)", 15, "m"], ...adj, ["amount", "Amount due (SAR)", 16, "m"], ...(M.detailed ? [["detail", "Details", 30]] : [])];
     return M.internal
-      ? [["date", "Date", 14], ["oid", "Child order ID", 15], ["client", "Client", 22], ["pkg", "Package", 26], ["status", "Status", 13], ["hours", "Billed hours", 10, "h"], ["rate", "Rate (SAR/h)", 12, "r"], ["amount", "Amount (SAR)", 16, "m"], ["rev", "Revenue (SAR)", 16, "m"], ["margin", "Margin (SAR)", 16, "m"], ["note", "Notes", 34]]
-      : [["date", "Date", 15], ["oid", "Child order ID", 17], ["pkg", "Package", 32], ["status", "Status", 13], ...(M.tot.pen ? [["pen", "Penalty hours", 11, "h"]] : []), ["hours", "Billed hours", 10, "h"], ["rate", "Rate (SAR/h)", 13, "r"], ["amount", "Amount (SAR)", 17, "m"]];
+      ? [["date", "Date", 14], ["oid", "Child order ID", 15], ["client", "Client", 22], ["pkg", "Package", 26], ["status", "Status", 13], ["hours", "Billed hours", 10, "h"], ["rate", "Rate (SAR/h)", 12, "r"], ...(T.extra ? [["extra", "Extra cost (SAR)", 14, "m"]] : []), ["amount", "Amount (SAR)", 16, "m"], ["rev", "Revenue (SAR)", 16, "m"], ["margin", "Margin (SAR)", 16, "m"], ["note", "Notes", 34]]
+      : [["date", "Date", 14], ["oid", "Child order ID", 16], ["pkg", "Package", 26], ["status", "Status", 13], ...(M.clocked ? [["tin", "Check in", 10], ["tout", "Check out", 10]] : []), ["hours", "Hours", 9, "h"], ["rate", "Agreed rate (SAR/h)", 13, "r"], ["agreed", "Agreed cost (SAR)", 15, "m"], ...adj, ["amount", "Amount due (SAR)", 16, "m"], ...(M.detailed ? [["detail", "Details", 32]] : [])];
+  }
+  const invWide = M => M.internal || invCols(M).length > 8;   // landscape when there are more columns
+  // The partner's headline figures: [label, value, money?]
+  function invOverview(M) {
+    const t = M.tot, u = M.medical ? "Orders" : "Visits";
+    return [[u, t.n], ["Completed", t.attended], ...(t.absent ? [["Absent / sick / no show", t.absent]] : []), ...(t.unmarked ? [["Not marked yet", t.unmarked]] : []), ...(M.medical ? [] : [["Hours", r2(t.hours)]]),
+      ["Agreed cost", r2(t.agreed), 1, "agreed"], ...(t.pen$ ? [["Penalties", r2(t.pen$), 1, "pen$"]] : []), ...(t.extra ? [["Extra costs", r2(t.extra), 1, "extra"]] : []), ["Total amount due", r2(t.amount), 1, "amount"]];
   }
 
   async function invExcel(M) {
     const XL = await loadExcelJS(), wb = new XL.Workbook(); wb.creator = "Valeo KSA Ops Dashboard"; wb.created = new Date();
     const argb = c => ({ argb: "FF" + c }), fill = c => ({ type: "pattern", pattern: "solid", fgColor: argb(c) });
     const thin = { style: "thin", color: argb(INV_GOLD) }, med = { style: "medium", color: argb(INV_GOLD) }, box = { top: thin, left: thin, bottom: thin, right: thin };
-    const F = (o = {}) => ({ name: "Calibri", size: 11, color: argb(INV_NAVY), ...o }), MONEY = "#,##0.00;[Red]-#,##0.00", L = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; };
+    const F = (o = {}) => ({ name: "Calibri", size: 11, color: argb(INV_NAVY), ...o }), MONEY = "#,##0.00;[Red]-#,##0.00", TOTAL = "#,##0.00;-#,##0.00", L = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; };
     const logoEl = document.querySelector('img[src^="data:image/png;base64,"]'), logo = logoEl ? wb.addImage({ base64: logoEl.src, extension: "png" }) : null;
     const used = new Set(), sheetName = s => { let b = String(s).replace(/[\\\/?*\[\]:']/g, " ").replace(/\s+/g, " ").trim().slice(0, 28) || "Sheet", n = b, i = 2; while (used.has(n.toLowerCase())) n = b.slice(0, 25) + " " + i++; used.add(n.toLowerCase()); return n; };
     const ref = (ws, c) => `'${ws.name}'!${c}`;
@@ -3667,30 +3695,31 @@ function setTabLoading(containerId, on) {
     M.sections.forEach(S => {
       const ws = wb.addWorksheet(sheetName(S.label), { properties: { tabColor: argb(INV_NAVY) } });
       cols.forEach((c, i) => { ws.getColumn(i + 1).width = c[2]; });
-      banner(ws, n, M.title, `${S.label}  ·  ${M.month}`, M.internal);
+      banner(ws, n, M.title, `${S.label}  ·  ${M.month}`, invWide(M));
       head(ws, 4, cols.map(c => [c[1], !!c[3]])); ws.pageSetup.printTitlesRow = "1:4"; ws.views = [{ state: "frozen", ySplit: 4, showGridLines: false }];
       let r = 5; const first = 5, subs = [], total = {};
       const sumRow = (row, label, from, to, t, big) => { const R = ws.getRow(row); R.height = big ? 24 : 19;
         cols.forEach((c, i) => { const x = R.getCell(i + 1), l = L(i + 1); x.fill = fill(big ? INV_NAVY : INV_SOFT); x.font = F({ bold: true, size: big ? 12 : 11, color: argb(big ? INV_GOLD : INV_NAVY) }); x.border = big ? { top: med, bottom: med } : { top: thin, bottom: med }; x.alignment = { vertical: "middle", horizontal: c[3] ? "right" : "left", indent: 1 };
-          const v = { hours: t.hours, pen: t.pen, amount: t.amount, rev: t.revenue, gross: t.gross, lab$: t.lab, hc$: t.hc }[c[0]];
-          if (c[0] === "margin") { x.value = { formula: `${L(col("rev"))}${row}-${L(col("amount"))}${row}`, result: r2(t.revenue - t.amount) }; x.numFmt = MONEY; }
-          else if (v !== undefined) { x.value = { formula: `SUBTOTAL(9,${l}${from}:${l}${to})`, result: r2(v) }; x.numFmt = c[3] === "h" ? "General" : MONEY; } });
+          const v = { hours: t.hours, agreed: t.agreed, pen$: t.pen$, extra: t.extra, amount: t.amount, rev: t.revenue, gross: t.gross, lab$: t.lab, hc$: t.hc }[c[0]];
+          if (c[0] === "margin") { x.value = { formula: `${L(col("rev"))}${row}-${L(col("amount"))}${row}`, result: r2(t.revenue - t.amount) }; x.numFmt = TOTAL; }
+          else if (v !== undefined) { x.value = { formula: `SUBTOTAL(9,${l}${from}:${l}${to})`, result: r2(v) }; x.numFmt = c[3] === "h" ? "General" : TOTAL; } });
         R.getCell(1).value = label; };
       S.groups.forEach(G => {
-        ws.mergeCells(r, 1, r, n); const gc = ws.getCell(r, 1); gc.value = `${G.name}   ·   ${G.tot.n} ${M.medical ? "order" : "visit"}${G.tot.n === 1 ? "" : "s"}`; ws.getRow(r).height = 21;
+        ws.mergeCells(r, 1, r, n); const gc = ws.getCell(r, 1); gc.value = `${G.name}   ·   ${G.tot.n} ${M.medical ? "order" : "visit"}${G.tot.n === 1 ? "" : "s"}${M.internal ? "" : `   ·   ${G.tot.attended} completed`}`; ws.getRow(r).height = 21;
         for (let c = 1; c <= n; c++) { const x = ws.getCell(r, c); x.fill = fill(INV_GOLD); x.font = F({ bold: true, size: 12 }); x.border = { top: thin, bottom: thin }; x.alignment = { horizontal: "left", vertical: "middle", indent: 1 }; } r++;
         const from = r;
         G.rows.forEach(x => { const R = ws.getRow(r);
           cols.forEach((c, i) => { const cell = R.getCell(i + 1), k = c[0]; let v = x[k];
             if (k === "date") v = dt(x.date); else if (k === "oid") v = invOid(x.oid);
             else if (k === "margin") v = x.rev == null ? null : { formula: `${L(col("rev"))}${r}-${L(col("amount"))}${r}`, result: r2(x.rev - x.amount) };
-            else if (k === "amount" && M.medical && M.internal) v = { formula: `${L(col("lab$"))}${r}+${L(col("hc$"))}${r}`, result: x.amount };
+            else if (k === "amount" && (M.medical || !M.internal)) v = { formula: (M.internal ? ["lab$", "hc$", "pen$", "extra"] : ["agreed", "pen$", "extra"]).filter(q => col(q)).map(q => L(col(q)) + r).join("+"), result: x.amount };
+            else if (k === "agreed" && !M.medical && x.rate != null && x.hours && r2(x.hours * x.rate) === x.agreed) v = { formula: `ROUND(${L(col("hours"))}${r}*${L(col("rate"))}${r},2)`, result: x.agreed };
             else if (k === "rev" && M.medical) v = x.rev == null ? null : { formula: `${L(col("gross"))}${r}-${L(col("amount"))}${r}`, result: x.rev };
-            else if (k === "amount" && !M.medical && x.rate != null && x.hours && r2(x.hours * x.rate) === x.amount) v = { formula: `ROUND(${L(col("hours"))}${r}*${L(col("rate"))}${r},2)`, result: x.amount };
+            else if (k === "amount" && !M.medical && x.rate != null && x.hours && r2(x.hours * x.rate + (x.extra || 0)) === x.amount) v = { formula: `ROUND(${L(col("hours"))}${r}*${L(col("rate"))}${r},2)${col("extra") ? `+${L(col("extra"))}${r}` : ""}`, result: x.amount };
             cell.value = v === undefined || v === "" ? null : v; cell.font = F({ size: 10.5 }); cell.border = box;
-            cell.alignment = { vertical: "middle", horizontal: c[3] ? "right" : "left", wrapText: ["pkg", "note", "client"].includes(k), indent: 1 };
+            cell.alignment = { vertical: "middle", horizontal: c[3] ? "right" : "left", wrapText: ["pkg", "note", "client", "svc", "detail"].includes(k), indent: 1 };
             cell.numFmt = k === "date" ? "dd mmm yyyy" : k === "oid" ? "0" : c[3] === "m" ? MONEY : c[3] === "h" ? "General" : c[3] === "r" ? "General" : "General";
-            if ((k === "lab$" && x.missingLab) || (k === "hc$" && x.missingHc) || (k === "amount" && x.gap) || (k === "rev" && !M.medical && x.rev == null) || (k === "gross" && x.gross == null)) cell.fill = fill(INV_AMBER);
+            if ((k === "lab$" && x.missingLab) || (["hc$", "agreed"].includes(k) && x.missingHc) || (k === "amount" && x.gap) || (k === "rev" && !M.medical && x.rev == null) || (k === "gross" && x.gross == null)) cell.fill = fill(INV_AMBER);
             if (k === "status" && x.status !== "Attended") cell.font = F({ size: 10.5, bold: true, color: argb("B45309") });
           }); r++; });
         sumRow(r, "Subtotal", from, r - 1, G.tot, false); subs.push({ G, row: r }); r += 1;
@@ -3700,9 +3729,10 @@ function setTabLoading(containerId, on) {
     });
 
     // ---- Summary sheet ----
-    const money = M.medical && M.internal ? [["Gross (SAR)", "gross", "gross"], ["Lab cost (SAR)", "lab$", "lab"], ["Homecare (SAR)", "hc$", "hc"], ["Amount (SAR)", "amount", "amount"], ["Net revenue (SAR)", "rev", "revenue"]]
-      : M.medical ? [["Amount (SAR)", "amount", "amount"]]
-      : M.internal ? [["Hours", "hours", "hours"], ["Amount (SAR)", "amount", "amount"], ["Revenue (SAR)", "rev", "revenue"], ["Margin (SAR)", "margin", "margin"]] : [["Hours", "hours", "hours"], ["Amount (SAR)", "amount", "amount"]];
+    const adj = [...(M.tot.pen$ && col("pen$") ? [["Penalty (SAR)", "pen$", "pen$"]] : []), ...(M.tot.extra ? [["Extra cost (SAR)", "extra", "extra"]] : [])], hrs = M.medical ? [] : [["Hours", "hours", "hours"]];
+    const money = !M.internal ? [...hrs, ["Agreed cost (SAR)", "agreed", "agreed"], ...adj, ["Amount due (SAR)", "amount", "amount"]]
+      : M.medical ? [["Gross (SAR)", "gross", "gross"], ["Lab cost (SAR)", "lab$", "lab"], ["Homecare (SAR)", "hc$", "hc"], ...adj, ["Amount (SAR)", "amount", "amount"], ["Net revenue (SAR)", "rev", "revenue"]]
+      : [...hrs, ...adj, ["Amount (SAR)", "amount", "amount"], ["Revenue (SAR)", "rev", "revenue"], ["Margin (SAR)", "margin", "margin"]];
     const val = (t, k) => k === "margin" ? r2(t.revenue - t.amount) : r2(t[k]), sn = 3 + money.length;
     [30, 24, 12, ...money.map(() => sn <= 5 ? 24 : 18)].forEach((w, i) => { sum.getColumn(i + 1).width = w; });
     banner(sum, Math.max(sn, 5), M.title, `${M.sections.length === 1 ? M.sections[0].label : "All partners"}  ·  ${M.month}`, sn > 5); if (sn < 5) [4, 5].forEach(c => { sum.getColumn(c).width = 24; });
@@ -3711,12 +3741,16 @@ function setTabLoading(containerId, on) {
       const t = sum.getCell(r, 1); t.value = title; t.font = F({ bold: true, size: 13 }); sum.getRow(r).height = 22; r++;
       head(sum, r, heads.map((h, i) => [h, i > 1])); r++; const from = r;
       lines.forEach(cells => { cells.forEach((v, i) => { const c = sum.getCell(r, i + 1); c.value = v; c.font = F({ bold: i === 0 }); c.border = box; c.alignment = { horizontal: i > 1 ? "right" : "left", vertical: "middle", wrapText: i < 2, indent: 1 }; c.numFmt = i === 2 ? "#,##0" : i > 2 ? (heads[i] === "Hours" ? "General" : MONEY) : "General"; }); r++; });
-      if (foot) { foot.forEach((v, i) => { const c = sum.getCell(r, i + 1); c.value = i > 1 ? { formula: `SUM(${L(i + 1)}${from}:${L(i + 1)}${r - 1})`, result: v } : v; c.fill = fill(INV_NAVY); c.font = F({ bold: true, size: 12, color: argb(INV_GOLD) }); c.border = { top: med, bottom: med }; c.alignment = { horizontal: i > 1 ? "right" : "left", vertical: "middle", indent: 1 }; c.numFmt = i === 2 ? "#,##0" : heads[i] === "Hours" ? "General" : MONEY; }); sum.getRow(r).height = 24; r++; }
+      if (foot) { foot.forEach((v, i) => { const c = sum.getCell(r, i + 1); c.value = i > 1 ? { formula: `SUM(${L(i + 1)}${from}:${L(i + 1)}${r - 1})`, result: v } : v; c.fill = fill(INV_NAVY); c.font = F({ bold: true, size: 12, color: argb(INV_GOLD) }); c.border = { top: med, bottom: med }; c.alignment = { horizontal: i > 1 ? "right" : "left", vertical: "middle", indent: 1 }; c.numFmt = i === 2 ? "#,##0" : heads[i] === "Hours" ? "General" : TOTAL; }); sum.getRow(r).height = 24; r++; }
       r++; };
-    const unit = M.medical ? "Orders" : "Visits", heads = money.map(m => m[0]), footOf = label => [label, "", M.tot.n, ...money.map(m => val(M.tot, m[2]))];
-    table("By partner", ["Partner", "Attended", unit, ...heads], links.map(k => [k.S.label, `${k.S.tot.attended} of ${k.S.tot.n}`, k.S.tot.n, ...money.map(m => ({ formula: ref(k.ws, L(col(m[1])) + k.row), result: val(k.S.tot, m[2]) }))]), footOf("Total"));
-    table(M.medical ? "By nurse" : "By babysitter", [M.medical ? "Nurse" : "Babysitter", "Partner", unit, ...heads], links.flatMap(k => k.subs.map(({ G, row }) => [G.name, k.S.label, G.tot.n, ...money.map(m => ({ formula: ref(k.ws, L(col(m[1])) + row), result: val(G.tot, m[2]) }))])), footOf("Total"));
-    const notes = [M.medical ? (M.internal ? "Amount = lab cost + homecare charge. Net revenue = gross price less both." : "Amount = the agreed charge for each service.") : "Amount = billable hours × the agreed rate, for attended visits, less any penalty hours."];
+    const unit = M.medical ? "Orders" : "Visits", heads = money.map(m => m[0]), footOf = label => [label, M.internal ? "" : `${M.tot.attended} of ${M.tot.n}`, M.tot.n, ...money.map(m => val(M.tot, m[2]))];
+    if (!M.internal) {   // the partner's headline figures; the money links to their sheet
+      const ov = invOverview(M), k = links[0], t = sum.getCell(r, 1); t.value = "Overview"; t.font = F({ bold: true, size: 13 }); sum.getRow(r).height = 22; r++;
+      ov.forEach(([label, v, isMoney, key]) => { const last = key === "amount", a = sum.getCell(r, 1), b = sum.getCell(r, 2); a.value = label; b.value = isMoney ? { formula: ref(k.ws, L(col(key)) + k.row), result: v } : v; b.numFmt = isMoney ? MONEY : "General";
+        a.fill = fill(INV_NAVY); a.font = F({ bold: true, color: argb(INV_GOLD) }); a.alignment = { vertical: "middle", indent: 1, horizontal: "left" }; b.alignment = { vertical: "middle", indent: 1, horizontal: "right" }; b.font = F({ bold: true, size: last ? 14 : 12 }); if (last) b.fill = fill(INV_GOLD); [a, b].forEach(c => { c.border = box; }); sum.getRow(r).height = last ? 26 : 20; r++; }); r++;
+    } else table("By partner", ["Partner", "Attended", unit, ...heads], links.map(k => [k.S.label, `${k.S.tot.attended} of ${k.S.tot.n}`, k.S.tot.n, ...money.map(m => ({ formula: ref(k.ws, L(col(m[1])) + k.row), result: val(k.S.tot, m[2]) }))]), footOf("Total"));
+    table(M.medical ? "By nurse" : "By babysitter", [M.medical ? "Nurse" : "Babysitter", M.internal ? "Partner" : "Completed", unit, ...heads], links.flatMap(k => k.subs.map(({ G, row }) => [G.name, M.internal ? k.S.label : `${G.tot.attended} of ${G.tot.n}`, G.tot.n, ...money.map(m => ({ formula: ref(k.ws, L(col(m[1])) + row), result: val(G.tot, m[2]) }))])), footOf("Total"));
+    const notes = [M.medical ? (M.internal ? "Amount = lab cost + homecare charge, plus any extra cost, less any penalty. Net revenue = gross price less the amount." : "Amount due = the agreed cost of each service listed, plus any extra cost, less any penalty.") : M.internal ? "Amount = billable hours × the agreed rate for attended visits, less any penalty hours, plus any extra cost." : "Amount due = hours × the agreed rate for completed visits, less any penalty, plus any extra cost."];
     if (M.internal) notes.push("Internal copy: shows revenue and margin. Don't send it to the partner."); if (M.tot.gaps) notes.push(`${M.tot.gaps} order${M.tot.gaps === 1 ? "" : "s"} still missing a cost (shaded amber), so the totals will change.`); if (M.internal && M.tot.flags) notes.push(`${M.tot.flags} still flagged for review on the dashboard.`);
     notes.forEach(t => { sum.mergeCells(r, 1, r, Math.max(sn, 5)); const c = sum.getCell(r, 1); c.value = t; c.font = F({ size: 10, italic: true, color: argb("69738A") }); c.alignment = { wrapText: true, vertical: "top" }; r++; });
 
@@ -3734,26 +3768,26 @@ function setTabLoading(containerId, on) {
     const e = v => escapeHtml(v == null ? "" : String(v)), num = (v, d = 2) => v == null ? "" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: 2 });
     const cols = invCols(M), n = cols.length, logo = (document.querySelector('img[src^="data:image/png;base64,"]') || {}).src || "";
     const fmtD = k => new Date(k + "T00:00:00Z").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
-    const cell = (x, c) => { const k = c[0]; if (k === "date") return e(fmtD(x.date)); if (k === "margin") return x.rev == null ? "" : num(x.rev - x.amount); if ((k === "lab$" && x.missingLab) || (k === "hc$" && x.missingHc)) return "missing"; return c[3] === "m" ? num(x[k]) : c[3] ? num(x[k], 0) : e(x[k]); };
-    const totals = (t, label, cls) => { const lead = cols.findIndex(c => c[3] && c[3] !== "r"), v = { hours: num(t.hours, 0), pen: num(t.pen, 0), amount: num(t.amount), rev: num(t.revenue), margin: num(t.revenue - t.amount), gross: num(t.gross), lab$: num(t.lab), hc$: num(t.hc) };
+    const cell = (x, c) => { const k = c[0]; if (k === "date") return e(fmtD(x.date)); if (k === "margin") return x.rev == null ? "" : num(x.rev - x.amount); if ((k === "lab$" && x.missingLab) || (["hc$", "agreed"].includes(k) && x.missingHc)) return "missing"; return c[3] === "m" ? num(x[k]) : c[3] ? num(x[k], 0) : e(x[k]); };
+    const totals = (t, label, cls) => { const lead = cols.findIndex(c => c[3] && c[3] !== "r"), v = { hours: num(t.hours, 0), agreed: num(t.agreed), pen$: num(t.pen$), extra: num(t.extra), amount: num(t.amount), rev: num(t.revenue), margin: num(t.revenue - t.amount), gross: num(t.gross), lab$: num(t.lab), hc$: num(t.hc) };
       return `<tr class="${cls}"><td colspan="${lead}">${e(label)}</td>${cols.slice(lead).map(c => `<td class="n">${v[c[0]] || ""}</td>`).join("")}</tr>`; };
-    const kp = M.medical ? (M.internal ? [["Orders", M.tot.n], ["Gross", num(M.tot.gross)], ["Amount", num(M.tot.amount)], ["Net revenue", num(M.tot.revenue)]] : [["Orders", M.tot.n], ["Amount (SAR)", num(M.tot.amount)]])
-      : M.internal ? [["Visits", M.tot.n], ["Hours", num(M.tot.hours, 0)], ["Amount (SAR)", num(M.tot.amount)], ["Revenue (SAR)", num(M.tot.revenue)], ["Margin (SAR)", num(M.tot.revenue - M.tot.amount)]] : [["Visits", M.tot.n], ["Hours", num(M.tot.hours, 0)], ["Amount (SAR)", num(M.tot.amount)]];
+    const kp = !M.internal ? invOverview(M).map(([l, v, m]) => [l + (m ? " (SAR)" : ""), m ? num(v) : num(v, 0)])
+      : M.medical ? [["Orders", M.tot.n], ["Gross", num(M.tot.gross)], ["Amount", num(M.tot.amount)], ["Net revenue", num(M.tot.revenue)]] : [["Visits", M.tot.n], ["Hours", num(M.tot.hours, 0)], ["Amount (SAR)", num(M.tot.amount)], ["Revenue (SAR)", num(M.tot.revenue)], ["Margin (SAR)", num(M.tot.revenue - M.tot.amount)]];
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(M.file)}</title><style>
-      @page{size:A4 ${M.internal ? "landscape" : "portrait"};margin:10mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact} body{font-family:Montserrat,Calibri,Arial,sans-serif;color:#1A2238;margin:0;padding:16px;font-size:11px;background:#fff}
+      @page{size:A4 ${invWide(M) ? "landscape" : "portrait"};margin:10mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact} body{font-family:Montserrat,Calibri,Arial,sans-serif;color:#1A2238;margin:0;padding:16px;font-size:11px;background:#fff}
       .top{display:flex;align-items:center;gap:16px;background:#1A2238;color:#fff;padding:12px 18px;border-bottom:4px solid #F6BD22} .top img{height:58px} .top h1{margin:0;font-size:20px;color:#F6BD22} .top p{margin:3px 0 0;font-weight:700;font-size:13px} .top .r{margin-left:auto;text-align:right;font-size:11px;color:#c9cfdb;line-height:1.6}
       .kp{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0} .kp div{border:1.5px solid #F6BD22;padding:7px 14px;min-width:104px} .kp span{display:block;font-size:10px;color:#69738a} .kp b{font-size:16px}
       h2{font-size:14px;margin:16px 0 6px} section+section{break-before:page} table{width:100%;border-collapse:collapse} thead{display:table-header-group} tr{break-inside:avoid}
       th{background:#1A2238;color:#F6BD22;text-align:left;padding:7px 6px;border:1px solid #F6BD22;font-size:10.5px} td{padding:5px 6px;border:1px solid #F6BD22;vertical-align:top;overflow-wrap:break-word} .k{white-space:nowrap} .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-      .g td{background:#F6BD22;font-weight:700;font-size:12px;break-after:avoid} .s td{background:#FBEFC8;font-weight:700} .t td{background:#1A2238;color:#F6BD22;font-weight:700;font-size:12px;padding:8px 6px} .w{background:#FDE68A}
+      tr.g{break-after:avoid} tr.s,tr.t{break-before:avoid} .g td{background:#F6BD22;font-weight:700;font-size:12px} .s td{background:#FBEFC8;font-weight:700} .t td{background:#1A2238;color:#F6BD22;font-weight:700;font-size:12px;padding:8px 6px} .w{background:#FDE68A}
       .note{color:#69738a;margin-top:12px;line-height:1.5} .bar{position:sticky;top:0;background:#fff;padding:0 0 12px;text-align:right} .bar button{font:inherit;font-size:14px;font-weight:700;background:#F6BD22;color:#12151C;border:0;border-radius:8px;padding:10px 22px;cursor:pointer} @media print{.bar{display:none} body{padding:0}}
       </style></head><body><div class="bar"><button onclick="window.print()">Print / save as PDF</button></div>
       <div class="top">${logo ? `<img src="${logo}" alt="Valeo Health">` : ""}<div><h1>${e(M.title)}</h1><p>${e(M.sections.length === 1 ? M.sections[0].label : "All partners")} · ${e(M.month)}</p></div><div class="r">Valeo Health · KSA Home Care<br>Ref ${e(M.ref)}<br>${e(new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }))}</div></div>
       <div class="kp">${kp.map(([l, v]) => `<div><span>${e(l)}</span><b>${e(v)}</b></div>`).join("")}</div>
       ${M.sections.map(S => `<section>${M.sections.length > 1 ? `<h2>${e(S.label)}</h2>` : ""}<table><thead><tr>${cols.map(c => `<th${c[3] ? ' class="n"' : ""}>${e(c[1])}</th>`).join("")}</tr></thead><tbody>
-        ${S.groups.map(G => `<tr class="g"><td colspan="${n}">${e(G.name)} · ${G.tot.n} ${M.medical ? "order" : "visit"}${G.tot.n === 1 ? "" : "s"}</td></tr>${G.rows.map(x => `<tr>${cols.map(c => `<td class="${c[3] ? "n" : ["date", "oid", "status"].includes(c[0]) ? "k" : ""}${(c[0] === "lab$" && x.missingLab) || (c[0] === "hc$" && x.missingHc) || (c[0] === "amount" && x.gap) ? " w" : ""}">${cell(x, c)}</td>`).join("")}</tr>`).join("")}${totals(G.tot, "Subtotal", "s")}`).join("")}
+        ${S.groups.map(G => `<tr class="g"><td colspan="${n}">${e(G.name)} · ${G.tot.n} ${M.medical ? "order" : "visit"}${G.tot.n === 1 ? "" : "s"}${M.internal ? "" : ` · ${G.tot.attended} completed`}</td></tr>${G.rows.map(x => `<tr>${cols.map(c => `<td class="${c[3] ? "n" : ["date", "oid", "status", "tin", "tout"].includes(c[0]) ? "k" : ""}${(c[0] === "lab$" && x.missingLab) || (["hc$", "agreed"].includes(c[0]) && x.missingHc) || (c[0] === "amount" && x.gap) ? " w" : ""}">${cell(x, c)}</td>`).join("")}</tr>`).join("")}${totals(G.tot, "Subtotal", "s")}`).join("")}
         ${totals(S.tot, "Total " + S.label, "t")}</tbody></table></section>`).join("")}
-      ${M.internal ? `<p class="note">Internal copy: shows revenue and margin. Don't send it to the partner.</p>` : ""}${M.tot.gaps ? `<p class="note">${M.tot.gaps} order${M.tot.gaps === 1 ? "" : "s"} still missing a cost (shaded), so the total will change.</p>` : ""}</body></html>`;
+      <p class="note">${M.internal ? "Internal copy: shows revenue and margin. Don't send it to the partner." : "Amount due = the agreed cost of " + (M.medical ? "each service listed" : "completed visits") + ", less any penalty, plus any extra cost."}</p>${M.tot.gaps ? `<p class="note">${M.tot.gaps} order${M.tot.gaps === 1 ? "" : "s"} still missing a cost (shaded), so the total will change.</p>` : ""}</body></html>`;
   }
 
   // ---- The export window ----
@@ -3769,11 +3803,10 @@ function setTabLoading(containerId, on) {
     const sel = 'class="w-full h-10 px-3 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)"';
     m.innerHTML = `<div class="modal-card card rounded-2xl p-5 w-full" role="dialog" aria-modal="true" aria-labelledby="inv-title" style="max-width:520px;max-height:92vh;overflow-y:auto">
       <div class="flex items-start justify-between mb-3"><div><h3 id="inv-title" class="font-bold text-lg">Invoice and reconciliation</h3><div class="text-xs muted2">${escapeHtml(invMonth(mk))} · ${medical ? "Medical" : "Babysitting"}</div></div><button type="button" id="inv-x" class="muted2 text-xl leading-none" aria-label="Close">&times;</button></div>
+      <div class="grid gap-2 mb-4" style="grid-template-columns:1fr 1fr" role="radiogroup" aria-label="Which invoice">${[["internal", "Valeo invoice", "For us: revenue, cost, margin, notes"], ["partner", "Partner invoice", "To send: visits, agreed cost, penalties, total"]].map(([v, t, d]) => `<label class="inv-card rounded-xl p-3 cursor-pointer block" data-v="${v}" style="border:2px solid var(--border)"><input type="radio" name="inv-v" value="${v}" class="sr-only" ${invOpt.version === v ? "checked" : ""}/><span class="font-bold text-sm block">${t}</span><span class="text-xs muted2 block mt-0.5">${d}</span></label>`).join("")}</div>
       <div class="grid gap-3 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"><div><label class="text-[11px] font-semibold muted2 block mb-1" for="inv-partner">Partner</label><select id="inv-partner" ${sel}><option value="">All partners</option>${parts.map(p => `<option value="${escapeHtml(p)}" ${p === invOpt.partner ? "selected" : ""}>${escapeHtml(p)}</option>`).join("")}</select></div>
         <div><label class="text-[11px] font-semibold muted2 block mb-1" for="inv-nurse">${medical ? "Nurse" : "Babysitter"}</label><select id="inv-nurse" ${sel}></select></div></div>
-      <div class="mb-3" role="radiogroup" aria-label="Version"><label class="flex items-start gap-2 text-sm mb-2"><input type="radio" name="inv-v" value="internal" class="mt-0.5" ${invOpt.version === "internal" ? "checked" : ""}/> <span><b>For Valeo</b><span class="block text-xs muted2">Amount, revenue, margin, notes and corrections</span></span></label>
-        <label class="flex items-start gap-2 text-sm"><input type="radio" name="inv-v" value="partner" class="mt-0.5" ${invOpt.version === "partner" ? "checked" : ""}/> <span><b>For the partner</b><span class="block text-xs muted2">Amounts only. Hides clients, revenue and margin</span></span></label></div>
-      <label class="flex items-start gap-2 text-sm mb-3"><input type="checkbox" id="inv-att" class="mt-0.5" ${invOpt.attended ? "checked" : ""}/> <span>Attended ${medical ? "orders" : "visits"} only</span></label>
+      <label class="flex items-start gap-2 text-sm mb-3"><input type="checkbox" id="inv-att" class="mt-0.5" ${invOpt.attended ? "checked" : ""}/> <span>${medical ? "Completed orders" : "Attended visits"} only</span></label>
       <div id="inv-sum" class="rounded-xl px-3 py-2.5 mb-2" style="background:#1A2238;color:#fff" aria-live="polite"></div><div id="inv-warn" class="text-xs mb-3" style="color:#b45309"></div>
       <p id="inv-msg" class="text-sm mb-2 hidden" style="color:#dc2626" role="alert"></p>
       <div class="flex flex-wrap gap-2"><button type="button" id="inv-pdf" class="flex-1 h-11 rounded-lg border brd text-sm font-semibold">Print / PDF</button><button type="button" id="inv-xl" class="flex-1 h-11 rounded-lg text-sm font-bold" style="background:var(--gold);color:#12151C">Download Excel</button></div></div>`;
@@ -3782,14 +3815,21 @@ function setTabLoading(containerId, on) {
     const nurses = () => { const l = [...new Set(all.filter(r => !invOpt.partner || invPartnerOf(r) === invOpt.partner).map(r => r.nurse))].sort((a, b) => a.localeCompare(b)); g("nurse").innerHTML = `<option value="">All (${l.length})</option>` + l.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(invTxt(x) || "Unassigned")}</option>`).join(""); };
     let M;
     const paint = () => { M = invModel(invOpt); const t = M.tot, partner = !M.internal;
-      const chips = [[medical ? "Orders" : "Visits", t.n], ["Amount", fmtSAR(t.amount)], ...(partner ? [] : [[medical ? "Net revenue" : "Revenue", fmtSAR(t.revenue)], ...(medical ? [] : [["Margin", fmtSAR(t.revenue - t.amount)]])])];
+      m.querySelectorAll(".inv-card").forEach(c => { const on = c.dataset.v === invOpt.version; c.style.borderColor = on ? "var(--gold)" : "var(--border)"; c.style.background = on ? "var(--gold-soft)" : ""; });
+      g("partner").options[0].textContent = partner ? "Choose a partner" : "All partners"; const pick = partner && !invOpt.partner;   // never one partner's costs in another's file
+      if (pick) { g("sum").innerHTML = `<div class="text-sm font-semibold">Choose the partner to invoice.</div>`; g("warn").innerHTML = ""; ["pdf", "xl"].forEach(i => { g(i).disabled = true; g(i).style.opacity = ".5"; }); return; }
+      const chips = partner ? invOverview(M).map(([l, v, mm]) => [l, mm ? fmtSAR(v) : v]) : [[medical ? "Orders" : "Visits", t.n], ["Amount", fmtSAR(t.amount)], [medical ? "Net revenue" : "Revenue", fmtSAR(t.revenue)], ...(medical ? [] : [["Margin", fmtSAR(t.revenue - t.amount)]])];
       g("sum").innerHTML = `<div class="flex flex-wrap gap-x-6 gap-y-2">${chips.map(([l, v]) => `<div><div class="text-[10px] uppercase tracking-wide" style="color:#F6BD22">${l}</div><div class="font-bold text-sm">${escapeHtml(String(v))}</div></div>`).join("")}</div>`;
       const w = []; if (revEditsState === "error") w.push("Saved corrections couldn't be loaded, so they aren't in this export. Publish the new Firestore rules, then reload.");
-      if (t.gaps) w.push(`${t.gaps} still missing a cost: the total isn't final.`); if (t.flags) w.push(`${t.flags} still flagged for review.`); if (!invOpt.attended && t.n > t.attended) w.push(`Includes ${t.n - t.attended} not marked Attended.`);
+      if (t.gaps) w.push(`${t.gaps} still missing a cost: the total isn't final.`); if (t.flags) w.push(`${t.flags} still flagged for review.`); const open = t.n - t.attended;
+      if (medical && partner && open) w.push(`${open} order${open === 1 ? " isn't" : "s aren't"} marked completed but ${open === 1 ? "is" : "are"} included at full cost${invOpt.attended ? ", because you added an extra cost." : `. Tick "Completed orders only" to leave ${open === 1 ? "it" : "them"} out.`}`);
+      else if (partner && t.unmarked) w.push(`${t.unmarked} past visit${t.unmarked === 1 ? " isn't marked yet, so it bills 0" : "s aren't marked yet, so they bill 0"}.`);
+      else if (!partner && !invOpt.attended && open) w.push(`Includes ${open} not marked Attended.`);
+      if (M.upcoming) w.push(`${M.upcoming} upcoming ${medical ? "order" : "visit"}${M.upcoming === 1 ? " is" : "s are"} left out.`);
       if (searchText || cityFilter || pkgFilter || hcFilter || b2bFilter || engFilter) w.push("The filters at the top of the page are applied too.");
       g("warn").innerHTML = w.map(x => `<div>⚠ ${escapeHtml(x)}</div>`).join(""); ["pdf", "xl"].forEach(i => { g(i).disabled = !t.n; g(i).style.opacity = t.n ? "1" : ".5"; }); };
     g("partner").addEventListener("change", e => { invOpt.partner = e.target.value; invOpt.nurse = ""; nurses(); paint(); }); g("nurse").addEventListener("change", e => { invOpt.nurse = e.target.value; paint(); });
-    m.querySelectorAll('[name="inv-v"]').forEach(x => x.addEventListener("change", () => { invOpt.version = x.value; if (!medical) { invOpt.attended = x.value === "partner"; g("att").checked = invOpt.attended; } paint(); }));
+    m.querySelectorAll('[name="inv-v"]').forEach(x => x.addEventListener("change", () => { invOpt.version = x.value; paint(); }));
     g("att").addEventListener("change", e => { invOpt.attended = e.target.checked; paint(); }); g("x").addEventListener("click", close); m.addEventListener("click", e => { if (e.target === m) close(); });
     const msg = t => { g("msg").textContent = t; g("msg").classList.toggle("hidden", !t); };
     g("xl").addEventListener("click", async () => { const b = g("xl"); b.disabled = true; b.textContent = "Preparing…"; msg("");
@@ -4042,7 +4082,7 @@ function setTabLoading(containerId, on) {
           <div class="w-[110px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(String(r.lab||"—"))}</div>
           <div class="w-[96px] shrink-0 px-2 py-2 text-right border-r brd2">${r.price==null?'—':fmtSAR(r.price)}</div>
           <div class="w-[90px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#ef4444">${r.missingLab?(r.labCost?`<span title="Partial: some tests have no cost yet">⚑ ${fmtSAR(r.labCost)} +?</span>`:'<span title="missing">⚑ 0</span>'):fmtSAR(r.labCost)}</div>
-          <div class="w-[96px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#ef4444">${r.missingHc?'<span title=\"missing\">⚑ 0</span>':fmtSAR(r.hcCharge)}</div>
+          <div class="w-[96px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#ef4444">${r.missingHc?'<span title=\"missing\">⚑ 0</span>':fmtSAR(r.hcCharge)}${r.extra ? `<span class="block text-[10px] muted2">incl. +${r.extra} extra</span>` : ""}${r.deduct ? `<span class="block text-[10px] muted2">incl. -${r.deduct} penalty</span>` : ""}</div>
           <div class="w-[100px] shrink-0 px-2 py-2 text-right border-r brd2 font-semibold" style="color:${(r.missingLab||r.missingHc)?'#b45309':((r.revenue||0)>=0?'#10b981':'#ef4444')}" title="${(r.missingLab||r.missingHc)?'Provisional: a cost is missing, so the real net is lower':''}">${r.revenue==null?'—':((r.missingLab||r.missingHc)?'~':'')+fmtSAR(r.revenue)}</div>
           <div class="w-[64px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:${mp>=0?'#10b981':'#ef4444'}">${r.price?(Math.round(mp*10)/10+'%'):'—'}</div>
           <div class="w-[40px] shrink-0 px-2 py-2 text-center">${r.review?`<button type="button" data-rev-flag="${i}" title="Click to see what is missing" style="color:#f59e0b;cursor:pointer;background:none;border:none;font-size:15px;line-height:1">⚑</button>`:''}</div></div>`;
@@ -4130,7 +4170,7 @@ function setTabLoading(containerId, on) {
         <div class="w-[92px] shrink-0 px-2 py-2 border-r brd2"><span style="color:${stCol};font-weight:600">${r.status}</span></div>
         <div class="w-[52px] shrink-0 px-2 py-2 text-right border-r brd2">${r.penaltyHours?('-'+r.penaltyHours):'—'}</div>
         <div class="w-[60px] shrink-0 px-2 py-2 text-right border-r brd2 font-semibold">${r.billable}</div>
-        <div class="w-[96px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#ef4444">${fmtSAR(r.cost)}</div>
+        <div class="w-[96px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#ef4444">${fmtSAR(r.cost)}${r.extra ? `<span class="block text-[10px] muted2">incl. +${r.extra} extra</span>` : ""}${r.deduct ? `<span class="block text-[10px] muted2">incl. -${r.deduct} penalty</span>` : ""}</div>
         <div class="w-[96px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#10b981">${r.revenue==null?'—':fmtSAR(r.revenue)}</div>
         <div class="w-[96px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:${(r.margin||0)>=0?'#10b981':'#ef4444'}">${r.margin==null?'—':fmtSAR(r.margin)}</div>
         <div class="w-[44px] shrink-0 px-2 py-2 text-center">${r.review?`<button type="button" data-rev-flag="${i}" title="Click to see what needs review" style="color:#f59e0b;cursor:pointer;background:none;border:none;font-size:15px;line-height:1">⚑</button>`:''}</div></div>`;
