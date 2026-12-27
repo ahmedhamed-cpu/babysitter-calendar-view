@@ -647,6 +647,7 @@
       <span>Month</span><input type="month" id="rev-month" class="icon-input h-9 px-2 rounded-lg border brd text-sm" />
       <span class="ml-2 admin-only">Agency rate</span>
       <div class="flex items-center gap-1 admin-only" title="Fallback rate for partners with no configured rate. Golden Care, Jawahir, EMS and Al-Rukn use their own rates automatically."><input type="number" id="rev-rate" min="0" step="0.5" class="icon-input h-9 px-2 rounded-lg border brd text-sm w-20 text-right" /><span>fallback SAR/hr</span></div>
+      <button id="rev-invoice-btn" class="admin-only ml-2 h-9 px-4 rounded-lg text-sm font-bold" style="background:var(--gold);color:#12151C" title="Excel or PDF, per partner and babysitter">Invoice / Excel</button>
       <button id="rev-missing-btn" class="admin-only hidden ml-2 h-9 px-3 rounded-lg text-sm font-semibold" style="background:rgba(245,158,11,0.14);color:#b8860b;border:1px solid rgba(245,158,11,0.35)" title="List every partner × service combo with no cost">⚑ Missing costs</button>
     </div>
 
@@ -666,7 +667,7 @@
       <button data-bucket="babysitting" class="view-btn" data-active="false">Babysitting</button>
       <button data-bucket="medical" class="view-btn" data-active="false">Medical</button>
     </div>
-    <input id="search-input" type="text" placeholder="Search customer or nurse&hellip;" class="icon-input h-9 px-3 rounded-lg border brd text-sm w-56" />
+    <input id="search-input" type="text" placeholder="Search customer, nurse or order ID&hellip;" class="icon-input h-9 px-3 rounded-lg border brd text-sm w-56" />
     <select id="pkg-filter" class="icon-input h-9 px-3 rounded-lg border brd text-sm"><option value="">All packages</option></select>
     <select id="b2b-filter" class="icon-input h-9 px-3 rounded-lg border brd text-sm"><option value="">All B2B partners</option></select>
     <select id="eng-filter" class="icon-input h-9 px-3 rounded-lg border brd text-sm">
@@ -683,6 +684,7 @@
         <button id="exp-view" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export current view (CSV)</button>
         <button id="exp-exceptions" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export exceptions for invoicing (CSV)</button>
         <button id="exp-compliance" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export compliance report (CSV)</button>
+        <button id="exp-invoice" class="admin-only block w-full text-left px-3 py-2 rounded-md text-sm font-semibold hover:opacity-70">Invoice and reconciliation (Excel, PDF)</button>
         <button id="exp-invoicing" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export invoicing timesheet (CSV)</button>
         <button id="exp-pnl" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export P&amp;L (CSV)</button>
         <button id="exp-summary" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">End-of-day summary</button>
@@ -736,12 +738,13 @@
 
   <!-- REVENUE / INVOICING VIEW -->
   <div id="revenue-container" class="hidden">
+    <div id="rev-notice"></div>
     <div id="rev-mom" class="mb-3"></div>
     <div id="rev-summary" class="flex flex-wrap gap-2 mb-4"></div>
     <div id="rev-panels" class="grid gap-3 mb-4" style="grid-template-columns:repeat(auto-fit,minmax(420px,1fr))"></div>
     <div id="rev-filter-chip" class="mb-2"></div>
     <div class="card rounded-2xl overflow-hidden">
-      <div class="grid-scroll overflow-x-auto"><div id="rev-grid" class="min-w-[1340px]"></div></div>
+      <div class="grid-scroll overflow-x-auto"><div id="rev-grid" class="min-w-[1440px]"></div></div>
     </div>
     <p id="rev-note" class="text-xs muted2 mt-3"></p>
   </div>
@@ -1695,6 +1698,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   }
   // Per medical order P&L: Revenue = Final Price − Lab Cost − Homecare Charge.
   function medicalPnL(d) {
+    const ed = d.__rev || {};   // corrections made in the Revenue tab
     const pkg = fieldVal(d, FIELD.pkg) || "";
     const lab = fieldVal(d, FIELD.lab) || "";
     const partner = fieldVal(d, FIELD.homecare) || d.homecare || "";
@@ -1738,12 +1742,14 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
       else { haveHc = false; }
     }
 
+    if (ed.labCost != null) { labCost = ed.labCost; haveLab = true; missingParts = []; labParts = [{ name: "Corrected in the Revenue tab", cost: ed.labCost }]; }
+    if (ed.hcCharge != null) { hcCharge = ed.hcCharge; haveHc = true; hcBasis = "Corrected in the Revenue tab"; }
     const net = (gross == null) ? null : (gross - labCost - hcCharge);
     // Specific, fixable review items (code + the exact missing combination as key).
     const reviewItems = [], item = (code, key, text) => reviewItems.push({ code, key, text });
     const hcIdx = hcSheetIndex(), svcName = isLabOrder ? "Sample Collection" : normService(pkg);
     if (gross == null) item("m_noGross", "", "Price missing: the order has no Total Amount or Final Price.");
-    if (isLabOrder && !String(lab).trim()) item("m_noLab", "", "Lab order with no lab (Lab1) on it, so its lab cost can't be looked up.");
+    if (isLabOrder && ed.labCost == null && !String(lab).trim()) item("m_noLab", "", "Lab order with no lab (Lab1) on it, so its lab cost can't be looked up.");
     else if (!haveLab) (missingParts.length ? missingParts : [pkg || "(no package name)"]).forEach(p => item("m_labCost", p + "|" + lab, `No cost for "${p}" at ${lab} in the Lab Costs sheet.`));
     if (!haveHc) {
       if (!hcIdx.any) item("m_noCostData", "", "The Homecare Charges sheet hasn't loaded, so no homecare charge can be found.");
@@ -1753,6 +1759,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
         item("m_hcCost", svcName + "|" + nPartner + "|" + orderCity, `No homecare charge for ${svcName} × ${nPartner}${orderCity ? " in " + orderCity : ""}` + (other.length ? ` (the sheet only has it for ${other.join(", ")})` : "") + "."); }
     }
     if (net != null && net < 0 && haveLab && haveHc) item("m_negMargin", "", `Net is negative (${fmtSAR(net)}): costs are higher than the price.`);
+    if (d.__revChecked) for (let i = reviewItems.length - 1; i >= 0; i--) if (reviewItems[i].code === "m_negMargin") reviewItems.splice(i, 1);   // checked by an admin; missing costs still show
     const missing = [];
     if (gross == null) missing.push("gross (Total Amount)");
     if (!haveLab) missing.push(missingParts.length ? ("lab cost for: " + missingParts.join(", ")) : "lab cost");
@@ -2268,6 +2275,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
 
   // Package hours: from the package name ("... 6 Hours"); fallback to logged hours.
   function packageHours(d) {
+    if (d.__rev && d.__rev.hours != null) return d.__rev.hours;   // corrected in the Revenue tab
     const p = fieldVal(d, FIELD.pkg);
     const m = pkgMinutes(p);
     if (m != null) return Math.round(m / 60 * 100) / 100;
@@ -2284,6 +2292,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   // Penalty hours (from the Penalty Tracker sheet sync).
   function penaltyOf(d) {
     if (!d) return { hours: 0, reason: "" };
+    if (d.__rev && d.__rev.penalty != null) return { hours: d.__rev.penalty, reason: "corrected in the Revenue tab" };
     let p = d.penalty && typeof d.penalty === "object" ? d.penalty : null;
     if (!p && d.penaltyJson) p = _parseJSON(d.penaltyJson);
     if (!p) return { hours: 0, reason: "" };
@@ -2294,6 +2303,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
 
   // The full billing calculation for one visit.
   function billOf(d) {
+    const ed = d.__rev || {};   // corrections made in the Revenue tab
     const status = effStatus(d);
     const isException = EXCEPTION_SET.has(status);
     const pkgH = packageHours(d);
@@ -2310,28 +2320,29 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     const bkPartner = canonAgency(fieldVal(d, FIELD.homecare) || "");
     const profDoc = babysitterDocs[idKey(nurseNm)] || {};
     const profPartner = canonAgency(profDoc.agency || homeCareOf(nurseNm) || "");   // the agency saved on her profile
-    const agency = AGENCY_RATES[bkPartner] ? bkPartner : (profPartner || bkPartner || "");
-    const partnerMismatch = !!(AGENCY_RATES[bkPartner] && AGENCY_RATES[profPartner] && bkPartner !== profPartner);
-    const rateInfo = agencyRateFor(agency, pkgH);
+    const agency = ed.homecare ? canonAgency(ed.homecare) : AGENCY_RATES[bkPartner] ? bkPartner : (profPartner || bkPartner || "");
+    const partnerMismatch = !!(!ed.homecare && AGENCY_RATES[bkPartner] && AGENCY_RATES[profPartner] && bkPartner !== profPartner);
+    const rateInfo = ed.rate != null ? { rate: ed.rate, ok: true } : ed.cost != null ? { ...agencyRateFor(agency, pkgH), ok: true } : agencyRateFor(agency, pkgH);
     const rate = rateInfo.rate;
-    const cost = Math.round(billable * rate * 100) / 100;
+    const cost = ed.cost != null ? ed.cost : Math.round(billable * rate * 100) / 100;
     const revenue = revenueOf(d);
     const list = listPriceOf(d);
     const revPerHour = (revenue != null && pkgH) ? Math.round(revenue / pkgH * 100) / 100 : null;
     const margin = (revenue != null) ? Math.round((revenue - cost) * 100) / 100 : null;
-    const usedFallback = pkgMinutes(fieldVal(d, FIELD.pkg)) == null; // package name had no hours
+    const usedFallback = ed.hours == null && pkgMinutes(fieldVal(d, FIELD.pkg)) == null; // package name had no hours
     // Build specific, human-readable review reasons so each ⚑ explains itself (each has a code for the summary).
     const reviewItems = [];
     const flagIt = (code, text) => reviewItems.push({ code, text });
     if (isException) flagIt("exception", `Status is "${status}", so this visit bills 0 hours (exception). Confirm this is correct.`);
-    if (pen.hours > 0) flagIt("penalty", `Penalty of ${pen.hours}h applied${pen.reason ? ` (${pen.reason})` : ""}, deducted from billable hours.`);
-    if (pkgH == null) flagIt("nohours", `Package hours could not be read from the package name or logged hours, so cost cannot be computed accurately.`);
-    else if (usedFallback) flagIt("loggedFallback", `The package name has no hours in it, so logged hours (${logH == null ? "none" : logH}) were used as the package-hours fallback.`);
+    if (pen.hours > 0 && ed.penalty == null) flagIt("penalty", `Penalty of ${pen.hours}h applied${pen.reason ? ` (${pen.reason})` : ""}, deducted from billable hours.`);
+    if (pkgH == null) { if (ed.cost == null) flagIt("nohours", `Package hours could not be read from the package name or logged hours, so cost cannot be computed accurately.`); }
+    else if (usedFallback && ed.cost == null) flagIt("loggedFallback", `The package name has no hours in it, so logged hours (${logH == null ? "none" : logH}) were used as the package-hours fallback.`);
     if (isBillable && !rateInfo.ok && !(rateInfo.code === "nohours" && pkgH == null)) flagIt(rateInfo.code || "norate", rateInfo.reason);
     if (partnerMismatch) flagIt("partnerMismatch", `This booking is under ${agencyDisplay(bkPartner)}, but ${displayName(nurseNm) || "the babysitter"}'s profile says ${agencyDisplay(profPartner)}. Cost uses the booking's partner (${agencyDisplay(agency)}, ${rate} SAR/hr). Fix the agency on her profile or check the booking.`);
     if (revenue == null) flagIt("noRevenue", `Revenue (Final Price) is missing on this visit.`);
-    if (logH != null && pkgH != null && Math.abs(logH - pkgH) >= 1) flagIt("hoursDiff", `Logged hours (${logH}) differ from package hours (${pkgH}) by 1h or more.`);
+    if (ed.hours == null && logH != null && pkgH != null && Math.abs(logH - pkgH) >= 1) flagIt("hoursDiff", `Logged hours (${logH}) differ from package hours (${pkgH}) by 1h or more.`);
     if (revenue != null && margin != null && margin < 0) flagIt("negMargin", `Margin is negative: revenue ${fmtSAR(revenue)} is below cost ${fmtSAR(cost)}.`);
+    if (d.__revChecked) reviewItems.length = 0;   // an admin checked this order
     const reviewReasons = reviewItems.map(x => x.text);
     const review = reviewItems.length > 0;
     return { status, isException, pkgH, logH, penaltyHours: pen.hours, penaltyReason: pen.reason, billable, agency, rate, rateOk: rateInfo.ok, cost, revenue, list, revPerHour, margin, usedFallback, review, reviewReasons, reviewItems, partnerMismatch, bookingPartner: bkPartner, profilePartner: profPartner };
@@ -2584,17 +2595,17 @@ function setTabLoading(containerId, on) {
     } else if (ov) ov.remove();
   }
   // ---------- FILTERS ----------
-  function passNonStatus(b) {
+  function passNonStatus(b, o) {
     const d = b.data;
     if (!passCategory(d)) return false;   // category filter + homecare hard lock
     const nurse = fieldVal(d, FIELD.nurseName) || "";
-    if (!isActive(nurse)) return false; // deactivated babysitters hidden
+    if (!(o && o.inactive === true) && !isActive(nurse)) return false; // deactivated babysitters hidden (Revenue keeps their past visits)
     if (pkgFilter && String(fieldVal(d, FIELD.pkg) || "") !== pkgFilter) return false;
     if (b2bFilter && String(fieldVal(d, FIELD.b2bPartner) || "").trim() !== b2bFilter) return false;
-    if (hcFilter) { const ag = agencyOf(nurse) || canonAgency(fieldVal(d, FIELD.homecare)); if (ag !== hcFilter) return false; }
+    if (hcFilter) { const ag = (d.__rev && d.__rev.homecare && canonAgency(d.__rev.homecare)) || agencyOf(nurse) || canonAgency(fieldVal(d, FIELD.homecare)); if (ag !== hcFilter) return false; }
     if (cityFilter) { const ct = String(fieldVal(d, FIELD.city) || "").trim() || cityOf(nurse); if (ct !== cityFilter) return false; }
     if (searchText) {
-      const hay = ((fieldVal(d, FIELD.customer)||"")+" "+(fieldVal(d, FIELD.nurseName)||"")+" "+(fieldVal(d, FIELD.homecare)||"")+" "+(fieldVal(d, FIELD.city)||"")+" "+(fieldVal(d, FIELD.b2bPartner)||"")).toLowerCase();
+      const hay = ((fieldVal(d, FIELD.customer)||"")+" "+(fieldVal(d, FIELD.nurseName)||"")+" "+(fieldVal(d, FIELD.homecare)||"")+" "+(fieldVal(d, FIELD.city)||"")+" "+(fieldVal(d, FIELD.b2bPartner)||"")+" "+(fieldVal(d, FIELD.orderId)||b.id||"")).toLowerCase();
       if (!hay.includes(searchText)) return false;
     }
     if (engFilter) { if (engagementOf(nurse || "Unassigned") !== engFilter) return false; }
@@ -3254,20 +3265,20 @@ function setTabLoading(containerId, on) {
     const mk = document.getElementById("rev-month").value; // "YYYY-MM"
     const medMode = (catMajor === "medical");
     const rows = [];
-    periodBookings.forEach(b => {
-      const d = b.data; const start = parseSlotDateTime(d);
+    periodBookings.forEach(raw => {
+      const b = revMerge(raw), d = b.data; const start = parseSlotDateTime(d);   // synced booking + any corrections
       if (!start || monthKeyOf(start) !== mk) return;
       // Apply the SAME filters as the rest of the dashboard: category (babysitting vs
       // medical), agency, city, package, b2b, search. This fully splits the two P&Ls —
       // medical mode shows only medical orders, babysitting mode only babysitting.
-      if (!passNonStatus(b)) return;
+      if (!passNonStatus(b, { inactive: !revSkipInactive })) return;
       const base = {
-        id: b.id, b, d, start,
+        id: b.id, b: raw, d, start, edit: d.__rev || null, checked: d.__revChecked === true, oid: revOid(raw), inactive: !isActive(fieldVal(d, FIELD.nurseName) || ""),
         date: dateKey(start),
         nurse: displayName(fieldVal(d, FIELD.nurseName) || "—"),
         client: fieldVal(d, FIELD.customer) || fieldVal(d, ["User_Name","userName","User Name"]) || "—",
         pkg: fieldVal(d, FIELD.pkg) || "—",
-        homecare: homeCareOf(fieldVal(d, FIELD.nurseName)||"") || fieldVal(d, FIELD.homecare) || "—",
+        homecare: (d.__rev && d.__rev.homecare) || homeCareOf(fieldVal(d, FIELD.nurseName)||"") || fieldVal(d, FIELD.homecare) || "—",
         city: fieldVal(d, FIELD.city) || "—",
       };
       if (medMode) {
@@ -3301,21 +3312,21 @@ function setTabLoading(containerId, on) {
     const pHi = dateKey(new Date(Date.UTC(py, pm, 0)));
     setTabLoading("revenue-container", true);
     prevMonthBookings = [];
-    fetchPeriod(pLo, pHi).then(r => { prevMonthBookings = r; }).catch(()=>{}).finally(() => {
-      fetchPeriod(lo, hi).then(rows => { periodBookings = rows; setTabLoading("revenue-container", false); renderRevenue(); })
+    Promise.all([ensureRevEdits(), fetchPeriod(pLo, pHi).then(r => { prevMonthBookings = r; }).catch(()=>{})]).finally(() => {
+      fetchPeriod(lo, hi).then(rows => { periodBookings = rows; setTabLoading("revenue-container", false); renderRevenue(); if (invAfterLoad) { invAfterLoad = false; openInvoice(); } })
         .catch(e => { console.warn("revenue fetch:", e); setTabLoading("revenue-container", false); renderRevenue(); });
     });
   }
-  let prevMonthBookings = [];
+  let prevMonthBookings = [], invAfterLoad = false;   // invAfterLoad: opened from the Export menu on another tab
   // Previous-month revenue total for the active filter/mode, for the MoM card.
   function prevMonthRevenue(mk) {
     const [y,m]=mk.split("-").map(Number); const d=new Date(Date.UTC(y,m-2,1));
     const pMk = d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0");
     const medMode = (catMajor === "medical");
     let rev = 0, any = false;
-    prevMonthBookings.forEach(b => {
-      const st = parseSlotDateTime(b.data); if (!st || monthKeyOf(st) !== pMk) return;
-      if (!passNonStatus(b)) return; any = true;
+    prevMonthBookings.forEach(raw => {
+      const b = revMerge(raw), st = parseSlotDateTime(b.data); if (!st || monthKeyOf(st) !== pMk) return;
+      if (!passNonStatus(b, { inactive: !revSkipInactive })) return; any = true;
       rev += medMode ? (medicalPnL(b.data).revenue || 0) : (billOf(b.data).revenue || 0);
     });
     return { pMk, rev, any };
@@ -3339,7 +3350,7 @@ function setTabLoading(containerId, on) {
   }
 
   // Small modal listing why a visit is flagged. Reused for every ⚑ click.
-  function showFlagPopover(reasons, title) {
+  function showFlagPopover(reasons, title, onEdit) {
     let m = document.getElementById("flagpop");
     if (!m) {
       m = document.createElement("div");
@@ -3348,15 +3359,458 @@ function setTabLoading(containerId, on) {
         <div class="flex items-center justify-between mb-2"><h3 class="font-bold text-sm" id="flagpop-title">Needs review</h3>
         <button id="flagpop-close" class="muted2 text-xl leading-none" type="button">&times;</button></div>
         <ul id="flagpop-list" class="text-xs" style="display:flex;flex-direction:column;gap:8px"></ul>
-        <p class="text-[10px] muted2 mt-3">Fix the underlying data (package name, logged hours, Final Price, or the partner rate) and the flag clears automatically.</p></div>`;
+        <button type="button" id="flagpop-edit" class="w-full h-10 mt-4 rounded-lg text-sm font-bold" style="background:var(--gold);color:#12151C">Edit this order</button></div>`;
       document.body.appendChild(m);
       m.addEventListener("click", e => { if (e.target === m) m.classList.add("hidden"); });
       m.querySelector("#flagpop-close").addEventListener("click", () => m.classList.add("hidden"));
     }
+    { const eb = m.querySelector("#flagpop-edit"); eb.style.display = onEdit ? "" : "none"; eb.onclick = () => { m.classList.add("hidden"); if (onEdit) onEdit(); }; }
     m.querySelector("#flagpop-title").textContent = title || "Needs review";
     m.querySelector("#flagpop-list").innerHTML = (reasons && reasons.length ? reasons : ["No details recorded."])
       .map(r => `<li style="display:flex;gap:8px;align-items:flex-start"><span style="color:#f59e0b">⚑</span><span>${escapeHtml(r)}</span></li>`).join("");
     m.classList.remove("hidden");
+  }
+
+  // ---------- REVENUE CORRECTIONS (admins only) ----------
+  // Corrections made in the Revenue tab are kept in "revenueEdits" (one doc per booking, admin-only in the rules), on top of
+  // the synced booking. The sheet sync never touches them, partners and Ops Associates can't read them, and every change
+  // keeps who / when / what so it can be undone. They apply to Revenue, its exports and (for admins) Analytics.
+  let revEdits = {}, revEditsState = "idle", revEditsReady = null, revSkipInactive = false;
+  function ensureRevEdits() {
+    if (!isAdmin) return Promise.resolve();
+    if (revEditsReady) return revEditsReady;
+    revEditsReady = new Promise(res => {
+      const t = setTimeout(res, 8000);
+      onSnapshot(collection(db, "revenueEdits"), snap => {
+        const m = {}; snap.forEach(r => { m[r.id] = r.data(); });
+        const first = revEditsState !== "ready";
+        revEdits = m; revEditsState = "ready"; clearTimeout(t); res();
+        if (anRaw) anData = anRaw.map(revMerge);
+        if (!first && viewMode === "revenue") renderRevenue();
+        else if (!first && viewMode === "analytics") renderAnalytics();
+      }, e => { console.warn("revenueEdits listener:", e && e.code); revEditsState = "error"; clearTimeout(t); res(); if (viewMode === "revenue") renderRevenue(); });
+    });
+    return revEditsReady;
+  }
+  const REV_TEXT = { nurse: "nurseName", client: "customer", homecare: "homecare", lab: "lab", pkg: "pkg", city: "city" };   // edit key -> FIELD key
+  const REV_LABEL = { nurse: "Babysitter / nurse", client: "Client", homecare: "Partner", lab: "Lab", pkg: "Package", city: "City", hours: "Package hours", penalty: "Penalty hours",
+    rate: "Rate (SAR/h)", cost: "Cost", revenue: "Revenue", gross: "Gross price", labCost: "Lab cost", hcCharge: "Homecare charge" };
+  // A booking with a set of corrections applied (the original stays in .orig).
+  function revApply(b, set, checked) {
+    set = set || {};
+    if (!Object.keys(set).length && !checked) return b;
+    const o = b.orig || b, d = { ...o.data, __rev: set, __revChecked: checked === true };
+    for (const k in REV_TEXT) if (set[k] != null && set[k] !== "") d[FIELD[REV_TEXT[k]][0]] = set[k];
+    if (set.homecare) d.homecare = set.homecare;
+    if (set.revenue != null) d.finalPrice = set.revenue;
+    if (set.gross != null) { d.totalAmount = set.gross; if (revenueOf(o.data) == null) d.finalPrice = set.gross; }
+    return { id: o.id, data: d, orig: o };
+  }
+  function revMerge(b) { const e = isAdmin ? revEdits[b.id] : null; return e ? revApply(b, e.set, e.checked) : b; }
+  const revOid = b => String(fieldVal((b.orig || b).data, FIELD.orderId) || b.id);
+  const revNum = v => { const n = Number(String(v).replace(/,/g, "").trim()); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+  // "Golden Care" typed or picked → the name the bookings use ("Helpful Agency")
+  function revPartnerIn(v) {
+    const t = String(v || "").trim(), low = t.toLowerCase();
+    const canon = Object.keys(AGENCY_DISPLAY).find(k => AGENCY_DISPLAY[k].toLowerCase() === low);
+    if (canon) return Object.keys(AGENCY_RATES).find(k => k.toLowerCase() === canon) || canon;
+    return canonAgency(t);
+  }
+  const revShow = (k, v) => v == null || v === "" ? "empty" : k === "homecare" ? agencyDisplay(v) : ["cost", "revenue", "gross", "labCost", "hcCharge"].includes(k) ? fmtSAR(v) : k === "hours" || k === "penalty" ? v + "h" : String(v);
+
+  // Other orders of this month with the same gap, so one answer can fix them all.
+  function revPeers(kind, b, medical) {
+    const mk = document.getElementById("rev-month").value, me = b.id, out = [];
+    const base = medical ? medicalPnL(b.data) : billOf(b.data), nk = idKey(fieldVal(b.data, FIELD.nurseName) || ""), low = s => String(s || "").trim().toLowerCase();
+    periodBookings.forEach(raw => {
+      if (raw.id === me) return;
+      const st = parseSlotDateTime(raw.data); if (!st || monthKeyOf(st) !== mk || !passCategory(raw.data)) return;
+      const x = revMerge(raw), set = x.data.__rev || {};
+      if (medical) {
+        const p = medicalPnL(x.data);
+        if (kind === "hcCharge" && p.missingHc && set.hcCharge == null && low(p.svcName) === low(base.svcName) && low(p.nPartner) === low(base.nPartner) && low(p.orderCity) === low(base.orderCity)) out.push(raw);
+        if (kind === "labCost" && p.missingLab && set.labCost == null && low(fieldVal(x.data, FIELD.pkg)) === low(fieldVal(b.data, FIELD.pkg)) && low(p.lab) === low(base.lab)) out.push(raw);
+      } else {
+        const p = billOf(x.data);
+        if (kind === "rate" && !p.rateOk && set.rate == null && set.cost == null && p.agency === base.agency && p.pkgH === base.pkgH) out.push(raw);
+        if (kind === "homecare" && set.homecare == null && idKey(fieldVal(x.data, FIELD.nurseName) || "") === nk && p.agency === base.agency) out.push(raw);
+      }
+    });
+    return out;
+  }
+  function revDocFor(raw, set, checked, note, extra) {
+    const old = revEdits[raw.id] || {}, was = old.set || {}, st = parseSlotDateTime(raw.data), o = raw.data;
+    const synced = k => k === "nurse" ? displayName(fieldVal(o, FIELD.nurseName) || "") : REV_TEXT[k] ? fieldVal(o, FIELD[REV_TEXT[k]]) : k === "hours" ? packageHours(o) : k === "penalty" ? penaltyOf(o).hours : k === "revenue" ? revenueOf(o) : k === "gross" ? (listPriceOf(o) != null ? listPriceOf(o) : revenueOf(o)) : null;
+    const what = [...new Set([...Object.keys(was), ...Object.keys(set)])].filter(k => was[k] !== set[k])
+      .map(k => { const from = was[k] != null ? was[k] : synced(k); return `${REV_LABEL[k] || k}: ${from == null && ["rate", "cost", "labCost", "hcCharge"].includes(k) ? "automatic" : revShow(k, from)} → ${set[k] != null ? revShow(k, set[k]) : "back to synced"}`; });
+    if (!!old.checked !== !!checked) what.push(checked ? "Marked as checked" : "Check mark removed");
+    if (extra) what.push(extra);
+    if (!what.length && String(old.note || "") !== note) what.push("Note updated");
+    return { orderId: revOid(raw), month: st ? monthKeyOf(st) : "", set, checked: !!checked, note: String(note || "").slice(0, 500),
+      updatedAt: serverTimestamp(), updatedBy: currentUserEmail || "",
+      history: [...(old.history || []).slice(-29), { at: new Date().toISOString(), by: currentUserEmail || "", what: what.join("; ").slice(0, 600), note: String(note || "").slice(0, 200) }] };
+  }
+
+  // ---- The edit window ----
+  function openRevEdit(id) {
+    if (!isAdmin) return;
+    const raw = periodBookings.find(b => b.id === id); if (!raw) return;
+    const o = raw.data, saved = revEdits[id] || {}, was = saved.set || {};
+    const medical = MEDICAL_CATS.has(subcategoryOf(o) || categoryOf(o));
+    const st = parseSlotDateTime(o), bill0 = medical ? null : billOf(o), pnl0 = medical ? medicalPnL(o) : null;
+    // What the sync says today (null = the dashboard works it out)
+    const syncedV = { nurse: displayName(fieldVal(o, FIELD.nurseName) || "") || "", client: String(fieldVal(o, FIELD.customer) || ""), pkg: String(fieldVal(o, FIELD.pkg) || ""), city: String(fieldVal(o, FIELD.city) || ""),
+      homecare: medical ? String(fieldVal(o, FIELD.homecare) || "") : bill0.agency, lab: String(fieldVal(o, FIELD.lab) || ""),
+      hours: null, penalty: medical ? null : bill0.penaltyHours, revenue: medical ? null : bill0.revenue, gross: medical ? pnl0.gross : null };
+    const text = medical ? ["nurse", "client", "homecare", "lab", "pkg", "city"] : ["nurse", "client", "homecare", "pkg"];
+    const nums = medical ? ["gross", "labCost", "hcCharge"] : ["hours", "penalty", "rate", "cost", "revenue"], AUTO = ["hours", "rate", "cost", "labCost", "hcCharge"];
+    const lbl = { ...REV_LABEL, nurse: medical ? "Nurse" : "Babysitter", homecare: medical ? "Homecare partner" : "Partner", revenue: "Revenue (client paid)", gross: "Gross price (client paid)", cost: "Cost (total to partner)" };
+    const touched = {}; Object.keys(was).forEach(k => { touched[k] = true; });
+    const uniq = a => [...new Set(a.map(x => String(x || "").trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y));
+    const lists = { nurse: uniq(Object.values(bsUniverse).map(u => u.name)),
+      homecare: medical ? uniq([...periodBookings.filter(b => MEDICAL_CATS.has(subcategoryOf(b.data))).map(b => fieldVal(b.data, FIELD.homecare)), ...Object.values(PARTNER_COST_ALIAS)])
+        : uniq([...Object.keys(AGENCY_RATES), ...Object.values(bsUniverse).map(u => canonAgency(u.agency)), ...periodBookings.filter(b => !MEDICAL_CATS.has(subcategoryOf(b.data))).map(b => canonAgency(fieldVal(b.data, FIELD.homecare) || ""))].map(agencyDisplay)),
+      lab: uniq(periodBookings.map(b => fieldVal(b.data, FIELD.lab))), city: uniq(periodBookings.map(b => fieldVal(b.data, FIELD.city))) };
+    const inCls = 'class="w-full h-9 px-3 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)"';
+    const cur = k => was[k] != null ? was[k] : syncedV[k];
+    const field = k => { const v = cur(k), isNum = nums.includes(k), shown = k === "homecare" && !medical ? agencyDisplay(v || "") : v;
+      return `<div class="min-w-0"><label class="text-[11px] font-semibold muted2 block mb-1" for="re-${k}">${lbl[k]}</label>
+        <input id="re-${k}" data-k="${k}" ${isNum ? 'type="number" step="any" min="0" inputmode="decimal"' : `type="text" maxlength="200" ${lists[k] ? `list="re-dl-${k}"` : ""}`} ${inCls} value="${escapeHtml(shown == null ? "" : String(shown))}" autocomplete="off" />
+        <div id="re-was-${k}" class="text-[10px] muted2 mt-0.5"></div><div id="re-peer-${k}"></div></div>`; };
+    const mism = !medical && bill0.partnerMismatch ? `<div class="rounded-lg px-3 py-2 text-xs mb-3" style="background:var(--gold-soft);color:var(--text);border:1px solid var(--gold-soft-bd)">The booking says <b>${escapeHtml(agencyDisplay(bill0.bookingPartner))}</b>, her profile says <b>${escapeHtml(agencyDisplay(bill0.profilePartner))}</b>. Which one is right?
+        <span class="inline-flex gap-2 ml-1">${[bill0.bookingPartner, bill0.profilePartner].map(p => `<button type="button" class="re-pick underline font-semibold" data-p="${escapeHtml(p)}">${escapeHtml(agencyDisplay(p))}</button>`).join("")}</span></div>` : "";
+    document.getElementById("rev-edit-modal")?.remove();
+    const m = document.createElement("div"); m.id = "rev-edit-modal"; m.className = "modal-backdrop"; m.style.zIndex = "70";   // above the phone's bottom menu
+    m.innerHTML = `<div class="modal-card card rounded-2xl p-5 w-full" role="dialog" aria-modal="true" aria-labelledby="re-title" style="max-width:680px;max-height:92vh;overflow-y:auto">
+      <div class="flex items-start justify-between gap-3 mb-3"><div class="min-w-0"><h3 id="re-title" class="font-bold text-lg">Edit order ${escapeHtml(revOid(raw))}</h3>
+        <div class="text-xs muted2">${st ? escapeHtml(fmtLong(dateKey(st))) : ""}${medical ? " · " + escapeHtml(subcategoryOf(o)) : ""} · <button type="button" id="re-open" class="underline">Open booking card</button></div></div>
+        <button type="button" id="re-x" class="muted2 text-xl leading-none" aria-label="Close">&times;</button></div>
+      ${mism}
+      <div class="grid gap-3 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">${text.map(field).join("")}
+        <div class="min-w-0"><label class="text-[11px] font-semibold muted2 block mb-1" for="re-status">Attendance</label><select id="re-status" ${inCls}>${[...KNOWN_STATUSES].map(s => `<option ${s === effStatus(o) ? "selected" : ""}>${escapeHtml(s)}</option>`).join("")}</select><div class="text-[10px] muted2 mt-0.5">Also changes on the calendar</div></div></div>
+      <div class="grid gap-3 mb-3 pt-3" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));border-top:1px solid var(--border-2)">${nums.map(field).join("")}</div>
+      <div id="re-calc" class="rounded-xl px-3 py-2.5 mb-3 text-sm" style="background:#1A2238;color:#fff" aria-live="polite"></div>
+      <div id="re-flags" class="text-xs mb-3"></div>
+      <label class="flex items-start gap-2 text-sm mb-3"><input type="checkbox" id="re-checked" class="mt-0.5" ${saved.checked ? "checked" : ""}/> <span>I've checked this order, clear its ⚑${medical ? ` <span class="muted2 text-xs">(a missing cost still shows until you add it)</span>` : ""}</span></label>
+      <label class="text-[11px] font-semibold muted2 block mb-1" for="re-note">Note (reason, partner's reply…)</label>
+      <textarea id="re-note" rows="2" maxlength="500" class="w-full px-3 py-2 rounded-lg border brd text-sm mb-3" style="background:var(--card);color:var(--text)">${escapeHtml(saved.note || "")}</textarea>
+      ${(saved.history || []).length ? `<details class="mb-3 text-xs"><summary class="cursor-pointer font-semibold">Change history (${saved.history.length})</summary><ul class="mt-2" style="display:flex;flex-direction:column;gap:6px">${[...saved.history].reverse().map(h => `<li><span class="muted2">${escapeHtml(fmtStamp(h.at))} · ${escapeHtml(String(h.by || "").split("@")[0])}</span><br>${escapeHtml(h.what || "")}${h.note ? `<br><span class="muted">"${escapeHtml(h.note)}"</span>` : ""}</li>`).join("")}</ul></details>` : ""}
+      <p id="re-msg" class="text-sm mb-2 hidden" style="color:#dc2626" role="alert"></p>
+      <div class="flex flex-wrap gap-2 items-center">${Object.keys(was).length ? `<button type="button" id="re-reset" class="h-10 px-3 rounded-lg border brd text-sm font-semibold">Undo all corrections</button>` : ""}
+        <span class="flex-1"></span><button type="button" id="re-cancel" class="h-10 px-4 rounded-lg border brd text-sm font-semibold">Cancel</button>
+        <button type="button" id="re-save" class="h-10 px-5 rounded-lg text-sm font-bold" style="background:var(--gold);color:#12151C">Save</button></div>
+      ${Object.keys(lists).filter(k => text.includes(k)).map(k => `<datalist id="re-dl-${k}">${lists[k].slice(0, 400).map(v => `<option value="${escapeHtml(v)}"></option>`).join("")}</datalist>`).join("")}</div>`;
+    document.body.appendChild(m);
+    const g = i => m.querySelector("#re-" + i), close = () => { m.remove(); document.removeEventListener("keydown", esc); };
+    const esc = e => { if (e.key === "Escape") close(); }; document.addEventListener("keydown", esc);
+    const fail = t => { const e = g("msg"); e.textContent = t; e.classList.toggle("hidden", !t); if (t) e.scrollIntoView({ block: "nearest" }); };
+    let bad = "";
+    const read = () => { const set = {}; bad = "";
+      text.forEach(k => { let v = g(k).value.trim(); if (!v) return; if (k === "homecare" && !medical) v = revPartnerIn(v); if (v !== String(syncedV[k] || "") || (touched[k] === "keep")) set[k] = v; });
+      nums.forEach(k => { const el = g(k); if (el.validity && el.validity.badInput) { bad = lbl[k]; return; } const s = el.value.trim(); if (s === "") return; const n = revNum(s);
+        if (!(n >= 0 && n <= 1000000) || (["hours", "penalty"].includes(k) && n > 24)) { bad = lbl[k]; return; }
+        if (AUTO.includes(k) || n !== syncedV[k]) set[k] = n; });
+      return set; };
+    const withStatus = (set, checked) => { const x = revApply(raw, set, checked), sv = g("status").value; return sv === effStatus(o) ? x : { ...x, data: { ...x.data, adminStatus: sv } }; };
+    const PEER = { hcCharge: n => `Also add it to ${n} other order${n === 1 ? "" : "s"} this month missing the same charge`, labCost: n => `Also add it to ${n} other order${n === 1 ? "" : "s"} this month with the same test and lab`,
+      rate: n => `Also use it for ${n} other visit${n === 1 ? "" : "s"} this month (same partner, same hours, no agreed rate)`, homecare: n => `Also change her other ${n} visit${n === 1 ? "" : "s"} this month` };
+    const peers = {}, peerSet = (k, list) => { const box = g("peer-" + k); if (!box) return; const had = box.querySelector("input"), on = had && had.checked; peers[k] = list;
+      if (!list.length) { box.innerHTML = ""; return; }
+      if (!had) { box.innerHTML = `<label class="flex items-start gap-1.5 text-[11px] mt-1 font-semibold" style="color:var(--text)"><input type="checkbox" class="mt-0.5"/> <span></span></label>`; }
+      box.querySelector("input").checked = !!on; box.querySelector("span").textContent = PEER[k](list.length); };
+    const paint = () => {
+      const set = read(), x = withStatus(set, g("checked").checked), without = k => { const c = { ...set }; delete c[k]; return withStatus(c, false).data; };
+      [...text, ...nums].forEach(k => { const w = g("was-" + k); w.innerHTML = set[k] != null && !AUTO.includes(k) ? `Synced: ${escapeHtml(revShow(k, syncedV[k]))} · <button type="button" class="underline" data-undo="${k}">undo</button>` : set[k] != null ? `<button type="button" class="underline" data-undo="${k}">Back to automatic</button>` : ""; });
+      let chips, r;
+      if (medical) { r = medicalPnL(x.data);
+        const pl = medicalPnL(without("labCost")), ph = medicalPnL(without("hcCharge"));
+        g("labCost").placeholder = pl.missingLab ? (pl.labCost ? "missing (found " + pl.labCost + ")" : "missing") : "auto " + pl.labCost; g("hcCharge").placeholder = ph.missingHc ? "missing" : "auto " + ph.hcCharge;
+        chips = [["Gross", fmtSAR(r.gross)], ["Lab cost", r.missingLab ? "missing" : fmtSAR(r.labCost)], ["Homecare", r.missingHc ? "missing" : fmtSAR(r.hcCharge)], ["Net revenue", fmtSAR(r.revenue)]];
+        peerSet("hcCharge", set.hcCharge != null && ph.missingHc ? revPeers("hcCharge", { id, data: without("hcCharge") }, true) : []);
+        peerSet("labCost", set.labCost != null && pl.missingLab ? revPeers("labCost", { id, data: without("labCost") }, true) : []);
+      } else { r = billOf(x.data);
+        const pr = billOf(without("rate")), pc = billOf(without("cost"));
+        const ph0 = billOf(without("hours")).pkgH; g("hours").placeholder = ph0 == null ? "unknown" : "auto " + ph0; g("rate").placeholder = "auto " + pr.rate; g("cost").placeholder = "auto " + pc.cost;
+        chips = [["Billable hours", r.billable], ["Rate", set.cost != null ? "fixed amount" : r.rate + " SAR/h"], ["Cost", fmtSAR(r.cost)], ["Revenue", fmtSAR(r.revenue)], ["Margin", fmtSAR(r.margin)]];
+        peerSet("rate", set.rate != null && !pr.rateOk ? revPeers("rate", { id, data: without("rate") }, false) : []);
+        peerSet("homecare", set.homecare && set.homecare !== was.homecare ? revPeers("homecare", { id, data: without("homecare") }, false) : []);
+      }
+      g("calc").innerHTML = `<div class="flex flex-wrap gap-x-6 gap-y-2">${chips.map(([l, v]) => `<div><div class="text-[10px] uppercase tracking-wide" style="color:#F6BD22">${l}</div><div class="font-bold">${escapeHtml(String(v))}</div></div>`).join("")}</div>`;
+      g("flags").innerHTML = (r.reviewReasons || []).length ? `<ul style="display:flex;flex-direction:column;gap:4px">${r.reviewReasons.map(t => `<li style="display:flex;gap:6px"><span style="color:#f59e0b">⚑</span><span>${escapeHtml(t)}</span></li>`).join("")}</ul>` : `<span style="color:#10b981;font-weight:600">✓ Nothing left to review on this order</span>`;
+      fail(bad ? `Check "${bad}": enter a number of 0 or more${/hours/i.test(bad) ? " (24 at most)" : ""}.` : ""); return set; };
+    m.addEventListener("input", e => { if (e.target.id !== "re-note") paint(); });
+    m.addEventListener("change", e => { if (e.target.id === "re-status") paint(); });
+    m.addEventListener("click", e => {
+      if (e.target === m) return close();
+      const u = e.target.closest("[data-undo]"); if (u) { const k = u.dataset.undo; delete touched[k]; g(k).value = AUTO.includes(k) ? "" : k === "homecare" && !medical ? agencyDisplay(syncedV[k] || "") : (syncedV[k] == null ? "" : syncedV[k]); paint(); return; }
+      const pk = e.target.closest(".re-pick"); if (pk) { touched.homecare = "keep"; g("homecare").value = agencyDisplay(pk.dataset.p); paint(); } });
+    if (was.homecare) touched.homecare = "keep";
+    g("homecare").addEventListener("input", () => { if (touched.homecare === "keep" && !(bill0 && bill0.partnerMismatch)) delete touched.homecare; });
+    g("x").addEventListener("click", close); g("cancel").addEventListener("click", close);
+    g("open").addEventListener("click", () => { close(); openModal(raw); });
+    async function commit(set, checked, note, extra) {
+      const sv = g("status").value, moved = sv !== effStatus(o), attn = moved ? `Attendance: ${effStatus(o)} → ${sv}` : "";
+      const list = [[raw, set, [extra, attn].filter(Boolean).join("; ")]];
+      Object.keys(peers).forEach(k => { const box = g("peer-" + k), on = box && box.querySelector("input"); if (!on || !on.checked || set[k] == null) return;
+        peers[k].forEach(r2 => { const hit = list.find(q => q[0].id === r2.id); if (hit) hit[1] = { ...hit[1], [k]: set[k] }; else list.push([r2, { ...((revEdits[r2.id] || {}).set || {}), [k]: set[k] }, "applied with order " + revOid(raw)]); }); });
+      const btn = g("save"); btn.disabled = true; btn.textContent = "Saving…"; fail("");
+      try {
+        const same = !list[0][2] && JSON.stringify(Object.entries(set).sort()) === JSON.stringify(Object.entries(was).sort()) && !!saved.checked === checked && String(saved.note || "") === note;
+        if (same) list.shift();   // nothing changed on this order
+        if (!list.length) { close(); return; }
+        for (let i = 0; i < list.length; i += 400) { const wb = writeBatch(db);
+          list.slice(i, i + 400).forEach(([r2, s2, ex]) => { const old = revEdits[r2.id] || {}; wb.set(doc(db, "revenueEdits", r2.id), revDocFor(r2, s2, r2 === raw ? checked : !!old.checked, r2 === raw ? note : (old.note || ""), ex)); });
+          await wb.commit(); }
+        if (moved) { await applyStatus(id, sv); o.adminStatus = sv; }
+        logActivity("Revenue order corrected", revOid(raw), (Object.keys(set).map(k => REV_LABEL[k]).join(", ") || (checked ? "marked as checked" : "back to synced")) + (attn ? ", attendance" : "") + (list.length > 1 ? ` (+${list.length - 1} more orders)` : ""));
+        close(); renderRevenue();
+      } catch (e) { console.warn("revenue edit:", e); btn.disabled = false; btn.textContent = "Save";
+        fail(e && e.code === "permission-denied" ? "Not saved: the new Firestore rules aren't published yet (revenueEdits)." : "Not saved. Check your connection and try again."); }
+    }
+    g("save").addEventListener("click", () => { const set = paint(); if (bad) return; commit(set, g("checked").checked, g("note").value.trim()); });
+    if (g("reset")) g("reset").addEventListener("click", () => { Object.keys(peers).forEach(k => { peers[k] = []; }); commit({}, false, g("note").value.trim(), "All corrections undone"); });
+    paint();
+    const gap = medical ? (pnl0.missingHc && was.hcCharge == null ? "hcCharge" : pnl0.missingLab && was.labCost == null ? "labCost" : "") : "";
+    if (gap && matchMedia("(pointer:fine)").matches) g(gap).focus();   // straight to the missing cost
+  }
+
+  // ---------- INVOICE & RECONCILIATION (Excel + print/PDF, Valeo navy and gold) ----------
+  // Built from exactly what the Revenue tab shows, corrections included: one section per partner, grouped per babysitter.
+  //   Internal version: amount, revenue and margin.   Partner version: amounts only (never what the client paid).
+  const INV_NAVY = "1A2238", INV_GOLD = "F6BD22", INV_SOFT = "FBEFC8", INV_AMBER = "FDE68A";
+  const EXCELJS_SRI = "sha384-Pqp51FUN2/qzfxZxBCtF0stpc9ONI6MYZpVqmo8m20SoaQCzf+arZvACkLkirlPz";
+  const EXCELJS_URLS = ["/app/exceljs.min.js", "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"];   // our own copy first, then the public one (same file, checked)
+  let excelReady = null;
+  function loadExcelJS() {
+    if (window.ExcelJS) return Promise.resolve(window.ExcelJS);
+    if (excelReady) return excelReady;
+    const one = src => new Promise((res, rej) => { const el = document.createElement("script"); el.src = src; el.integrity = EXCELJS_SRI; el.crossOrigin = "anonymous";
+      el.onload = () => window.ExcelJS ? res(window.ExcelJS) : rej(new Error("not loaded")); el.onerror = () => { el.remove(); rej(new Error("not loaded")); }; document.head.appendChild(el); });
+    excelReady = EXCELJS_URLS.reduce((p, u) => p.catch(() => one(u)), Promise.reject()).catch(e => { excelReady = null; throw e; });
+    return excelReady;
+  }
+  const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+  const invMonth = mk => new Date(mk + "-01T00:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const invTxt = v => { const t = String(v == null ? "" : v).trim(); return t === "\u2014" ? "" : t; };   // the grid's "no value" dash never reaches a document
+  const invPartnerOf = r => (r.medical ? invTxt(r.homecare) : agencyDisplay(r.agency || "")) || "No partner";
+  const invOid = v => /^[1-9]\d{0,14}$/.test(String(v)) ? Number(v) : String(v);   // real numbers, so lookups against a partner's sheet work
+
+  function invModel(opt) {
+    const medical = catMajor === "medical", internal = opt.version !== "partner", mk = document.getElementById("rev-month").value;
+    let rows = revenueRows();
+    if (opt.partner) rows = rows.filter(r => invPartnerOf(r) === opt.partner);
+    if (opt.nurse) rows = rows.filter(r => r.nurse === opt.nurse);
+    if (opt.attended) rows = rows.filter(r => effStatus(r.d) === "Attended" || (r.edit && (r.edit.cost > 0 || r.edit.hcCharge > 0)));
+    const noteOf = r => { const n = [];
+      if (r.missingLab) n.push("Lab cost missing"); if (r.missingHc) n.push("Homecare charge missing"); if (r.medical ? r.price == null : r.revenue == null) n.push("Price missing");
+      if (!r.medical && r.isException) n.push(r.status); if (!r.medical && r.penaltyHours) n.push(`Penalty ${r.penaltyHours}h`);
+      if (r.edit && Object.keys(r.edit).length) n.push("Corrected: " + Object.keys(r.edit).map(k => REV_LABEL[k].toLowerCase()).join(", "));
+      const s = revEdits[r.id]; if (s && s.note) n.push(s.note); return n.join(" · "); };
+    const amountOf = r => r2(medical ? (internal ? r.cost : r.hcCharge) : r.cost);
+    const add = (t, r) => { t.n++; t.hours += r.hours || 0; t.pen += r.pen || 0; t.amount += r.amount; t.revenue += r.rev || 0; t.lab += r.lab$ || 0; t.hc += r.hc$ || 0; t.gross += r.gross || 0; if (r.status === "Attended") t.attended++; if (r.gap) t.gaps++; if (r.flag) t.flags++; return t; };
+    const zero = () => ({ n: 0, attended: 0, hours: 0, pen: 0, amount: 0, revenue: 0, lab: 0, hc: 0, gross: 0, gaps: 0, flags: 0 });
+    const P = new Map(), tot = zero();
+    rows.forEach(r => {
+      const pk = invPartnerOf(r), nurse = invTxt(r.nurse) || (medical ? "No nurse assigned" : "Unassigned");
+      const x = { id: r.id, date: r.date, oid: revOid(r.b), client: invTxt(r.client), pkg: invTxt(r.pkg), city: invTxt(r.city), status: effStatus(r.d), lab: invTxt(r.lab),
+        hours: medical ? null : r.billable, pen: medical ? null : (r.penaltyHours || null), rate: medical || (r.edit && r.edit.cost != null) ? null : r.rate, amount: amountOf(r), rev: r.revenue == null ? null : r2(r.revenue), gross: r.price == null ? null : r2(r.price),
+        lab$: r2(r.labCost), hc$: r2(r.hcCharge), missingLab: !!r.missingLab, missingHc: !!r.missingHc, gap: !!(internal ? (r.missingLab || r.missingHc) : r.missingHc), flag: !!r.review, edited: !!(r.edit && Object.keys(r.edit).length), note: internal ? noteOf(r) : "" };
+      if (!P.has(pk)) P.set(pk, { label: pk, groups: new Map(), tot: zero() });
+      const S = P.get(pk); if (!S.groups.has(nurse)) S.groups.set(nurse, { name: nurse, rows: [], tot: zero() });
+      const G = S.groups.get(nurse); G.rows.push(x); add(G.tot, x); add(S.tot, x); add(tot, x);
+    });
+    const sections = [...P.values()].map(S => ({ ...S, groups: [...S.groups.values()].sort((a, b) => a.name.localeCompare(b.name)) })).sort((a, b) => b.tot.amount - a.tot.amount || a.label.localeCompare(b.label));
+    const ids = new Set(rows.map(r => r.id));
+    const changes = !internal ? [] : Object.keys(revEdits).filter(id => ids.has(id)).flatMap(id => { const r = rows.find(x => x.id === id);
+      return (revEdits[id].history || []).map(h => ({ oid: revOid(r.b), date: r.date, nurse: r.nurse, what: h.what || "", note: h.note || "", by: String(h.by || "").split("@")[0], at: h.at || "" })); }).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+    const slugP = opt.partner ? opt.partner.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "partner" : "All-partners";
+    return { medical, internal, mk, month: invMonth(mk), sections, tot, changes, n: rows.length, title: internal ? "Invoice & reconciliation" : "Invoice statement",
+      ref: `KSA-${mk}-${medical ? "MED-" : ""}${slugP.toUpperCase()}`, file: `Valeo_${slugP}_${mk}_${medical ? "medical_" : ""}${internal ? "reconciliation" : "invoice"}` };
+  }
+  // Columns: k = row key, t = heading, w = Excel width, money/num formats, sum = totalled
+  function invCols(M) {
+    if (M.medical) return M.internal
+      ? [["date", "Date", 14], ["oid", "Child order ID", 15], ["client", "Client", 22], ["pkg", "Package", 30], ["lab", "Lab", 15], ["gross", "Gross (SAR)", 16, "m"], ["lab$", "Lab cost (SAR)", 16, "m"], ["hc$", "Homecare (SAR)", 16, "m"], ["amount", "Amount (SAR)", 16, "m"], ["rev", "Net revenue (SAR)", 18, "m"], ["note", "Notes", 34]]
+      : [["date", "Date", 15], ["oid", "Child order ID", 17], ["pkg", "Service", 40], ["city", "City", 16], ["status", "Status", 13], ["amount", "Amount (SAR)", 17, "m"]];
+    return M.internal
+      ? [["date", "Date", 14], ["oid", "Child order ID", 15], ["client", "Client", 22], ["pkg", "Package", 26], ["status", "Status", 13], ["hours", "Billed hours", 10, "h"], ["rate", "Rate (SAR/h)", 12, "r"], ["amount", "Amount (SAR)", 16, "m"], ["rev", "Revenue (SAR)", 16, "m"], ["margin", "Margin (SAR)", 16, "m"], ["note", "Notes", 34]]
+      : [["date", "Date", 15], ["oid", "Child order ID", 17], ["pkg", "Package", 32], ["status", "Status", 13], ...(M.tot.pen ? [["pen", "Penalty hours", 11, "h"]] : []), ["hours", "Billed hours", 10, "h"], ["rate", "Rate (SAR/h)", 13, "r"], ["amount", "Amount (SAR)", 17, "m"]];
+  }
+
+  async function invExcel(M) {
+    const XL = await loadExcelJS(), wb = new XL.Workbook(); wb.creator = "Valeo KSA Ops Dashboard"; wb.created = new Date();
+    const argb = c => ({ argb: "FF" + c }), fill = c => ({ type: "pattern", pattern: "solid", fgColor: argb(c) });
+    const thin = { style: "thin", color: argb(INV_GOLD) }, med = { style: "medium", color: argb(INV_GOLD) }, box = { top: thin, left: thin, bottom: thin, right: thin };
+    const F = (o = {}) => ({ name: "Calibri", size: 11, color: argb(INV_NAVY), ...o }), MONEY = "#,##0.00;[Red]-#,##0.00", L = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; };
+    const logoEl = document.querySelector('img[src^="data:image/png;base64,"]'), logo = logoEl ? wb.addImage({ base64: logoEl.src, extension: "png" }) : null;
+    const used = new Set(), sheetName = s => { let b = String(s).replace(/[\\\/?*\[\]:']/g, " ").replace(/\s+/g, " ").trim().slice(0, 28) || "Sheet", n = b, i = 2; while (used.has(n.toLowerCase())) n = b.slice(0, 25) + " " + i++; used.add(n.toLowerCase()); return n; };
+    const ref = (ws, c) => `'${ws.name}'!${c}`;
+    const banner = (ws, n, line1, line2, land) => {
+      [1, 2].forEach(r => { for (let c = 1; c <= n; c++) ws.getCell(r, c).fill = fill(INV_NAVY); }); for (let c = 1; c <= n; c++) ws.getCell(3, c).fill = fill(INV_GOLD);
+      ws.getRow(1).height = 34; ws.getRow(2).height = 30; ws.getRow(3).height = 4;
+      const split = Math.max(3, Math.ceil(n / 2)); ws.mergeCells(1, 2, 1, split); ws.mergeCells(2, 2, 2, split); ws.mergeCells(1, split + 1, 1, n); ws.mergeCells(2, split + 1, 2, n);
+      const put = (r, c, v, f, a) => { const x = ws.getCell(r, c); x.value = v; x.font = F(f); x.alignment = a; };
+      put(1, 2, line1, { size: 17, bold: true, color: argb(INV_GOLD) }, { vertical: "bottom", shrinkToFit: true }); put(2, 2, line2, { size: 12, bold: true, color: argb("FFFFFF") }, { vertical: "top", shrinkToFit: true });
+      put(1, split + 1, "Valeo Health · KSA Home Care", { size: 11, bold: true, color: argb("FFFFFF") }, { horizontal: "right", vertical: "bottom", shrinkToFit: true });
+      put(2, split + 1, `Ref ${M.ref}  ·  ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Riyadh" })}`, { size: 10, color: argb("C9CFDB") }, { horizontal: "right", vertical: "top", shrinkToFit: true });
+      if (logo != null) ws.addImage(logo, { tl: { col: 0.18, row: 0.12 }, ext: { width: 62, height: 72 }, editAs: "absolute" });
+      ws.views = [{ showGridLines: false }];
+      ws.pageSetup = { paperSize: 9, orientation: land ? "landscape" : "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, margins: { left: 0.4, right: 0.4, top: 0.45, bottom: 0.55, header: 0.2, footer: 0.25 } };
+      ws.headerFooter = { oddFooter: `&L&9${M.ref}&R&9Page &P of &N` };
+    };
+    const head = (ws, r, cells) => { const row = ws.getRow(r); row.height = 32; cells.forEach(([t, num], i) => { const c = row.getCell(i + 1); c.value = t; c.fill = fill(INV_NAVY); c.font = F({ bold: true, color: argb(INV_GOLD) }); c.border = { top: med, bottom: med, left: thin, right: thin }; c.alignment = { horizontal: num ? "right" : "left", vertical: "middle", wrapText: true, indent: 1 }; }); };
+    const dt = k => { const d = new Date(k + "T00:00:00Z"); return isNaN(d) ? k : d; };
+
+    // Summary first (so it opens there); its figures point at the partner sheets, so an edit in Excel flows through.
+    const cols = invCols(M), n = cols.length, sum = wb.addWorksheet(sheetName("Summary"), { properties: { tabColor: argb(INV_GOLD) } }), links = [];
+    const col = k => cols.findIndex(c => c[0] === k) + 1;
+    M.sections.forEach(S => {
+      const ws = wb.addWorksheet(sheetName(S.label), { properties: { tabColor: argb(INV_NAVY) } });
+      cols.forEach((c, i) => { ws.getColumn(i + 1).width = c[2]; });
+      banner(ws, n, M.title, `${S.label}  ·  ${M.month}`, M.internal);
+      head(ws, 4, cols.map(c => [c[1], !!c[3]])); ws.pageSetup.printTitlesRow = "1:4"; ws.views = [{ state: "frozen", ySplit: 4, showGridLines: false }];
+      let r = 5; const first = 5, subs = [], total = {};
+      const sumRow = (row, label, from, to, t, big) => { const R = ws.getRow(row); R.height = big ? 24 : 19;
+        cols.forEach((c, i) => { const x = R.getCell(i + 1), l = L(i + 1); x.fill = fill(big ? INV_NAVY : INV_SOFT); x.font = F({ bold: true, size: big ? 12 : 11, color: argb(big ? INV_GOLD : INV_NAVY) }); x.border = big ? { top: med, bottom: med } : { top: thin, bottom: med }; x.alignment = { vertical: "middle", horizontal: c[3] ? "right" : "left", indent: 1 };
+          const v = { hours: t.hours, pen: t.pen, amount: t.amount, rev: t.revenue, gross: t.gross, lab$: t.lab, hc$: t.hc }[c[0]];
+          if (c[0] === "margin") { x.value = { formula: `${L(col("rev"))}${row}-${L(col("amount"))}${row}`, result: r2(t.revenue - t.amount) }; x.numFmt = MONEY; }
+          else if (v !== undefined) { x.value = { formula: `SUBTOTAL(9,${l}${from}:${l}${to})`, result: r2(v) }; x.numFmt = c[3] === "h" ? "General" : MONEY; } });
+        R.getCell(1).value = label; };
+      S.groups.forEach(G => {
+        ws.mergeCells(r, 1, r, n); const gc = ws.getCell(r, 1); gc.value = `${G.name}   ·   ${G.tot.n} ${M.medical ? "order" : "visit"}${G.tot.n === 1 ? "" : "s"}`; ws.getRow(r).height = 21;
+        for (let c = 1; c <= n; c++) { const x = ws.getCell(r, c); x.fill = fill(INV_GOLD); x.font = F({ bold: true, size: 12 }); x.border = { top: thin, bottom: thin }; x.alignment = { horizontal: "left", vertical: "middle", indent: 1 }; } r++;
+        const from = r;
+        G.rows.forEach(x => { const R = ws.getRow(r);
+          cols.forEach((c, i) => { const cell = R.getCell(i + 1), k = c[0]; let v = x[k];
+            if (k === "date") v = dt(x.date); else if (k === "oid") v = invOid(x.oid);
+            else if (k === "margin") v = x.rev == null ? null : { formula: `${L(col("rev"))}${r}-${L(col("amount"))}${r}`, result: r2(x.rev - x.amount) };
+            else if (k === "amount" && M.medical && M.internal) v = { formula: `${L(col("lab$"))}${r}+${L(col("hc$"))}${r}`, result: x.amount };
+            else if (k === "rev" && M.medical) v = x.rev == null ? null : { formula: `${L(col("gross"))}${r}-${L(col("amount"))}${r}`, result: x.rev };
+            else if (k === "amount" && !M.medical && x.rate != null && x.hours && r2(x.hours * x.rate) === x.amount) v = { formula: `ROUND(${L(col("hours"))}${r}*${L(col("rate"))}${r},2)`, result: x.amount };
+            cell.value = v === undefined || v === "" ? null : v; cell.font = F({ size: 10.5 }); cell.border = box;
+            cell.alignment = { vertical: "middle", horizontal: c[3] ? "right" : "left", wrapText: ["pkg", "note", "client"].includes(k), indent: 1 };
+            cell.numFmt = k === "date" ? "dd mmm yyyy" : k === "oid" ? "0" : c[3] === "m" ? MONEY : c[3] === "h" ? "General" : c[3] === "r" ? "General" : "General";
+            if ((k === "lab$" && x.missingLab) || (k === "hc$" && x.missingHc) || (k === "amount" && x.gap) || (k === "rev" && !M.medical && x.rev == null) || (k === "gross" && x.gross == null)) cell.fill = fill(INV_AMBER);
+            if (k === "status" && x.status !== "Attended") cell.font = F({ size: 10.5, bold: true, color: argb("B45309") });
+          }); r++; });
+        sumRow(r, "Subtotal", from, r - 1, G.tot, false); subs.push({ G, row: r }); r += 1;
+      });
+      sumRow(r, `Total ${S.label}`, first, r - 1, S.tot, true); total.row = r;
+      links.push({ S, ws, row: r, subs });
+    });
+
+    // ---- Summary sheet ----
+    const money = M.medical && M.internal ? [["Gross (SAR)", "gross", "gross"], ["Lab cost (SAR)", "lab$", "lab"], ["Homecare (SAR)", "hc$", "hc"], ["Amount (SAR)", "amount", "amount"], ["Net revenue (SAR)", "rev", "revenue"]]
+      : M.medical ? [["Amount (SAR)", "amount", "amount"]]
+      : M.internal ? [["Hours", "hours", "hours"], ["Amount (SAR)", "amount", "amount"], ["Revenue (SAR)", "rev", "revenue"], ["Margin (SAR)", "margin", "margin"]] : [["Hours", "hours", "hours"], ["Amount (SAR)", "amount", "amount"]];
+    const val = (t, k) => k === "margin" ? r2(t.revenue - t.amount) : r2(t[k]), sn = 3 + money.length;
+    [30, 24, 12, ...money.map(() => sn <= 5 ? 24 : 18)].forEach((w, i) => { sum.getColumn(i + 1).width = w; });
+    banner(sum, Math.max(sn, 5), M.title, `${M.sections.length === 1 ? M.sections[0].label : "All partners"}  ·  ${M.month}`, sn > 5); if (sn < 5) [4, 5].forEach(c => { sum.getColumn(c).width = 24; });
+    let r = 5;
+    const table = (title, heads, lines, foot) => {
+      const t = sum.getCell(r, 1); t.value = title; t.font = F({ bold: true, size: 13 }); sum.getRow(r).height = 22; r++;
+      head(sum, r, heads.map((h, i) => [h, i > 1])); r++; const from = r;
+      lines.forEach(cells => { cells.forEach((v, i) => { const c = sum.getCell(r, i + 1); c.value = v; c.font = F({ bold: i === 0 }); c.border = box; c.alignment = { horizontal: i > 1 ? "right" : "left", vertical: "middle", wrapText: i < 2, indent: 1 }; c.numFmt = i === 2 ? "#,##0" : i > 2 ? (heads[i] === "Hours" ? "General" : MONEY) : "General"; }); r++; });
+      if (foot) { foot.forEach((v, i) => { const c = sum.getCell(r, i + 1); c.value = i > 1 ? { formula: `SUM(${L(i + 1)}${from}:${L(i + 1)}${r - 1})`, result: v } : v; c.fill = fill(INV_NAVY); c.font = F({ bold: true, size: 12, color: argb(INV_GOLD) }); c.border = { top: med, bottom: med }; c.alignment = { horizontal: i > 1 ? "right" : "left", vertical: "middle", indent: 1 }; c.numFmt = i === 2 ? "#,##0" : heads[i] === "Hours" ? "General" : MONEY; }); sum.getRow(r).height = 24; r++; }
+      r++; };
+    const unit = M.medical ? "Orders" : "Visits", heads = money.map(m => m[0]), footOf = label => [label, "", M.tot.n, ...money.map(m => val(M.tot, m[2]))];
+    table("By partner", ["Partner", "Attended", unit, ...heads], links.map(k => [k.S.label, `${k.S.tot.attended} of ${k.S.tot.n}`, k.S.tot.n, ...money.map(m => ({ formula: ref(k.ws, L(col(m[1])) + k.row), result: val(k.S.tot, m[2]) }))]), footOf("Total"));
+    table(M.medical ? "By nurse" : "By babysitter", [M.medical ? "Nurse" : "Babysitter", "Partner", unit, ...heads], links.flatMap(k => k.subs.map(({ G, row }) => [G.name, k.S.label, G.tot.n, ...money.map(m => ({ formula: ref(k.ws, L(col(m[1])) + row), result: val(G.tot, m[2]) }))])), footOf("Total"));
+    const notes = [M.medical ? (M.internal ? "Amount = lab cost + homecare charge. Net revenue = gross price less both." : "Amount = the agreed charge for each service.") : "Amount = billable hours × the agreed rate, for attended visits, less any penalty hours."];
+    if (M.internal) notes.push("Internal copy: shows revenue and margin. Don't send it to the partner."); if (M.tot.gaps) notes.push(`${M.tot.gaps} order${M.tot.gaps === 1 ? "" : "s"} still missing a cost (shaded amber), so the totals will change.`); if (M.internal && M.tot.flags) notes.push(`${M.tot.flags} still flagged for review on the dashboard.`);
+    notes.forEach(t => { sum.mergeCells(r, 1, r, Math.max(sn, 5)); const c = sum.getCell(r, 1); c.value = t; c.font = F({ size: 10, italic: true, color: argb("69738A") }); c.alignment = { wrapText: true, vertical: "top" }; r++; });
+
+    if (M.changes.length) {
+      const ws = wb.addWorksheet(sheetName("Corrections"), { properties: { tabColor: argb("94A3B8") } }), hc = [["Child order ID", 15], ["Visit date", 13], [M.medical ? "Nurse" : "Babysitter", 24], ["What changed", 60], ["Note", 34], ["By", 18], ["When (KSA)", 20]];
+      hc.forEach((c, i) => { ws.getColumn(i + 1).width = c[1]; }); banner(ws, hc.length, "Corrections made on the dashboard", M.month, true); head(ws, 4, hc.map(c => [c[0], false])); ws.pageSetup.printTitlesRow = "1:4"; ws.views = [{ state: "frozen", ySplit: 4, showGridLines: false }];
+      M.changes.forEach((c, i) => [invOid(c.oid), dt(c.date), c.nurse, c.what, c.note || null, c.by, fmtStamp(c.at)].forEach((v, j) => { const x = ws.getCell(5 + i, j + 1); x.value = v; x.font = F({ size: 10.5 }); x.border = box; x.alignment = { vertical: "top", horizontal: "left", wrapText: true, indent: 1 }; x.numFmt = j === 1 ? "dd mmm yyyy" : j === 0 ? "0" : "General"; }));
+    }
+    const buf = await wb.xlsx.writeBuffer(), url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const a = document.createElement("a"); a.href = url; a.download = M.file + ".xlsx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  // Print / save as PDF: the same content as a clean A4 page.
+  function invPrintHTML(M) {
+    const e = v => escapeHtml(v == null ? "" : String(v)), num = (v, d = 2) => v == null ? "" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: 2 });
+    const cols = invCols(M), n = cols.length, logo = (document.querySelector('img[src^="data:image/png;base64,"]') || {}).src || "";
+    const fmtD = k => new Date(k + "T00:00:00Z").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+    const cell = (x, c) => { const k = c[0]; if (k === "date") return e(fmtD(x.date)); if (k === "margin") return x.rev == null ? "" : num(x.rev - x.amount); if ((k === "lab$" && x.missingLab) || (k === "hc$" && x.missingHc)) return "missing"; return c[3] === "m" ? num(x[k]) : c[3] ? num(x[k], 0) : e(x[k]); };
+    const totals = (t, label, cls) => { const lead = cols.findIndex(c => c[3] && c[3] !== "r"), v = { hours: num(t.hours, 0), pen: num(t.pen, 0), amount: num(t.amount), rev: num(t.revenue), margin: num(t.revenue - t.amount), gross: num(t.gross), lab$: num(t.lab), hc$: num(t.hc) };
+      return `<tr class="${cls}"><td colspan="${lead}">${e(label)}</td>${cols.slice(lead).map(c => `<td class="n">${v[c[0]] || ""}</td>`).join("")}</tr>`; };
+    const kp = M.medical ? (M.internal ? [["Orders", M.tot.n], ["Gross", num(M.tot.gross)], ["Amount", num(M.tot.amount)], ["Net revenue", num(M.tot.revenue)]] : [["Orders", M.tot.n], ["Amount (SAR)", num(M.tot.amount)]])
+      : M.internal ? [["Visits", M.tot.n], ["Hours", num(M.tot.hours, 0)], ["Amount (SAR)", num(M.tot.amount)], ["Revenue (SAR)", num(M.tot.revenue)], ["Margin (SAR)", num(M.tot.revenue - M.tot.amount)]] : [["Visits", M.tot.n], ["Hours", num(M.tot.hours, 0)], ["Amount (SAR)", num(M.tot.amount)]];
+    return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(M.file)}</title><style>
+      @page{size:A4 ${M.internal ? "landscape" : "portrait"};margin:10mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact} body{font-family:Montserrat,Calibri,Arial,sans-serif;color:#1A2238;margin:0;padding:16px;font-size:11px;background:#fff}
+      .top{display:flex;align-items:center;gap:16px;background:#1A2238;color:#fff;padding:12px 18px;border-bottom:4px solid #F6BD22} .top img{height:58px} .top h1{margin:0;font-size:20px;color:#F6BD22} .top p{margin:3px 0 0;font-weight:700;font-size:13px} .top .r{margin-left:auto;text-align:right;font-size:11px;color:#c9cfdb;line-height:1.6}
+      .kp{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0} .kp div{border:1.5px solid #F6BD22;padding:7px 14px;min-width:104px} .kp span{display:block;font-size:10px;color:#69738a} .kp b{font-size:16px}
+      h2{font-size:14px;margin:16px 0 6px} section+section{break-before:page} table{width:100%;border-collapse:collapse} thead{display:table-header-group} tr{break-inside:avoid}
+      th{background:#1A2238;color:#F6BD22;text-align:left;padding:7px 6px;border:1px solid #F6BD22;font-size:10.5px} td{padding:5px 6px;border:1px solid #F6BD22;vertical-align:top;overflow-wrap:break-word} .k{white-space:nowrap} .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+      .g td{background:#F6BD22;font-weight:700;font-size:12px;break-after:avoid} .s td{background:#FBEFC8;font-weight:700} .t td{background:#1A2238;color:#F6BD22;font-weight:700;font-size:12px;padding:8px 6px} .w{background:#FDE68A}
+      .note{color:#69738a;margin-top:12px;line-height:1.5} .bar{position:sticky;top:0;background:#fff;padding:0 0 12px;text-align:right} .bar button{font:inherit;font-size:14px;font-weight:700;background:#F6BD22;color:#12151C;border:0;border-radius:8px;padding:10px 22px;cursor:pointer} @media print{.bar{display:none} body{padding:0}}
+      </style></head><body><div class="bar"><button onclick="window.print()">Print / save as PDF</button></div>
+      <div class="top">${logo ? `<img src="${logo}" alt="Valeo Health">` : ""}<div><h1>${e(M.title)}</h1><p>${e(M.sections.length === 1 ? M.sections[0].label : "All partners")} · ${e(M.month)}</p></div><div class="r">Valeo Health · KSA Home Care<br>Ref ${e(M.ref)}<br>${e(new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }))}</div></div>
+      <div class="kp">${kp.map(([l, v]) => `<div><span>${e(l)}</span><b>${e(v)}</b></div>`).join("")}</div>
+      ${M.sections.map(S => `<section>${M.sections.length > 1 ? `<h2>${e(S.label)}</h2>` : ""}<table><thead><tr>${cols.map(c => `<th${c[3] ? ' class="n"' : ""}>${e(c[1])}</th>`).join("")}</tr></thead><tbody>
+        ${S.groups.map(G => `<tr class="g"><td colspan="${n}">${e(G.name)} · ${G.tot.n} ${M.medical ? "order" : "visit"}${G.tot.n === 1 ? "" : "s"}</td></tr>${G.rows.map(x => `<tr>${cols.map(c => `<td class="${c[3] ? "n" : ["date", "oid", "status"].includes(c[0]) ? "k" : ""}${(c[0] === "lab$" && x.missingLab) || (c[0] === "hc$" && x.missingHc) || (c[0] === "amount" && x.gap) ? " w" : ""}">${cell(x, c)}</td>`).join("")}</tr>`).join("")}${totals(G.tot, "Subtotal", "s")}`).join("")}
+        ${totals(S.tot, "Total " + S.label, "t")}</tbody></table></section>`).join("")}
+      ${M.internal ? `<p class="note">Internal copy: shows revenue and margin. Don't send it to the partner.</p>` : ""}${M.tot.gaps ? `<p class="note">${M.tot.gaps} order${M.tot.gaps === 1 ? "" : "s"} still missing a cost (shaded), so the total will change.</p>` : ""}</body></html>`;
+  }
+
+  // ---- The export window ----
+  const invOpt = { partner: "", nurse: "", version: "internal", attended: false };
+  async function openInvoice() {
+    if (!isAdmin) return;
+    await ensureRevEdits();
+    const all = revenueRows(), medical = catMajor === "medical", mk = document.getElementById("rev-month").value;
+    if (!all.length) { alert("Nothing in " + invMonth(mk) + " to export. Pick another month in the Revenue tab."); return; }
+    const parts = [...new Set(all.map(invPartnerOf))].sort((a, b) => a.localeCompare(b)); if (!parts.includes(invOpt.partner)) invOpt.partner = ""; invOpt.nurse = "";
+    document.getElementById("inv-modal")?.remove();
+    const m = document.createElement("div"); m.id = "inv-modal"; m.className = "modal-backdrop"; m.style.zIndex = "70";   // above the phone's bottom menu
+    const sel = 'class="w-full h-10 px-3 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)"';
+    m.innerHTML = `<div class="modal-card card rounded-2xl p-5 w-full" role="dialog" aria-modal="true" aria-labelledby="inv-title" style="max-width:520px;max-height:92vh;overflow-y:auto">
+      <div class="flex items-start justify-between mb-3"><div><h3 id="inv-title" class="font-bold text-lg">Invoice and reconciliation</h3><div class="text-xs muted2">${escapeHtml(invMonth(mk))} · ${medical ? "Medical" : "Babysitting"}</div></div><button type="button" id="inv-x" class="muted2 text-xl leading-none" aria-label="Close">&times;</button></div>
+      <div class="grid gap-3 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"><div><label class="text-[11px] font-semibold muted2 block mb-1" for="inv-partner">Partner</label><select id="inv-partner" ${sel}><option value="">All partners</option>${parts.map(p => `<option value="${escapeHtml(p)}" ${p === invOpt.partner ? "selected" : ""}>${escapeHtml(p)}</option>`).join("")}</select></div>
+        <div><label class="text-[11px] font-semibold muted2 block mb-1" for="inv-nurse">${medical ? "Nurse" : "Babysitter"}</label><select id="inv-nurse" ${sel}></select></div></div>
+      <div class="mb-3" role="radiogroup" aria-label="Version"><label class="flex items-start gap-2 text-sm mb-2"><input type="radio" name="inv-v" value="internal" class="mt-0.5" ${invOpt.version === "internal" ? "checked" : ""}/> <span><b>For Valeo</b><span class="block text-xs muted2">Amount, revenue, margin, notes and corrections</span></span></label>
+        <label class="flex items-start gap-2 text-sm"><input type="radio" name="inv-v" value="partner" class="mt-0.5" ${invOpt.version === "partner" ? "checked" : ""}/> <span><b>For the partner</b><span class="block text-xs muted2">Amounts only. Hides clients, revenue and margin</span></span></label></div>
+      <label class="flex items-start gap-2 text-sm mb-3"><input type="checkbox" id="inv-att" class="mt-0.5" ${invOpt.attended ? "checked" : ""}/> <span>Attended ${medical ? "orders" : "visits"} only</span></label>
+      <div id="inv-sum" class="rounded-xl px-3 py-2.5 mb-2" style="background:#1A2238;color:#fff" aria-live="polite"></div><div id="inv-warn" class="text-xs mb-3" style="color:#b45309"></div>
+      <p id="inv-msg" class="text-sm mb-2 hidden" style="color:#dc2626" role="alert"></p>
+      <div class="flex flex-wrap gap-2"><button type="button" id="inv-pdf" class="flex-1 h-11 rounded-lg border brd text-sm font-semibold">Print / PDF</button><button type="button" id="inv-xl" class="flex-1 h-11 rounded-lg text-sm font-bold" style="background:var(--gold);color:#12151C">Download Excel</button></div></div>`;
+    document.body.appendChild(m);
+    const g = i => m.querySelector("#inv-" + i), esc = e => { if (e.key === "Escape") close(); }, close = () => { m.remove(); document.removeEventListener("keydown", esc); }; document.addEventListener("keydown", esc);
+    const nurses = () => { const l = [...new Set(all.filter(r => !invOpt.partner || invPartnerOf(r) === invOpt.partner).map(r => r.nurse))].sort((a, b) => a.localeCompare(b)); g("nurse").innerHTML = `<option value="">All (${l.length})</option>` + l.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(invTxt(x) || "Unassigned")}</option>`).join(""); };
+    let M;
+    const paint = () => { M = invModel(invOpt); const t = M.tot, partner = !M.internal;
+      const chips = [[medical ? "Orders" : "Visits", t.n], ["Amount", fmtSAR(t.amount)], ...(partner ? [] : [[medical ? "Net revenue" : "Revenue", fmtSAR(t.revenue)], ...(medical ? [] : [["Margin", fmtSAR(t.revenue - t.amount)]])])];
+      g("sum").innerHTML = `<div class="flex flex-wrap gap-x-6 gap-y-2">${chips.map(([l, v]) => `<div><div class="text-[10px] uppercase tracking-wide" style="color:#F6BD22">${l}</div><div class="font-bold text-sm">${escapeHtml(String(v))}</div></div>`).join("")}</div>`;
+      const w = []; if (revEditsState === "error") w.push("Saved corrections couldn't be loaded, so they aren't in this export. Publish the new Firestore rules, then reload.");
+      if (t.gaps) w.push(`${t.gaps} still missing a cost: the total isn't final.`); if (t.flags) w.push(`${t.flags} still flagged for review.`); if (!invOpt.attended && t.n > t.attended) w.push(`Includes ${t.n - t.attended} not marked Attended.`);
+      if (searchText || cityFilter || pkgFilter || hcFilter || b2bFilter || engFilter) w.push("The filters at the top of the page are applied too.");
+      g("warn").innerHTML = w.map(x => `<div>⚠ ${escapeHtml(x)}</div>`).join(""); ["pdf", "xl"].forEach(i => { g(i).disabled = !t.n; g(i).style.opacity = t.n ? "1" : ".5"; }); };
+    g("partner").addEventListener("change", e => { invOpt.partner = e.target.value; invOpt.nurse = ""; nurses(); paint(); }); g("nurse").addEventListener("change", e => { invOpt.nurse = e.target.value; paint(); });
+    m.querySelectorAll('[name="inv-v"]').forEach(x => x.addEventListener("change", () => { invOpt.version = x.value; if (!medical) { invOpt.attended = x.value === "partner"; g("att").checked = invOpt.attended; } paint(); }));
+    g("att").addEventListener("change", e => { invOpt.attended = e.target.checked; paint(); }); g("x").addEventListener("click", close); m.addEventListener("click", e => { if (e.target === m) close(); });
+    const msg = t => { g("msg").textContent = t; g("msg").classList.toggle("hidden", !t); };
+    g("xl").addEventListener("click", async () => { const b = g("xl"); b.disabled = true; b.textContent = "Preparing…"; msg("");
+      try { await invExcel(M); logActivity("Revenue export", "", `${M.ref} (Excel, ${M.internal ? "Valeo" : "partner"} version)`); }
+      catch (e) { console.warn("excel export:", e); msg("Couldn't build the Excel file. Check your connection and try again, or use Print / PDF."); }
+      b.disabled = false; b.textContent = "Download Excel"; });
+    g("pdf").addEventListener("click", () => { const w = window.open("", "_blank"); if (!w) { msg("The browser blocked the print page. Allow pop-ups for this site and try again."); return; }
+      w.document.open(); w.document.write(invPrintHTML(M)); w.document.close(); logActivity("Revenue export", "", `${M.ref} (print, ${M.internal ? "Valeo" : "partner"} version)`); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500); });
+    nurses(); paint();
+  }
+
+  // One line above the tab when something about the numbers needs saying.
+  function renderRevNotice(rows) {
+    const el = document.getElementById("rev-notice"); if (!el) return;
+    const off = rows.filter(r => r.inactive), line = (t, btn) => `<div class="card rounded-xl px-4 py-2.5 mb-3 text-sm flex flex-wrap items-center gap-x-3 gap-y-1" style="border-left:4px solid #F6BD22"><span>${t}</span>${btn || ""}</div>`;
+    let h = "";
+    if (revEditsState === "error") h += line("Saved corrections couldn't be loaded, so these are the synced numbers only. Publish the new Firestore rules (revenueEdits), then reload.");
+    if (revSkipInactive) h += line("Visits by deactivated babysitters are left out.", `<button type="button" id="rev-inactive" class="font-semibold underline">Include them</button>`);
+    else if (off.length) h += line(`Includes ${off.length} ${off.length === 1 ? "visit" : "visits"} by babysitters who are now deactivated (${[...new Set(off.map(r => escapeHtml(r.nurse)))].slice(0, 4).join(", ")}): amount ${fmtSAR(off.reduce((a, r) => a + (r.cost || 0), 0))}.`, `<button type="button" id="rev-inactive" class="font-semibold underline">Leave them out</button>`);
+    el.innerHTML = h;
+    const b = document.getElementById("rev-inactive"); if (b) b.addEventListener("click", () => { revSkipInactive = !revSkipInactive; renderRevenue(); });
   }
 
   // ---- Revenue: per-partner breakdown + "what needs review" summary (babysitting) ----
@@ -3409,7 +3863,7 @@ function setTabLoading(containerId, on) {
       else if (x.code === "m_hcCost") { const [sv, pa, ci] = x.key.split("|"); label = `${sv} × ${pa}${ci ? " · " + ci : ""}`; copy = `${sv}\t${pa}\t${ci}\t`; }
       else if (x.code === "m_hcUnknownPartner") { label = x.key; copy = x.key; }
       else { label = "Order " + oid(r) + " · " + r.client; copy = oid(r); }
-      const c = g.combos.get(label) || { label, copy, n: 0, note: x.code === "m_hcCost" ? (x.text.match(/\(the sheet only has it for [^)]*\)/) || [""])[0] : "" };
+      const c = g.combos.get(label) || { label, copy, n: 0, id: r.id, note: x.code === "m_hcCost" ? (x.text.match(/\(the sheet only has it for [^)]*\)/) || [""])[0] : "" };
       c.n++; g.combos.set(label, c);
     }));
     const codes = Object.keys(MED_FLAG_INFO).filter(c => groups[c]);
@@ -3421,7 +3875,7 @@ function setTabLoading(containerId, on) {
           <button type="button" class="rev-flag-line w-full text-left flex items-start gap-2 px-2 py-1.5" data-code="${code}">
             <span class="shrink-0">${f.icon}</span><span class="min-w-0 flex-1"><span class="text-xs font-semibold" style="color:var(--text)">${f.label}</span> <span class="text-xs font-bold" style="color:#b45309">${g.orders.size} order${g.orders.size === 1 ? "" : "s"}</span><span class="block text-[11px] muted2">${f.fix}</span></span></button>
           <div class="px-2 pb-2 pl-8">
-            ${combos.slice(0, 8).map(c => `<div class="flex items-center gap-2 text-[11px] py-0.5"><span class="flex-1 min-w-0 truncate" style="color:var(--text)" title="${escapeHtml(c.label + (c.note ? " " + c.note : ""))}">${escapeHtml(c.label)}${c.note ? ` <span class="muted2">${escapeHtml(c.note)}</span>` : ""}</span><span class="muted2 shrink-0">${c.n}×</span></div>`).join("")}
+            ${combos.slice(0, 8).map(c => `<div class="flex items-center gap-2 text-[11px] py-0.5"><span class="flex-1 min-w-0 truncate" style="color:var(--text)" title="${escapeHtml(c.label + (c.note ? " " + c.note : ""))}">${escapeHtml(c.label)}${c.note ? ` <span class="muted2">${escapeHtml(c.note)}</span>` : ""}</span><span class="muted2 shrink-0">${c.n}×</span><button type="button" class="rev-fix shrink-0 font-semibold underline" data-id="${escapeHtml(c.id)}">${["m_labCost", "m_hcCost", "m_hcUnknownPartner"].includes(code) ? "Add cost" : "Edit"}</button></div>`).join("")}
             ${combos.length > 8 ? `<div class="text-[11px] muted2">+${combos.length - 8} more (all included in Copy list)</div>` : ""}
             <button type="button" class="med-copy mt-1 text-[11px] font-semibold underline" data-code="${code}" title="Copies the list, ready to paste into the sheet">Copy list (${combos.length})</button>
           </div></div>`; }).join("")
@@ -3429,6 +3883,7 @@ function setTabLoading(containerId, on) {
     </div>`;
     host.innerHTML = partnerHTML + flagsHTML;
     host.querySelectorAll(".rev-flag-line").forEach(b => b.addEventListener("click", () => { const c = b.getAttribute("data-code"); revFlagFilter = revFlagFilter === c ? "" : c; renderRevenue(); }));
+    host.querySelectorAll(".rev-fix").forEach(b => b.addEventListener("click", () => openRevEdit(b.getAttribute("data-id"))));
     host.querySelectorAll(".med-copy").forEach(b => b.addEventListener("click", async () => {
       const code = b.getAttribute("data-code"), g = groups[code]; if (!g) return;
       const text = MED_FLAG_INFO[code].copyHead + "\n" + [...g.combos.values()].map(c => c.copy).join("\n");
@@ -3488,6 +3943,7 @@ function setTabLoading(containerId, on) {
 
     let rows = revenueRows();
     const mk = mEl.value;
+    renderRevNotice(rows);
     document.getElementById("subtitle").textContent = "Revenue & invoicing · " + mk;
     document.getElementById("order-count").textContent = rows.length + (rows.length===1?" visit":" visits");
 
@@ -3517,7 +3973,8 @@ function setTabLoading(containerId, on) {
         tile("Net revenue", fmtSAR(totRev), "#10b981") +
         tile("Margin %", (Math.round(margin*10)/10) + "%", margin>=0?"#10b981":"#ef4444") +
         tile("vs last month", momStr, momPct===null?"":(momPct>=0?"#10b981":"#ef4444")) +
-        tile("Missing cost", missing, missing?"#f59e0b":"");
+        tile("Missing cost", missing, missing?"#f59e0b":"") +
+        tile("Corrected", rows.filter(r => r.edit && Object.keys(r.edit).length).length);
       { const mb = document.getElementById("rev-missing-btn"); if (mb){ mb.classList.remove("hidden"); mb.textContent = "⚑ Missing costs (" + missing + ")"; mb.style.opacity = missing? "1":"0.5"; } }
       document.getElementById("rev-note").innerHTML = noCosts
         ? `<b style="color:#f59e0b">No cost data loaded yet.</b> Net currently equals gross until the <code>labCosts</code> and <code>homecareCosts</code> collections are populated. Once loaded: Net = Gross (Total Amount) − Lab Cost − Homecare Charge, per Child Order ID.`
@@ -3540,7 +3997,8 @@ function setTabLoading(containerId, on) {
         tile("Margin", fmtSAR(totMargin), totMargin>=0?"#10b981":"#ef4444") +
         tile("vs last month", momStr, momPct===null?"":(momPct>=0?"#10b981":"#ef4444")) +
         tile("Exceptions", exceptions, exceptions?"#f59e0b":"") +
-        tile("Needs review", flagged, flagged?"#f59e0b":"");
+        tile("Needs review", flagged, flagged?"#f59e0b":"") +
+        tile("Corrected", rows.filter(r => r.edit && Object.keys(r.edit).length).length);
       renderRevenuePanels(rows, mk);
       if (revFlagFilter && REV_FLAG_INFO[revFlagFilter]) rows = rows.filter(r => (r.reviewItems || []).some(x => x.code === revFlagFilter));
     }
@@ -3552,7 +4010,9 @@ function setTabLoading(containerId, on) {
     // ===== MEDICAL P&L TABLE (distinct layout: Lab / Partner / cost breakdown) =====
     if (medMode) {
       const mhead = `<div class="flex border-b brd surface sticky top-0 z-10 text-[11px] uppercase tracking-wide muted2 font-semibold">
+        <div class="w-[38px] shrink-0 px-2 py-2 border-r brd"></div>
         <div class="w-[72px] shrink-0 px-2 py-2 border-r brd">Date</div>
+        <div class="w-[104px] shrink-0 px-2 py-2 border-r brd2">Child order</div>
         <div class="w-[130px] shrink-0 px-2 py-2 border-r brd2">Client</div>
         <div class="w-[150px] shrink-0 px-2 py-2 border-r brd2">Package</div>
         <div class="w-[110px] shrink-0 px-2 py-2 border-r brd2">Sub-cat</div>
@@ -3572,7 +4032,9 @@ function setTabLoading(containerId, on) {
         tG+=(r.price||0); tL+=(r.labCost||0); tH+=(r.hcCharge||0); tN+=(r.revenue||0);
         const mp = r.price ? (r.revenue/r.price*100) : 0;
         mh += `<div class="flex border-b brd items-center text-sm hover:brightness-[0.98] cursor-pointer" data-rev-idx="${i}">
+          <div class="w-[38px] shrink-0 py-1 text-center border-r brd"><button type="button" data-rev-edit="${escapeHtml(r.id)}" class="h-7 w-7 rounded-md" title="${r.edit && Object.keys(r.edit).length ? 'Corrected: ' + escapeHtml(Object.keys(r.edit).map(k => REV_LABEL[k]).join(', ')) : 'Edit this order'}" aria-label="Edit order ${escapeHtml(r.oid)}" style="${r.edit && Object.keys(r.edit).length ? 'background:var(--gold);color:#12151C' : 'color:var(--text-3)'}">✎</button></div>
           <div class="w-[72px] shrink-0 px-2 py-2 border-r brd muted">${r.date.slice(5)}</div>
+          <div class="w-[104px] shrink-0 px-2 py-2 border-r brd2 truncate text-xs" title="${escapeHtml(r.oid)}">${escapeHtml(r.oid)}</div>
           <div class="w-[130px] shrink-0 px-2 py-2 border-r brd2 truncate">${escapeHtml(String(r.client))}</div>
           <div class="w-[150px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(String(r.pkg))}</div>
           <div class="w-[110px] shrink-0 px-2 py-2 border-r brd2 truncate muted2">${escapeHtml(subcategoryOf(r.d))}</div>
@@ -3587,7 +4049,9 @@ function setTabLoading(containerId, on) {
       });
       const marginPct = tG ? (tN/tG*100) : 0;
       mh += `<div class="flex border-t-2 brd items-center text-sm font-bold" style="background:var(--surface)">
+        <div class="w-[38px] shrink-0 px-2 py-2 border-r brd"></div>
         <div class="w-[72px] shrink-0 px-2 py-2 border-r brd"></div>
+        <div class="w-[104px] shrink-0 px-2 py-2 border-r brd2"></div>
         <div class="w-[130px] shrink-0 px-2 py-2 border-r brd2">TOTAL</div>
         <div class="w-[150px] shrink-0 px-2 py-2 border-r brd2 muted2">${rows.length} orders</div>
         <div class="w-[110px] shrink-0 px-2 py-2 border-r brd2"></div>
@@ -3601,12 +4065,15 @@ function setTabLoading(containerId, on) {
         <div class="w-[40px] shrink-0 px-2 py-2"></div></div>`;
       grid.innerHTML = mh;
       grid.querySelectorAll("[data-rev-idx]").forEach(el => el.addEventListener("click", () => { const r = rows[+el.getAttribute("data-rev-idx")]; if (r) openModal(r.b); }));
-      grid.querySelectorAll("[data-rev-flag]").forEach(el => el.addEventListener("click", (e) => { e.stopPropagation(); const r = rows[+el.getAttribute("data-rev-flag")]; if (r) showFlagPopover(r.reviewReasons && r.reviewReasons.length ? r.reviewReasons : (r.missing||[]).map(x=>`Missing ${x}.`), `Needs review · ${r.client} · ${r.date.slice(5)}`); }));
+    grid.querySelectorAll("[data-rev-edit]").forEach(el => el.addEventListener("click", e => { e.stopPropagation(); openRevEdit(el.getAttribute("data-rev-edit")); }));
+      grid.querySelectorAll("[data-rev-flag]").forEach(el => el.addEventListener("click", (e) => { e.stopPropagation(); const r = rows[+el.getAttribute("data-rev-flag")]; if (r) showFlagPopover(r.reviewReasons && r.reviewReasons.length ? r.reviewReasons : (r.missing||[]).map(x=>`Missing ${x}.`), `Needs review · ${r.client} · ${r.date.slice(5)}`, () => openRevEdit(r.id)); }));
       return;
     }
 
     const head = `<div class="flex border-b brd surface sticky top-0 z-10 text-[11px] uppercase tracking-wide muted2 font-semibold">
+      <div class="w-[38px] shrink-0 px-2 py-2 border-r brd"></div>
       <div class="w-[84px] shrink-0 px-2 py-2 border-r brd">Date</div>
+      <div class="w-[104px] shrink-0 px-2 py-2 border-r brd2">Child order</div>
       <div class="w-[140px] shrink-0 px-2 py-2 border-r brd2">Babysitter</div>
       <div class="w-[130px] shrink-0 px-2 py-2 border-r brd2">Client</div>
       <div class="w-[150px] shrink-0 px-2 py-2 border-r brd2">Package</div>
@@ -3633,8 +4100,10 @@ function setTabLoading(containerId, on) {
       if (curNurse == null) return "";
       const m = nRev - nCost;
       const s = `<div class="flex border-b-2 brd items-center text-xs font-semibold" style="background:var(--surface)">
+        <div class="w-[38px] shrink-0 px-2 py-1.5 border-r brd"></div>
         <div class="w-[84px] shrink-0 px-2 py-1.5 border-r brd"></div>
-        <div class="w-[140px] shrink-0 px-2 py-1.5 border-r brd2 truncate">${escapeHtml(curNurse)} — subtotal</div>
+        <div class="w-[104px] shrink-0 px-2 py-1.5 border-r brd2"></div>
+        <div class="w-[140px] shrink-0 px-2 py-1.5 border-r brd2 truncate" title="${escapeHtml(curNurse)}">${escapeHtml(curNurse)} · subtotal</div>
         <div class="w-[130px] shrink-0 px-2 py-1.5 border-r brd2 muted2">${nCount} visit${nCount!==1?"s":""}</div>
         <div class="flex-1 shrink-0 px-2 py-1.5 border-r brd2"></div>
         <div class="w-[60px] shrink-0 px-2 py-1.5 text-right border-r brd2">${Math.round(nBill*10)/10}</div>
@@ -3649,7 +4118,9 @@ function setTabLoading(containerId, on) {
       curNurse = r.nurse; nBill+=r.billable; nCost+=r.cost; nRev+=(r.revenue||0); nCount++;
       const stCol = r.isException ? "#ef4444" : (r.status==="Attended" ? "#10b981" : "#94a3b8");
       html += `<div class="flex border-b brd items-center text-sm hover:brightness-[0.98] cursor-pointer" data-rev-idx="${i}">
+        <div class="w-[38px] shrink-0 py-1 text-center border-r brd"><button type="button" data-rev-edit="${escapeHtml(r.id)}" class="h-7 w-7 rounded-md" title="${r.edit && Object.keys(r.edit).length ? 'Corrected: ' + escapeHtml(Object.keys(r.edit).map(k => REV_LABEL[k]).join(', ')) : 'Edit this order'}" aria-label="Edit order ${escapeHtml(r.oid)}" style="${r.edit && Object.keys(r.edit).length ? 'background:var(--gold);color:#12151C' : 'color:var(--text-3)'}">✎</button></div>
         <div class="w-[84px] shrink-0 px-2 py-2 border-r brd muted">${r.date.slice(5)}</div>
+        <div class="w-[104px] shrink-0 px-2 py-2 border-r brd2 truncate text-xs" title="${escapeHtml(r.oid)}">${escapeHtml(r.oid)}</div>
         <div class="w-[140px] shrink-0 px-2 py-2 border-r brd2 truncate"><span class="inline-flex items-center gap-1.5">${bsAvatar(r.nurse, 22) || `<span class="h-2.5 w-2.5 rounded-full shrink-0" style="background:${colorFor(r.nurse)}"></span>`}<span class="font-medium truncate" style="color:var(--text)">${escapeHtml(r.nurse)}</span></span></div>
         <div class="w-[130px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(String(r.client))}</div>
         <div class="w-[150px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(String(r.pkg))}</div>
@@ -3668,7 +4139,8 @@ function setTabLoading(containerId, on) {
     const grid = document.getElementById("rev-grid");
     grid.innerHTML = html;
     grid.querySelectorAll("[data-rev-idx]").forEach(el => el.addEventListener("click", () => { const r = rows[+el.getAttribute("data-rev-idx")]; if (r) openModal(r.b); }));
-    grid.querySelectorAll("[data-rev-flag]").forEach(el => el.addEventListener("click", (e) => { e.stopPropagation(); const r = rows[+el.getAttribute("data-rev-flag")]; if (r) showFlagPopover(r.reviewReasons, `Needs review · ${r.nurse} · ${r.date.slice(5)}`); }));
+    grid.querySelectorAll("[data-rev-edit]").forEach(el => el.addEventListener("click", e => { e.stopPropagation(); openRevEdit(el.getAttribute("data-rev-edit")); }));
+    grid.querySelectorAll("[data-rev-flag]").forEach(el => el.addEventListener("click", (e) => { e.stopPropagation(); const r = rows[+el.getAttribute("data-rev-flag")]; if (r) showFlagPopover(r.reviewReasons, `Needs review · ${r.nurse} · ${r.date.slice(5)}`, () => openRevEdit(r.id)); }));
     if (!medMode) {
       const rateLines = Object.keys(AGENCY_RATES).map(k => `<b>${escapeHtml(agencyDisplay(k))}</b> ${escapeHtml(agencyRateLabel(k))}`).join(" · ");
       document.getElementById("rev-note").innerHTML = `Billable hours = package hours (from the package name) for <b>Attended</b> visits, minus penalty hours; exceptions (Sick&nbsp;Leave / No&nbsp;Show / Absent) = <b>0</b>. <b>Cost = billable hours × the partner's rate:</b> ${rateLines}. Any other partner uses the fallback <b>${AGENCY_RATE} SAR/hr</b> and is flagged. Revenue = what the client paid (Final Price). Margin = revenue − cost. <b>Click any ⚑</b> to see exactly what needs review on that visit. The card up top shows revenue change vs last month.`;
@@ -6384,7 +6856,8 @@ function setTabLoading(containerId, on) {
 
   // ============================ ANALYTICS (admin only) ============================
   let anGran = "week";
-  let anData = null;      // fetched booking set
+  let anData = null;      // fetched booking set (with Revenue corrections, for admins)
+  let anRaw = null;
   let anLoading = false;
   function isoWeekKey(dt) {
     // Year-Www key based on Thursday of the week (ISO-ish, good enough for bucketing)
@@ -6407,8 +6880,8 @@ function setTabLoading(containerId, on) {
     document.getElementById("an-insights").innerHTML = "";
     const loS = fromEl.value, hiS = toEl.value;
     document.getElementById("an-range-note").textContent = `${loS} → ${hiS}`;
-    fetchPeriod(loS, hiS).then(rows => {
-      anData = rows.filter(passStatus);
+    Promise.all([fetchPeriod(loS, hiS), ensureRevEdits()]).then(([rows]) => {
+      anRaw = rows.filter(passStatus); anData = anRaw.map(revMerge);
       anLoading = false;
       renderAnalytics();
     }).catch(e => { anLoading = false; document.getElementById("an-body").innerHTML = '<div class="p-8 text-center muted2 text-sm">Could not load analytics.</div>'; console.warn("analytics fetch:", e); });
@@ -8358,6 +8831,8 @@ function setTabLoading(containerId, on) {
   document.getElementById("exp-view").addEventListener("click", () => { closeMenus(); exportViewCSV(); });
   document.getElementById("exp-exceptions").addEventListener("click", () => { closeMenus(); exportExceptionsCSV(); });
   document.getElementById("exp-compliance").addEventListener("click", () => { closeMenus(); exportComplianceCSV(); });
+  document.getElementById("rev-invoice-btn").addEventListener("click", openInvoice);
+  document.getElementById("exp-invoice").addEventListener("click", () => { closeMenus(); if (viewMode === "revenue") openInvoice(); else { invAfterLoad = true; setView("revenue"); } });
   document.getElementById("exp-invoicing").addEventListener("click", () => { closeMenus(); exportInvoicingCSV(); });
   document.getElementById("exp-pnl").addEventListener("click", () => { closeMenus(); exportPnlCSV(); });
   document.getElementById("exp-summary").addEventListener("click", () => { closeMenus(); openSummary(); });
@@ -8682,7 +9157,7 @@ function setTabLoading(containerId, on) {
       curNurse = r.nurse; nBill+=r.billable; nCost+=r.cost; nRev+=(r.revenue||0); nCount++;
       out.push({
         "Date": r.date,
-        "Child Order ID": r.id,
+        "Child Order ID": r.oid,
         "Client Name": r.client,
         "Babysitter": r.nurse,
         "Package Name": r.pkg,
@@ -8692,7 +9167,7 @@ function setTabLoading(containerId, on) {
         "Exception/Notes": r.isException ? r.status : (r.penaltyReason || ""),
         "Penalty Hours": r.penaltyHours || 0,
         "Billable Hours": r.billable,
-        "Agency Rate": AGENCY_RATE,
+        "Agency Rate": r.rate,
         "Cost (SAR)": r.cost,
         "List Price (SAR)": r.list == null ? "" : r.list,
         "Final Price / Paid (SAR)": r.revenue == null ? "" : r.revenue,
