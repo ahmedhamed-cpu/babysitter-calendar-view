@@ -530,7 +530,7 @@
     :is(body[data-view="day"], body[data-view="week"], body[data-view="range"], body[data-view="utilisation"], body[data-view="compliance"], body[data-view="revenue"]) #cat-row { display:flex; }
     #cat-row .view-tabs { display:flex; width:100%; } #cat-row .view-btn { flex:1; height:38px; justify-content:center; text-align:center; }
     #cat-sub, #lab-filter { flex:1 1 40%; min-width:0; height:44px; text-overflow:ellipsis; }
-    #revenue-container .lab-x { display:none; } #rev-labs .lab-sub { display:block; margin:0; } #rev-labs [data-lab] { min-height:32px; }
+    #revenue-container .lab-x { display:none; } :is(#rev-lab-host, #rev-panels) table :is(th, td) { padding-left:3px; padding-right:3px; } #rev-panels table { font-size:11.5px; } :is(#rev-lab-host, #rev-panels) td:first-child { overflow-wrap:anywhere; } #rev-labs .lab-sub { display:block; margin:0; } #rev-labs [data-lab] { min-height:32px; }
     /* tiles: three across for the day's counts, two across for money */
     .kpi { flex:1 1 40%; min-width:0; }
     #kpi-bar { gap:8px !important; margin-bottom:12px; } #kpi-bar { gap:6px !important; } #kpi-bar .kpi { flex:1 1 calc(20% - 5px); max-width:calc(20% - 4.8px); padding:7px 2px 6px; text-align:center; display:flex; flex-direction:column-reverse; justify-content:flex-end; border-radius:12px; }
@@ -819,8 +819,8 @@
         <button id="exp-exceptions" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export exceptions for invoicing (CSV)</button>
         <button id="exp-compliance" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export compliance report (CSV)</button>
         <button id="exp-invoice" class="admin-only block w-full text-left px-3 py-2 rounded-md text-sm font-semibold hover:opacity-70">Invoice and reconciliation (Excel, PDF)</button>
-        <button id="exp-invoicing" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export invoicing timesheet (CSV)</button>
-        <button id="exp-pnl" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export P&amp;L (CSV)</button>
+        <button id="exp-invoicing" class="admin-only block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export invoicing timesheet (CSV)</button>
+        <button id="exp-pnl" class="admin-only block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export P&amp;L (CSV)</button>
         <button id="exp-summary" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">End-of-day summary</button>
       </div>
     </details>
@@ -1881,7 +1881,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     const gross = (listPriceOf(d) != null) ? listPriceOf(d) : revenueOf(d);
     const isLabOrder = labOrderOf(d), customLab = isLabOrder && !/lab package/i.test(sub) && !LAB_NAMED.test(pkg);
 
-    let labCost = 0, haveLab = true, labParts = [], missingParts = [];
+    let labCost = 0, haveLab = true, labParts = [], missingParts = [], labSrc = "", labSheet = null;   // labSrc: "order" | "sheet" | "typed"; labSheet: what the cost sheet says
     let hcCharge = 0, haveHc = true, hcBasis = "";
 
     if (isLabOrder) {
@@ -1897,6 +1897,10 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
           if (!foundAny) haveLab = false;
         } else haveLab = false;
       }
+      if (haveLab) { labSheet = labCost; labSrc = "sheet"; }
+      // The price recorded on the order wins, unless the lab or the test was corrected here (then it was for something else).
+      const was = d.__was || d, wasLab = canonLab(fieldVal(was, FIELD.lab)), rec = (!wasLab || wasLab === lab) && String(fieldVal(was, FIELD.pkg) || "") === String(pkg) ? d.__labRec || 0 : 0;
+      if (rec > 0) { labCost = rec; haveLab = true; missingParts = []; labParts = [{ name: "Recorded on the order", cost: rec }]; labSrc = "order"; }
       // homecare = Sample Collection cost for this partner (city-aware)
       const sc = hcLook("Sample Collection");
       if (sc !== undefined) { hcCharge = sc; hcBasis = "Sample Collection"; } else { haveHc = false; }
@@ -1908,7 +1912,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
       else { haveHc = false; }
     }
 
-    if (ed.labCost != null) { labCost = ed.labCost; haveLab = true; missingParts = []; labParts = [{ name: "Corrected in the Revenue tab", cost: ed.labCost }]; }
+    if (ed.labCost != null) { labCost = ed.labCost; haveLab = true; missingParts = []; labParts = [{ name: "Corrected in the Revenue tab", cost: ed.labCost }]; labSrc = "typed"; }
     if (ed.hcCharge != null) { hcCharge = ed.hcCharge; haveHc = true; hcBasis = "Corrected in the Revenue tab"; }
     const hcBase = haveHc ? hcCharge : 0, extra = ed.extra || 0, deduct = ed.deduct || 0;   // extra cost (recollection) and penalty on this order
     hcCharge = Math.round((hcBase + extra - deduct) * 100) / 100;
@@ -1920,6 +1924,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     if (isLabOrder && ed.labCost == null && !String(lab).trim()) item("m_noLab", "", "Lab order with no lab (Lab1) on it, so its lab cost can't be looked up.");
     else if (!haveLab && customLab) item("m_labCustom", "", `Custom lab order: there's no fixed price for it, so enter what ${lab} charged in "Lab cost".`);
     else if (!haveLab) (missingParts.length ? missingParts : [pkg || "(no package name)"]).forEach(p => item("m_labCost", p + "|" + lab, `No cost for "${p}" at ${lab} in the Lab Costs sheet.`));
+    if (labSrc === "order" && labSheet > 0 && (labCost >= 2 * labSheet || labCost <= labSheet / 2)) item("m_labOdd", "", `The lab price on the order (${fmtSAR(labCost)}) is far from your cost sheet (${fmtSAR(labSheet)}). If the order is right, tick "I've checked this order". If not, enter the right one in "Lab cost".`);
     if (!haveHc) {
       if (!hcIdx.any) item("m_noCostData", "", "The Homecare Charges sheet hasn't loaded, so no homecare charge can be found.");
       else if (!String(partner).trim()) item("m_hcNoPartner", "", "No homecare partner on this order.");
@@ -1928,7 +1933,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
         item("m_hcCost", svcName + "|" + nPartner + "|" + orderCity, `No homecare charge for ${svcName} × ${nPartner}${orderCity ? " in " + orderCity : ""}` + (other.length ? ` (the sheet only has it for ${other.join(", ")})` : "") + "."); }
     }
     if (net != null && net < 0 && haveLab && haveHc) item("m_negMargin", "", `Net is negative (${fmtSAR(net)}): costs are higher than the price.`);
-    if (d.__revChecked) for (let i = reviewItems.length - 1; i >= 0; i--) if (reviewItems[i].code === "m_negMargin") reviewItems.splice(i, 1);   // checked by an admin; missing costs still show
+    if (d.__revChecked) for (let i = reviewItems.length - 1; i >= 0; i--) if (["m_negMargin", "m_labOdd"].includes(reviewItems[i].code)) reviewItems.splice(i, 1);   // checked by an admin; missing costs still show
     const missing = [];
     if (gross == null) missing.push("gross (Total Amount)");
     if (!haveLab) missing.push(missingParts.length ? ("lab cost for: " + missingParts.join(", ")) : "lab cost");
@@ -1936,7 +1941,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
 
     return {
       gross, price: gross, labCost, hcCharge, cost: labCost + hcCharge, revenue: net,
-      lab, partner, labParts, missingParts, hcBasis, isLabOrder, customLab, orderCity, nPartner, svcName,
+      lab, labSrc, labSheet, partner, labParts, missingParts, hcBasis, isLabOrder, customLab, orderCity, nPartner, svcName,
       hcBase, extra, deduct, missingLab: !haveLab, missingHc: !haveHc, missing, reviewItems, reviewReasons: reviewItems.map(x => x.text),
       review: reviewItems.length > 0
     };
@@ -3469,7 +3474,7 @@ function setTabLoading(containerId, on) {
       if (medMode) {
         const pnl = medicalPnL(d);
         rows.push({ ...base, medical: true, homecare: /^med\s*lab$/i.test(pnl.partner) ? "MedLab" : pnl.partner || base.homecare,   // the partner on the order itself, not the nurse's first one
-          isLab: pnl.isLabOrder, lab: pnl.lab || "—",
+          isLab: pnl.isLabOrder, labSrc: pnl.labSrc, labSheet: pnl.labSheet, lab: pnl.lab || "—",
           billable: null, price: pnl.gross, revenue: pnl.revenue, cost: pnl.cost,
           labCost: pnl.labCost, hcCharge: pnl.hcCharge, hcBase: pnl.hcBase, extra: pnl.extra, deduct: pnl.deduct, missingLab: pnl.missingLab, missingHc: pnl.missingHc, missingParts: pnl.missingParts,
           missing: pnl.missing, reviewItems: pnl.reviewItems, reviewReasons: pnl.reviewReasons, partner: pnl.partner, sheetPartner: pnl.nPartner, svcName: pnl.svcName, orderCity: pnl.orderCity,
@@ -3498,7 +3503,7 @@ function setTabLoading(containerId, on) {
     const pHi = dateKey(new Date(Date.UTC(py, pm, 0)));
     setTabLoading("revenue-container", true);
     prevMonthBookings = [];
-    Promise.all([ensureRevEdits(), fetchPeriod(pLo, pHi).then(r => { prevMonthBookings = r; }).catch(()=>{})]).finally(() => {
+    Promise.all([ensureRevEdits(), ensureLabRec(), fetchPeriod(pLo, pHi).then(r => { prevMonthBookings = r; }).catch(()=>{})]).finally(() => {
       fetchPeriod(lo, hi).then(rows => { periodBookings = rows; setTabLoading("revenue-container", false); renderRevenue(); if (invAfterLoad) { invAfterLoad = false; openInvoice(); } })
         .catch(e => { console.warn("revenue fetch:", e); setTabLoading("revenue-container", false); renderRevenue(); });
     });
@@ -3578,6 +3583,23 @@ function setTabLoading(containerId, on) {
     });
     return revEditsReady;
   }
+  // Lab prices recorded on the orders themselves (Lab_Cost in the order sheet). n8n saves them every night in "orderCosts", which
+  // only main admins can read: never on the booking, because partner logins can read their own bookings.
+  // A recorded price wins over the Lab Costs sheet, so every month keeps the price of that time.
+  let labRec = new Map(), labRecState = "idle", labRecReady = null, labRecTimer = null;
+  function ensureLabRec() {
+    if (!isAdmin) return Promise.resolve();
+    if (labRecReady) return labRecReady;
+    const redraw = () => { clearTimeout(labRecTimer); labRecTimer = setTimeout(() => { if (anRaw) anData = anRaw.map(revMerge); if (viewMode === "revenue") renderRevenue(); else if (viewMode === "analytics") renderAnalytics(); }, 600); };   // the nightly run writes many at once
+    labRecReady = new Promise(res => {
+      const t = setTimeout(res, 8000);
+      onSnapshot(collection(db, "orderCosts"), snap => {
+        const m = new Map(); snap.forEach(r => { const c = Number(r.data().labCost); if (c > 0) m.set(r.id, Math.round(c * 100) / 100); });
+        const first = labRecState !== "ready"; labRec = m; labRecState = "ready"; clearTimeout(t); res(); if (!first || viewMode === "revenue") redraw();
+      }, e => { console.warn("orderCosts listener:", e && e.code); labRecState = "error"; clearTimeout(t); res(); if (viewMode === "revenue") renderRevenue(); });
+    });
+    return labRecReady;
+  }
   const REV_TEXT = { nurse: "nurseName", client: "customer", homecare: "homecare", lab: "lab", pkg: "pkg", city: "city" };   // edit key -> FIELD key
   const REV_LABEL = { nurse: "Babysitter / nurse", client: "Client", homecare: "Partner", lab: "Lab", pkg: "Package", city: "City", hours: "Package hours", penalty: "Penalty hours",
     rate: "Rate (SAR/h)", cost: "Cost", revenue: "Revenue", gross: "Gross price", labCost: "Lab cost", hcCharge: "Homecare charge",
@@ -3586,14 +3608,18 @@ function setTabLoading(containerId, on) {
   function revApply(b, set, checked) {
     set = set || {};
     if (!Object.keys(set).length && !checked) return b;
-    const o = b.orig || b, d = { ...o.data, __rev: set, __revChecked: checked === true };
+    const o = b.orig || b, d = { ...o.data, __rev: set, __revChecked: checked === true, __was: o.data };
     for (const k in REV_TEXT) if (set[k] != null && set[k] !== "") d[FIELD[REV_TEXT[k]][0]] = set[k];
     if (set.homecare) d.homecare = set.homecare;
     if (set.revenue != null) d.finalPrice = set.revenue;
     if (set.gross != null) { d.totalAmount = set.gross; if (revenueOf(o.data) == null) d.finalPrice = set.gross; }
     return { id: o.id, data: d, orig: o };
   }
-  function revMerge(b) { const e = isAdmin ? revEdits[b.id] : null; return e ? revApply(b, e.set, e.checked) : b; }
+  function revMerge(b) {
+    if (!isAdmin) return b;
+    const o = (b.orig || b).data, rec = labRec.get(b.id) || 0; if ((o.__labRec || 0) !== rec) o.__labRec = rec;   // the lab price recorded on this order
+    const e = revEdits[b.id]; return e ? revApply(b, e.set, e.checked) : b;
+  }
   const revOid = b => String(fieldVal((b.orig || b).data, FIELD.orderId) || b.id);
   const revNum = v => { const n = Number(String(v).replace(/,/g, "").trim()); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
   // "Golden Care" typed or picked → the name the bookings use ("Helpful Agency")
@@ -3714,6 +3740,7 @@ function setTabLoading(containerId, on) {
       let chips, r;
       if (medical) { r = medicalPnL(x.data);
         const pl = medicalPnL(without("labCost")), ph = medicalPnL(without("hcCharge"));
+        if (set.labCost == null) g("was-labCost").textContent = pl.labSrc === "order" ? "Recorded on the order." + (pl.labSheet != null && Math.abs(pl.labSheet - pl.labCost) > 0.004 ? " Cost sheet: " + fmtSAR(pl.labSheet) : "") : pl.labSrc === "sheet" ? "From your cost sheet" : "";
         g("labCost").placeholder = pl.missingLab ? (pl.labCost ? "missing (found " + pl.labCost + ")" : "missing") : "auto " + pl.labCost; g("hcCharge").placeholder = ph.missingHc ? "missing" : "auto " + ph.hcBase;
         chips = [["Gross", fmtSAR(r.gross)], ["Lab cost", r.missingLab ? "missing" : fmtSAR(r.labCost)], ["Homecare" + (r.extra || r.deduct ? " (with extra / penalty)" : ""), r.missingHc ? "missing" : fmtSAR(r.hcCharge)], ["Net revenue", fmtSAR(r.revenue)]];
         peerSet("hcCharge", set.hcCharge != null && ph.missingHc ? revPeers("hcCharge", { id, data: without("hcCharge") }, true) : []);
@@ -3809,7 +3836,7 @@ function setTabLoading(containerId, on) {
     const why = r => String((r.edit && r.edit.why) || (!r.medical && r.penaltyReason) || "").trim();
     const detailOf = (r, pen, ex) => { const n = []; if (pen) n.push(r.medical ? "Penalty" : `Penalty ${r.penaltyHours}h`); if (ex) n.push("Extra cost"); return n.length ? n.join(" + ") + (why(r) ? ": " + why(r) : "") : ""; };
     const noteOf = r => { const n = [];
-      if (r.missingLab) n.push("Lab cost missing"); if (r.missingHc) n.push("Homecare charge missing"); if (r.medical ? r.price == null : r.revenue == null) n.push("Price missing");
+      if (r.missingLab) n.push("Lab cost missing"); else if (r.labSrc === "order" && r.labSheet != null && Math.abs(r.labSheet - r.labCost) > 0.004) n.push("Cost sheet price: " + revAmt(r.labSheet)); if (r.missingHc) n.push("Homecare charge missing"); if (r.medical ? r.price == null : r.revenue == null) n.push("Price missing");
       if (!r.medical && r.isException) n.push(r.status); { const x = detailOf(r, r.medical ? r.deduct : r.penaltyHours, r.extra); if (x) n.push(x); }
       const ek = Object.keys(r.edit || {}).filter(k => !["extra", "deduct", "why"].includes(k)); if (ek.length) n.push("Corrected: " + ek.map(k => REV_LABEL[k].toLowerCase()).join(", "));
       const s = revEdits[r.id]; if (s && s.note) n.push(s.note); return n.join(" · "); };
@@ -3995,7 +4022,7 @@ function setTabLoading(containerId, on) {
   const invOpt = { who: "homecare", partner: "", nurse: "", version: "internal", attended: false, coll: false };   // who: "homecare" partners or "lab"
   async function openInvoice() {
     if (!isAdmin) return;
-    await ensureRevEdits();
+    await Promise.all([ensureRevEdits(), ensureLabRec()]);
     const all = revenueRows({ anyLab: true }), medical = catMajor === "medical", mk = document.getElementById("rev-month").value;
     if (!all.length) { alert("Nothing in " + invMonth(mk) + " to export. Pick another month in the Revenue tab."); return; }
     const labRows = all.filter(r => r.isLab), picked = labFilter && labFilterOn() ? labFilter : "";
@@ -4104,6 +4131,7 @@ function setTabLoading(containerId, on) {
     const off = rows.filter(r => r.inactive), line = (t, btn) => `<div class="card rounded-xl px-4 py-2.5 mb-3 text-sm flex flex-wrap items-center gap-x-3 gap-y-1" style="border-left:4px solid #F6BD22"><span>${t}</span>${btn || ""}</div>`;
     let h = "";
     if (revEditsState === "error") h += line("Saved corrections couldn't be loaded, so these are the synced numbers only. Publish the new Firestore rules (revenueEdits), then reload.");
+    if (labRecState === "error" && catMajor === "medical") h += line("The lab prices recorded on the orders couldn't be loaded, so your cost sheet is used for all of them. Publish the new Firestore rules (orderCosts), then reload.");
     if (revSkipInactive) h += line("Visits by deactivated babysitters are left out.", `<button type="button" id="rev-inactive" class="font-semibold underline">Include them</button>`);
     else if (off.length) h += line(`Includes ${off.length} ${off.length === 1 ? "visit" : "visits"} by babysitters who are now deactivated (${[...new Set(off.map(r => escapeHtml(r.nurse)))].slice(0, 4).join(", ")}): amount ${fmtSAR(off.reduce((a, r) => a + (r.cost || 0), 0))}.`, `<button type="button" id="rev-inactive" class="font-semibold underline">Leave them out</button>`);
     el.innerHTML = h;
@@ -4129,6 +4157,7 @@ function setTabLoading(containerId, on) {
     m_labCost:          { icon:"💉", label:"Lab test with no cost for that lab", fix:'Add a row to the "Lab Costs" sheet for each test below (Package / biomarker, Lab, Cost), then re-run the cost sync in n8n.', copyHead:"Package / biomarker\tLab\tCost" },
     m_hcCost:           { icon:"🚑", label:"No homecare charge for this service × partner × city", fix:'Add a row to the "Homecare Charges" sheet for each below (Service, Partner, City, Charge). Leave City blank if one charge applies to all cities. Then re-run the cost sync.', copyHead:"Service\tPartner\tCity\tCharge" },
     m_hcUnknownPartner: { icon:"🏥", label:"Partner not in the Homecare Charges sheet", fix:'Add this partner\'s charges to the "Homecare Charges" sheet. If it\'s already there under a different name, tell me both names and I\'ll map them.', copyHead:"Partner as written on the order" },
+    m_labOdd:           { icon:"🔎", label:"Lab price on the order looks wrong", fix:"It's at least double, or at most half, of your cost sheet. Press Edit: tick \"I've checked this order\" to keep it, or enter the right price in \"Lab cost\".", copyHead:"Order ID\tTest\tLab\tOn the order\tCost sheet" },
     m_labCustom:        { icon:"🧾", label:"Custom lab order without its lab cost", fix:"A custom order has no fixed price in the sheet. Press Edit and enter what the lab charged in \"Lab cost\".", copyHead:"Order ID" },
     m_noLab:            { icon:"🧪", label:"Lab order with no lab assigned", fix:"Press Edit and choose the lab, or set it on the order in nimda, so its lab cost can be looked up.", copyHead:"Order ID" },
     m_hcNoPartner:      { icon:"❓", label:"No homecare partner on the order", fix:"Assign the homecare partner on these orders in nimda.", copyHead:"Order ID" },
@@ -4150,6 +4179,14 @@ function setTabLoading(containerId, on) {
     sel.value = labFilter; sel.classList.remove("hidden");
   }
   const revAmt = v => (Number(v) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // "1,234.50", for tables with (SAR) in the heading
+  // One line under the table: how many lab costs come from the order itself, the cost sheet, or were typed here.
+  function labSources(rows) {
+    if (labRecState === "ready" && !labRec.size) return "Lab cost: your cost sheet, for every order. No prices recorded on the orders have come in yet: run the lab prices workflow once in n8n.";
+    const n = { order: 0, sheet: 0, typed: 0, none: 0 }; rows.forEach(r => { n[r.missingLab ? "none" : r.labSrc || "none"]++; });
+    const l = [[n.order, "the price recorded on the order"], [n.sheet, "your cost sheet"], [n.typed, "typed in here"], [n.none, "missing"]].filter(x => x[0]);
+    return l.length ? "Lab cost: " + l.map(([c, t]) => `${t} (${c})`).join(", ") + "." : "";
+  }
+  const labTip = r => r.labSrc === "order" ? "Recorded on the order." + (r.labSheet != null ? " Cost sheet: " + fmtSAR(r.labSheet) : "") : r.labSrc === "typed" ? "Typed in here" : r.labSrc === "sheet" ? "From your cost sheet" : "";
   // What each lab's tests cost this month. Click a lab to see only its orders.
   function labPanel(every, mk) {
     if (!labFilterOn()) return "";
@@ -4166,7 +4203,8 @@ function setTabLoading(containerId, on) {
       <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="muted2 text-[10px] uppercase tracking-wide">
         <th class="px-2 py-1 text-left">Lab</th>${th("Orders")}${th("Gross (SAR)", "lab-x")}${th("Lab cost (SAR)")}${th("Homecare (SAR)", "lab-x")}${th("Net (SAR)", "lab-x")}${th("No price", "", "Orders with a test that has no price for that lab")}</tr></thead>
       <tbody>${list.map(p => `<tr style="border-top:1px solid var(--border-2);${labFilter === p.k ? "background:var(--gold-soft)" : ""}"><td class="px-2 py-1.5 font-semibold"><button type="button" data-lab="${escapeHtml(p.k)}" class="text-left font-semibold underline" style="text-underline-offset:3px" aria-pressed="${labFilter === p.k}">${escapeHtml(p.k)}</button>${sub(p.k)}</td>${money(p)}</tr>`).join("")}
-        <tr style="border-top:2px solid var(--border)" class="font-bold"><td class="px-2 py-1.5">All labs</td>${money(T)}</tr></tbody></table></div></div>`;
+        <tr style="border-top:2px solid var(--border)" class="font-bold"><td class="px-2 py-1.5">All labs</td>${money(T)}</tr></tbody></table></div>
+      <div class="text-[11px] muted2 mt-2" id="rev-lab-src">${labSources(every.filter(r => r.isLab && labPass(r.d)))}</div></div>`;
   }
   function renderMedicalPanels(rows, mk, every) {
     const host = document.getElementById("rev-panels"); if (!host) return;
@@ -4192,6 +4230,7 @@ function setTabLoading(containerId, on) {
       if (x.code === "m_labCost") { const [t, l] = x.key.split("|"); label = `${t} × ${l || "?"}`; copy = `${t}\t${l}\t`; }
       else if (x.code === "m_hcCost") { const [sv, pa, ci] = x.key.split("|"); label = `${sv} × ${pa}${ci ? " · " + ci : ""}`; copy = `${sv}\t${pa}\t${ci}\t`; }
       else if (x.code === "m_hcUnknownPartner") { label = x.key; copy = x.key; }
+      else if (x.code === "m_labOdd") { label = `${oid(r)}: ${revAmt(r.labCost)} on the order, ${revAmt(r.labSheet)} in the sheet · ${r.pkg}`; copy = [oid(r), r.pkg, r.lab, r.labCost, r.labSheet].join("\t"); }
       else { label = "Order " + oid(r) + " · " + r.client; copy = oid(r); }
       const c = g.combos.get(label) || { label, copy, n: 0, id: r.id, note: x.code === "m_hcCost" ? (x.text.match(/\(the sheet only has it for [^)]*\)/) || [""])[0] : "" };
       c.n++; g.combos.set(label, c);
@@ -4312,7 +4351,7 @@ function setTabLoading(containerId, on) {
       { const mb = document.getElementById("rev-missing-btn"); if (mb){ mb.classList.remove("hidden"); mb.textContent = "⚑ Missing costs (" + missing + ")"; mb.style.opacity = missing? "1":"0.5"; } }
       document.getElementById("rev-note").innerHTML = noCosts
         ? `<b style="color:#f59e0b">No cost data loaded yet.</b> Net currently equals gross until the <code>labCosts</code> and <code>homecareCosts</code> collections are populated. Once loaded: Net = Gross (Total Amount) − Lab Cost − Homecare Charge, per Child Order ID.`
-        : `Medical P&amp;L per Child Order ID: <b>Net = Gross (Total Amount) − Lab Cost − Homecare Charge</b>. Lab orders: summed biomarker costs (by Lab1) + Sample-Collection charge. IV / Physio / Injection: the service's own homecare cost, no lab cost. Hover ⚑ to see exactly what cost is missing. "vs last month" compares net revenue to the prior month.`;
+        : `Medical P&amp;L per Child Order ID: <b>Net = Gross (Total Amount) − Lab Cost − Homecare Charge</b>. Lab orders: the lab price recorded on the order, or your Lab Costs sheet when there is none, + the Sample Collection charge. IV / Physio / Injection: the service's own homecare cost, no lab cost. Hover ⚑ to see exactly what cost is missing. "vs last month" compares net revenue to the prior month.`;
     } else {
       const totBill = sum(rows, r=>r.billable), totCost = sum(rows, r=>r.cost);
       const totRev = sum(rows, r=> r.revenue||0), totMargin = totRev - totCost;
@@ -4375,7 +4414,7 @@ function setTabLoading(containerId, on) {
           <div class="w-[120px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(String(r.homecare))}</div>
           <div class="w-[110px] shrink-0 px-2 py-2 border-r brd2 truncate muted">${escapeHtml(String(r.lab||"—"))}</div>
           <div class="w-[96px] shrink-0 px-2 py-2 text-right border-r brd2">${r.price==null?'—':fmtSAR(r.price)}</div>
-          <div class="w-[90px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#ef4444">${r.missingLab?(r.labCost?`<span title="Partial: some tests have no cost yet">⚑ ${fmtSAR(r.labCost)} +?</span>`:'<span title="missing">⚑ 0</span>'):fmtSAR(r.labCost)}</div>
+          <div class="w-[90px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#ef4444">${r.missingLab?(r.labCost?`<span title="Partial: some tests have no cost yet">⚑ ${fmtSAR(r.labCost)} +?</span>`:'<span title="missing">⚑ 0</span>'):`<span title="${escapeHtml(labTip(r))}">${fmtSAR(r.labCost)}</span>`}</div>
           <div class="w-[96px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:#ef4444">${r.missingHc?'<span title=\"missing\">⚑ 0</span>':fmtSAR(r.hcCharge)}${r.extra ? `<span class="block text-[10px] muted2">incl. +${r.extra} extra</span>` : ""}${r.deduct ? `<span class="block text-[10px] muted2">incl. -${r.deduct} penalty</span>` : ""}</div>
           <div class="w-[100px] shrink-0 px-2 py-2 text-right border-r brd2 font-semibold" style="color:${(r.missingLab||r.missingHc)?'#b45309':((r.revenue||0)>=0?'#10b981':'#ef4444')}" title="${(r.missingLab||r.missingHc)?'Provisional: a cost is missing, so the real net is lower':''}">${r.revenue==null?'—':((r.missingLab||r.missingHc)?'~':'')+fmtSAR(r.revenue)}</div>
           <div class="w-[64px] shrink-0 px-2 py-2 text-right border-r brd2" style="color:${mp>=0?'#10b981':'#ef4444'}">${r.price?(Math.round(mp*10)/10+'%'):'—'}</div>
@@ -7201,7 +7240,7 @@ function setTabLoading(containerId, on) {
     document.getElementById("an-insights").innerHTML = "";
     const loS = fromEl.value, hiS = toEl.value;
     document.getElementById("an-range-note").textContent = `${loS} → ${hiS}`;
-    Promise.all([fetchPeriod(loS, hiS), ensureRevEdits()]).then(([rows]) => {
+    Promise.all([fetchPeriod(loS, hiS), ensureRevEdits(), ensureLabRec()]).then(([rows]) => {
       anRaw = rows.filter(passStatus); anData = anRaw.map(revMerge);
       anLoading = false;
       renderAnalytics();
@@ -9508,6 +9547,7 @@ function setTabLoading(containerId, on) {
   { const c=document.getElementById("missing-close"); if(c) c.addEventListener("click", ()=>document.getElementById("missing-modal").classList.add("hidden")); }
 
   function exportPnlCSV() {
+    if (!isAdmin) return;   // cost, revenue and margin
     const rows = revenueRows();
     if (!rows.length) { alert("No orders in the selected month to export."); return; }
     const mk = document.getElementById("rev-month").value;
@@ -9519,7 +9559,7 @@ function setTabLoading(containerId, on) {
         "Client": r.client, "Package": r.pkg, "Sub-category": subcategoryOf(r.d),
         "Homecare Partner": r.homecare, "Lab": r.lab || "",
         "Gross (Final Price)": r.price == null ? "" : Math.round(r.price*100)/100,
-        "Lab Cost": Math.round((r.labCost||0)*100)/100,
+        "Lab Cost": Math.round((r.labCost||0)*100)/100, "Lab Cost From": ({ order: "Order", sheet: "Cost sheet", typed: "Typed in" })[r.missingLab ? "" : r.labSrc] || "",
         "Homecare Charge": Math.round((r.hcCharge||0)*100)/100,
         "Total Cost": Math.round(((r.labCost||0)+(r.hcCharge||0))*100)/100,
         "Net Revenue": r.revenue == null ? "" : Math.round(r.revenue*100)/100,
@@ -9531,7 +9571,7 @@ function setTabLoading(containerId, on) {
       const T = (f) => Math.round(rows.reduce((s,x)=>s+(x[f]||0),0)*100)/100;
       const gross=T("price"), lab=T("labCost"), hc=T("hcCharge"), net=rows.reduce((s,x)=>s+(x.revenue||0),0);
       out.push({ "Date":"", "Order ID":"TOTAL", "Client":"", "Package":"", "Sub-category":"", "Homecare Partner":"", "Lab":"",
-        "Gross (Final Price)":Math.round(gross*100)/100, "Lab Cost":lab, "Homecare Charge":hc, "Total Cost":Math.round((lab+hc)*100)/100,
+        "Gross (Final Price)":Math.round(gross*100)/100, "Lab Cost":lab, "Lab Cost From":"", "Homecare Charge":hc, "Total Cost":Math.round((lab+hc)*100)/100,
         "Net Revenue":Math.round(net*100)/100, "Margin %": gross?Math.round((net/gross)*1000)/10:"", "Missing Lab Cost":"", "Missing HC Cost":"" });
       fname = "medical_PnL_" + mk + (labFilter && labFilterOn() ? "_" + (labFilter === "*" ? "all-labs" : labFilter.replace(/[^A-Za-z0-9]+/g, "-")) : "") + ".csv";
     } else {
@@ -9556,6 +9596,7 @@ function setTabLoading(containerId, on) {
   }
 
   function exportInvoicingCSV() {
+    if (!isAdmin) return;   // cost, revenue and margin
     const mEl = document.getElementById("rev-month");
     if (!mEl.value) mEl.value = monthKeyOf(nowR());
     const rows = revenueRows();
@@ -9673,7 +9714,7 @@ function setTabLoading(containerId, on) {
       const m = (location.hash || "").match(/^#chats(?:=([A-Za-z0-9]{16,40}))?$/);
       if (m) { if (m[1]) chatSel = m[1]; setTimeout(() => setView("chats"), 300); }
     }
-    if (!isB2B && !isOps && !isViewer) startCostListeners();   // cost sheets: revenue only
+    if (isAdmin) startCostListeners();   // price lists are for the Revenue tab only: partner and support logins never load them
     // Audit trail listener: admins and Ops Associates (rules restrict reads to them).
     if (isAdmin || isOps) {
       try {
@@ -9817,7 +9858,7 @@ function setTabLoading(containerId, on) {
 
      rebuildNameIndex();
     renderGrid();
-    window._dbg = { get all(){return allBookings;}, sub: subcategoryOf, MED: MEDICAL_CATS, BABY: BABYSITTING_CATS };
+    if (isStaff) window._dbg = { get all(){return allBookings;}, sub: subcategoryOf, MED: MEDICAL_CATS, BABY: BABYSITTING_CATS };
   }
 
   // ---------- ROLES ----------
