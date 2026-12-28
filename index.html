@@ -3805,7 +3805,7 @@ function setTabLoading(containerId, on) {
       ["Agreed cost", r2(t.agreed), 1, "agreed"], ...(t.pen$ ? [["Penalties", r2(t.pen$), 1, "pen$"]] : []), ...(t.extra ? [["Extra costs", r2(t.extra), 1, "extra"]] : []), ["Total amount due", r2(t.amount), 1, "amount"]];
   }
 
-  async function invExcel(M) {
+  async function invExcel(M, forEmail) {   // forEmail: hand back the file (base64) instead of downloading it
     const XL = await loadExcelJS(), wb = new XL.Workbook(); wb.creator = "Valeo KSA Ops Dashboard"; wb.created = new Date();
     const argb = c => ({ argb: "FF" + c }), fill = c => ({ type: "pattern", pattern: "solid", fgColor: argb(c) });
     const thin = { style: "thin", color: argb(INV_GOLD) }, med = { style: "medium", color: argb(INV_GOLD) }, box = { top: thin, left: thin, bottom: thin, right: thin };
@@ -3899,7 +3899,9 @@ function setTabLoading(containerId, on) {
       hc.forEach((c, i) => { ws.getColumn(i + 1).width = c[1]; }); banner(ws, hc.length, "Corrections made on the dashboard", M.month, true); head(ws, 4, hc.map(c => [c[0], false])); ws.pageSetup.printTitlesRow = "1:4"; ws.views = [{ state: "frozen", ySplit: 4, showGridLines: false }];
       M.changes.forEach((c, i) => [invOid(c.oid), dt(c.date), c.nurse, c.what, c.note || null, c.by, fmtStamp(c.at)].forEach((v, j) => { const x = ws.getCell(5 + i, j + 1); x.value = v; x.font = F({ size: 10.5 }); x.border = box; x.alignment = { vertical: "top", horizontal: "left", wrapText: true, indent: 1 }; x.numFmt = j === 1 ? "dd mmm yyyy" : j === 0 ? "0" : "General"; }));
     }
-    const buf = await wb.xlsx.writeBuffer(), url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const buf = await wb.xlsx.writeBuffer();
+    if (forEmail) { const u = new Uint8Array(buf); let t = ""; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(t); }
+    const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a"); a.href = url; a.download = M.file + ".xlsx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
 
@@ -3931,6 +3933,7 @@ function setTabLoading(containerId, on) {
   }
 
   // ---- The export window ----
+  const INVOICE_MAIL_URL = "https://feelvaleo.app.n8n.cloud/webhook/partner-invoice";
   const invOpt = { partner: "", nurse: "", version: "internal", attended: false };
   async function openInvoice() {
     if (!isAdmin) return;
@@ -3949,15 +3952,16 @@ function setTabLoading(containerId, on) {
       <label class="flex items-start gap-2 text-sm mb-3"><input type="checkbox" id="inv-att" class="mt-0.5" ${invOpt.attended ? "checked" : ""}/> <span>${medical ? "Completed orders" : "Attended visits"} only</span></label>
       <div id="inv-sum" class="rounded-xl px-3 py-2.5 mb-2" style="background:#1A2238;color:#fff" aria-live="polite"></div><div id="inv-warn" class="text-xs mb-3" style="color:#b45309"></div>
       <p id="inv-msg" class="text-sm mb-2 hidden" style="color:#dc2626" role="alert"></p>
-      <div class="flex flex-wrap gap-2"><button type="button" id="inv-pdf" class="flex-1 h-11 rounded-lg border brd text-sm font-semibold">Print / PDF</button><button type="button" id="inv-xl" class="flex-1 h-11 rounded-lg text-sm font-bold" style="background:var(--gold);color:#12151C">Download Excel</button></div></div>`;
+      <div class="flex flex-wrap gap-2" id="inv-btns"><button type="button" id="inv-pdf" class="flex-1 h-11 rounded-lg border brd text-sm font-semibold">Print / PDF</button><button type="button" id="inv-xl" class="flex-1 h-11 rounded-lg text-sm font-bold" style="background:var(--gold);color:#12151C">Download Excel</button><button type="button" id="inv-email" class="w-full h-11 rounded-lg text-sm font-bold" style="background:#1A2238;color:#F6BD22">✉️ Email to partner</button></div><div id="inv-mail" class="mt-2"></div></div>`;
     document.body.appendChild(m);
     const g = i => m.querySelector("#inv-" + i), esc = e => { if (e.key === "Escape") close(); }, close = () => { m.remove(); document.removeEventListener("keydown", esc); }; document.addEventListener("keydown", esc);
     const nurses = () => { const l = [...new Set(all.filter(r => !invOpt.partner || invPartnerOf(r) === invOpt.partner).map(r => r.nurse))].sort((a, b) => a.localeCompare(b)); g("nurse").innerHTML = `<option value="">All (${l.length})</option>` + l.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(invTxt(x) || "Unassigned")}</option>`).join(""); };
     let M;
     const paint = () => { M = invModel(invOpt); const t = M.tot, partner = !M.internal;
+      g("mail").innerHTML = ""; g("mail").dataset.for = ""; g("btns").classList.remove("hidden"); g("email").classList.toggle("hidden", !partner); g("msg").classList.add("hidden");   // only ever the partner's version, and only for what's on screen
       m.querySelectorAll(".inv-card").forEach(c => { const on = c.dataset.v === invOpt.version; c.style.borderColor = on ? "var(--gold)" : "var(--border)"; c.style.background = on ? "var(--gold-soft)" : ""; });
       g("partner").options[0].textContent = partner ? "Choose a partner" : "All partners"; const pick = partner && !invOpt.partner;   // never one partner's costs in another's file
-      if (pick) { g("sum").innerHTML = `<div class="text-sm font-semibold">Choose the partner to invoice.</div>`; g("warn").innerHTML = ""; ["pdf", "xl"].forEach(i => { g(i).disabled = true; g(i).style.opacity = ".5"; }); return; }
+      if (pick) { g("sum").innerHTML = `<div class="text-sm font-semibold">Choose the partner to invoice.</div>`; g("warn").innerHTML = ""; ["pdf", "xl", "email"].forEach(i => { g(i).disabled = true; g(i).style.opacity = ".5"; }); return; }
       const chips = partner ? invOverview(M).map(([l, v, mm]) => [l, mm ? fmtSAR(v) : v]) : [[medical ? "Orders" : "Visits", t.n], ["Amount", fmtSAR(t.amount)], [medical ? "Net revenue" : "Revenue", fmtSAR(t.revenue)], ...(medical ? [] : [["Margin", fmtSAR(t.revenue - t.amount)]])];
       g("sum").innerHTML = `<div class="flex flex-wrap gap-x-6 gap-y-2">${chips.map(([l, v]) => `<div><div class="text-[10px] uppercase tracking-wide" style="color:#F6BD22">${l}</div><div class="font-bold text-sm">${escapeHtml(String(v))}</div></div>`).join("")}</div>`;
       const w = []; if (revEditsState === "error") w.push("Saved corrections couldn't be loaded, so they aren't in this export. Publish the new Firestore rules, then reload.");
@@ -3967,17 +3971,58 @@ function setTabLoading(containerId, on) {
       else if (!partner && !invOpt.attended && open) w.push(`Includes ${open} not marked Attended.`);
       if (M.upcoming) w.push(`${M.upcoming} upcoming ${medical ? "order" : "visit"}${M.upcoming === 1 ? " is" : "s are"} left out.`);
       if (searchText || cityFilter || pkgFilter || hcFilter || b2bFilter || engFilter) w.push("The filters at the top of the page are applied too.");
-      g("warn").innerHTML = w.map(x => `<div>⚠ ${escapeHtml(x)}</div>`).join(""); ["pdf", "xl"].forEach(i => { g(i).disabled = !t.n; g(i).style.opacity = t.n ? "1" : ".5"; }); };
+      g("warn").innerHTML = w.map(x => `<div>⚠ ${escapeHtml(x)}</div>`).join(""); ["pdf", "xl", "email"].forEach(i => { g(i).disabled = !t.n; g(i).style.opacity = t.n ? "1" : ".5"; }); };
     g("partner").addEventListener("change", e => { invOpt.partner = e.target.value; invOpt.nurse = ""; nurses(); paint(); }); g("nurse").addEventListener("change", e => { invOpt.nurse = e.target.value; paint(); });
     m.querySelectorAll('[name="inv-v"]').forEach(x => x.addEventListener("change", () => { invOpt.version = x.value; paint(); }));
     g("att").addEventListener("change", e => { invOpt.attended = e.target.checked; paint(); }); g("x").addEventListener("click", close); m.addEventListener("click", e => { if (e.target === m) close(); });
-    const msg = t => { g("msg").textContent = t; g("msg").classList.toggle("hidden", !t); };
+    const msg = t => { g("msg").textContent = t; g("msg").classList.toggle("hidden", !t); if (t) g("msg").scrollIntoView({ block: "nearest" }); };
     g("xl").addEventListener("click", async () => { const b = g("xl"); b.disabled = true; b.textContent = "Preparing…"; msg("");
       try { await invExcel(M); logActivity("Revenue export", "", `${M.ref} (Excel, ${M.internal ? "Valeo" : "partner"} version)`); }
       catch (e) { console.warn("excel export:", e); msg("Couldn't build the Excel file. Check your connection and try again, or use Print / PDF."); }
       b.disabled = false; b.textContent = "Download Excel"; });
     g("pdf").addEventListener("click", () => { const w = window.open("", "_blank"); if (!w) { msg("The browser blocked the print page. Allow pop-ups for this site and try again."); return; }
       w.document.open(); w.document.write(invPrintHTML(M)); w.document.close(); logActivity("Revenue export", "", `${M.ref} (print, ${M.internal ? "Valeo" : "partner"} version)`); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500); });
+    // ---- Email it to the partner (n8n "KSA Partner invoices by email" sends it from ksa-ops@; the addresses live there, not in this page) ----
+    const mailBox = g("mail"), sentKey = () => "inv-sent-" + M.ref + (invOpt.nurse ? "-" + invOpt.nurse : "");
+    const askN8n = async (body, ms) => { const c = new AbortController(), tm = setTimeout(() => c.abort(), ms);
+      try { const r = await fetch(INVOICE_MAIL_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, signal: c.signal, body: JSON.stringify({ ...body, idToken: await auth.currentUser.getIdToken() }) }); const j = await r.json(); if (!r.ok || typeof j.ok !== "boolean") throw new Error(j.message || "HTTP " + r.status); return j; }
+      finally { clearTimeout(tm); } };
+    const mailClose = () => { mailBox.innerHTML = ""; mailBox.dataset.for = ""; g("btns").classList.remove("hidden"); };
+    async function mailOpen() {
+      const who = invOpt.partner, key = M.ref + "|" + invOpt.nurse, mo = M.month; msg(""); mailBox.dataset.for = key; g("btns").classList.add("hidden");
+      mailBox.innerHTML = `<p class="text-sm muted2 py-2" role="status">Looking up ${escapeHtml(who)}'s email…</p>`;
+      let c = null, bad = ""; try { c = await askN8n({ action: "contacts", partner: who }, 20000); if (!c.ok) bad = c.message; } catch (e) { console.warn("invoice contacts:", e); bad = "The invoice email workflow didn't answer. Check that \"KSA Partner invoices by email\" is published in n8n, and your connection."; }
+      if (mailBox.dataset.for !== key) return;   // another partner was picked meanwhile
+      if (bad) { mailClose(); msg(bad); return; }
+      const inp = 'class="w-full h-11 px-3 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)"', lab = (id, t) => `<label class="text-[11px] font-semibold muted2 block mb-1" for="inv-m-${id}">${t}</label>`;
+      let was = null; try { was = JSON.parse(localStorage.getItem(sentKey()) || "null"); } catch (e) {}
+      mailBox.innerHTML = `<div class="rounded-xl p-3" style="border:1px solid var(--border);background:var(--surface)"><div class="font-bold text-sm mb-2">Email to ${escapeHtml(who)}</div>
+        ${was ? `<div class="text-xs mb-2" style="color:#b45309">⚠ Already emailed from this device on ${escapeHtml(was.at)} to ${escapeHtml(was.to)}.</div>` : ""}
+        <div class="mb-2">${lab("to", "To")}<input id="inv-m-to" type="text" inputmode="email" autocapitalize="none" autocomplete="off" placeholder="name@partner.com" ${inp} value="${escapeHtml((c.to || []).join(", "))}"/>${(c.to || []).length ? "" : `<div class="text-xs mt-1" style="color:#b45309">No email saved for ${escapeHtml(who)} yet. Type it here for now; to keep it, add it in n8n (step "Partner emails").</div>`}</div>
+        <div class="mb-2">${lab("cc", "Copy to (optional)")}<input id="inv-m-cc" type="text" inputmode="email" autocapitalize="none" autocomplete="off" placeholder="Separate with commas" ${inp} value="${escapeHtml((c.cc || []).join(", "))}"/></div>
+        <div class="mb-2">${lab("sub", "Subject")}<input id="inv-m-sub" type="text" maxlength="180" ${inp} value="${escapeHtml(`Valeo invoice and timesheet: ${who}, ${mo}`)}"/></div>
+        <div class="mb-2">${lab("msg", "Message")}<textarea id="inv-m-msg" rows="6" maxlength="2500" class="w-full px-3 py-2 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)">${escapeHtml(`Hello ${who} team,\n\nThank you for your work with our clients in ${mo}. Your invoice and timesheet for the month${invOpt.nurse ? " (" + invTxt(invOpt.nurse) + ")" : ""} is attached.\n\nPlease check the visits and amounts, and reply to this email if anything needs correcting.\n\nValeo KSA Operations`)}</textarea></div>
+        <div class="text-xs muted2 mb-3">📎 ${escapeHtml(M.file)}.xlsx, sent from ksa-ops@feelvaleo.com. The visits, completed, agreed cost and total due are shown in the email too.</div>
+        <div class="flex flex-wrap gap-2"><button type="button" id="inv-m-back" class="h-11 px-4 rounded-lg border brd text-sm font-semibold">Back</button><button type="button" id="inv-m-send" class="flex-1 h-11 rounded-lg text-sm font-bold" style="background:var(--gold);color:#12151C">Send email</button></div></div>`;
+      const q = i => mailBox.querySelector("#inv-m-" + i), model = M; q("back").addEventListener("click", () => { msg(""); mailClose(); });
+      q("send").addEventListener("click", async () => {
+        const list = v => [...new Set(String(v).split(/[,;\s]+/).map(x => x.trim()).filter(Boolean))], to = list(q("to").value), cc = list(q("cc").value), wrong = [...to, ...cc].find(x => !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(x));
+        if (!to.length) { msg("Add the partner's email first."); q("to").focus(); return; } if (wrong) { msg("This doesn't look like an email: " + wrong); return; }
+        if (!q("sub").value.trim() || !q("msg").value.trim()) { msg("The subject and message can't be empty."); return; }
+        const b = q("send"); b.disabled = true; q("back").disabled = true; b.textContent = "Sending…"; msg("");
+        const again = t => { msg(t); b.disabled = false; q("back").disabled = false; b.textContent = "Send email"; };
+        let file; try { file = await invExcel(model, true); } catch (e) { console.warn("excel for email:", e); again("Couldn't build the Excel file, so nothing was sent. Check your connection and try again."); return; }
+        let r; try { r = await askN8n({ action: "send", partner: who, to: to.join(","), cc: cc.join(","), subject: q("sub").value.trim(), message: q("msg").value.trim(), month: mo, summary: invOverview(model).map(([l, v, mm]) => [l, mm ? fmtSAR(v) : String(v)]), fileName: model.file + ".xlsx", file }, 60000); }
+        catch (e) { console.warn("invoice email:", e); again("No confirmation came back, so it may or may not have been sent. Check the Sent folder of ksa-ops@feelvaleo.com before trying again."); return; }
+        if (!r.ok) { again(r.message || "It wasn't sent. Try again."); return; }
+        const at = new Date().toLocaleString("en-GB", { timeZone: "Asia/Riyadh", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), done = [...to, ...cc].join(", ");
+        try { localStorage.setItem(sentKey(), JSON.stringify({ at, to: done })); } catch (e) {}
+        logActivity("Invoice emailed", "", `${model.ref} to ${who}`);   // no amounts or addresses: Ops Associates can read the Activity log
+        mailBox.innerHTML = `<div class="rounded-xl p-3 text-sm" role="status" style="border:1px solid #10b981;background:rgba(16,185,129,.12)"><b>Sent to ${escapeHtml(done)}</b><div class="text-xs muted2 mt-1">Replies come to ksa-ops@feelvaleo.com.</div></div>`; g("btns").classList.remove("hidden"); mailBox.scrollIntoView({ block: "nearest" });
+      });
+      mailBox.scrollIntoView({ block: "start", behavior: "smooth" }); if (!(c.to || []).length) q("to").focus({ preventScroll: true });
+    }
+    g("email").addEventListener("click", mailOpen);
     nurses(); paint();
   }
 
