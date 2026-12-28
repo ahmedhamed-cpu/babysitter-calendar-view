@@ -496,6 +496,7 @@
   .hdr-extra, #date-wrap, #date-nav, #tb-filters, .ph-zoom { display:contents; }
   .ph-only, #date-label, #m-filter-btn, #m-filter-clear, #ph-list, .ph-back { display:none; }
   .sync-stamp .st-dot { display:none; }
+  .lab-sub { margin-left:8px; }
   @media (max-width: 768px) {
     #app-root { padding:12px 12px calc(84px + env(safe-area-inset-bottom,0px)) !important; }
     /* header */
@@ -528,7 +529,8 @@
     #cat-row { display:none; padding:0 12px 12px; gap:8px; }
     :is(body[data-view="day"], body[data-view="week"], body[data-view="range"], body[data-view="utilisation"], body[data-view="compliance"], body[data-view="revenue"]) #cat-row { display:flex; }
     #cat-row .view-tabs { display:flex; width:100%; } #cat-row .view-btn { flex:1; height:38px; justify-content:center; text-align:center; }
-    #cat-sub { width:100%; height:44px; }
+    #cat-sub, #lab-filter { flex:1 1 40%; min-width:0; height:44px; text-overflow:ellipsis; }
+    #revenue-container .lab-x { display:none; } #rev-labs .lab-sub { display:block; margin:0; } #rev-labs [data-lab] { min-height:32px; }
     /* tiles: three across for the day's counts, two across for money */
     .kpi { flex:1 1 40%; min-width:0; }
     #kpi-bar { gap:8px !important; margin-bottom:12px; } #kpi-bar { gap:6px !important; } #kpi-bar .kpi { flex:1 1 calc(20% - 5px); max-width:calc(20% - 4.8px); padding:7px 2px 6px; text-align:center; display:flex; flex-direction:column-reverse; justify-content:flex-end; border-radius:12px; }
@@ -717,6 +719,7 @@
         <option value="Custom Order">Custom Order</option>
         <option value="Administration Package">Admin Package</option>
       </select>
+      <select id="lab-filter" class="admin-only icon-input h-9 px-3 rounded-lg border brd text-sm hidden" aria-label="Lab"><option value="">All labs</option></select>
     </div>
     <div class="gold-underline"></div>
   </div>
@@ -760,7 +763,7 @@
       <button id="view-revenue" class="view-btn admin-tab-only" data-view="revenue" data-active="false">Revenue</button>
       <button id="view-tickets" class="view-btn support-hidden-tab" data-view="tickets" data-active="false">Tickets <span id="tickets-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#ef4444;color:#fff">0</span></button>
       <button id="view-neworders" class="view-btn" data-view="neworders" data-active="false">New Orders <span id="neworders-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#F6BD22;color:#12151C">0</span></button>
-      <button id="view-requests" class="view-btn staff-tab-only" data-view="requests" data-active="false">Requests <span id="requests-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#4C7A63;color:#fff">0</span></button>
+      <button id="view-requests" class="view-btn staff-tab-only" data-view="requests" data-active="false">Caregiver requests <span id="requests-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#4C7A63;color:#fff">0</span></button>
       <button id="view-chats" class="view-btn staff-tab-only" data-view="chats" data-active="false">Chats <span id="chats-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#ef4444;color:#fff">0</span></button>
       <button id="view-available" class="view-btn staff-tab-only" data-view="available" data-active="false">Available <span id="available-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#10b981;color:#fff">0</span></button>
       <button id="view-incentives" class="view-btn ops-ok" data-view="incentives" data-active="false">Incentives</button>
@@ -877,6 +880,7 @@
     <div id="rev-notice"></div>
     <div id="rev-mom" class="mb-3"></div>
     <div id="rev-summary" class="flex flex-wrap gap-2 mb-4"></div>
+    <div id="rev-lab-host" class="mb-3 empty:hidden"></div>
     <div id="rev-panels" class="grid gap-3 mb-4" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))"></div>
     <div id="rev-filter-chip" class="mb-2"></div>
     <div class="card rounded-2xl overflow-hidden">
@@ -1804,7 +1808,27 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     // IV NAD+ 250 mg, IV Hair Growth, etc.) so no alias needed. Add lines only for mismatches.
     // "iv glutathione - 1200 mg": "IV Glutathione - 1200 mg"
   };
-  const normPartner = p => PARTNER_COST_ALIAS[String(p||"").trim().toLowerCase()] || p;
+  const normPartner = p => { const a = PARTNER_COST_ALIAS[String(p||"").trim().toLowerCase()]; if (a) return a;
+    if (/biotech/i.test(p)) { const m = [...hcSheetIndex().partners].find(x => x.includes("biotech")); if (m) return m; }   // when Biotech collects at home itself, whatever it's called in the sheet
+    return p; };
+
+  // ---------- LABS ----------
+  // One name per lab, however it's spelled on the order or in the Lab Costs sheet. MAIN_LABS are always listed in the Revenue
+  // tab, even before their first order. To add another lab: add its name here and a line in canonLab().
+  const MAIN_LABS = ["Wareed Lab", "MedLab", "Delta Lab KSA", "Biotech Lab"], LAB_NONE = "No lab on the order";
+  function canonLab(v) {
+    const t = String(v == null ? "" : v).trim(), k = t.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return k.includes("wareed") || k.includes("warid") ? "Wareed Lab" : k.includes("delta") ? "Delta Lab KSA" : k.includes("biotech") ? "Biotech Lab" : k.includes("medlab") ? "MedLab" : t;
+  }
+  let labPriced = new Map();   // lab -> how many tests have a price in the Lab Costs sheet
+  const LAB_NAMED = /blood|panel|test|biomarker/i;
+  // A lab order: the Lab Package category, a blood test by name, or a custom order that one of our labs ran.
+  function labOrderOf(d) {
+    const sub = subcategoryOf(d);
+    if (/lab package/i.test(sub) || LAB_NAMED.test(String(fieldVal(d, FIELD.pkg) || ""))) return true;
+    if (!/custom order/i.test(sub)) return false;
+    const lab = canonLab(fieldVal(d, FIELD.lab)); return MAIN_LABS.includes(lab) || labPriced.has(lab);
+  }
   const normService = s => SERVICE_COST_ALIAS[String(s||"").trim().toLowerCase()] || s;
 
   const _ck = (a, b) => (String(a||"").trim().toLowerCase() + "|" + String(b||"").trim().toLowerCase());
@@ -1820,8 +1844,13 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   function startCostListeners() {
     try {
       onSnapshot(collection(db, "labCosts"), (snap) => {
-        const m = {}; snap.forEach(r => { const x = r.data(); m[_ck(x.packageName, x.lab)] = Number(x.labCost)||0; });
-        labCostMap = m; if (viewMode === "revenue") renderRevenue();
+        const m = {}, std = {}, n = new Map();
+        snap.forEach(r => { const x = r.data(), lab = canonLab(x.lab), k = _ck(x.packageName, lab), c = Number(x.labCost), same = String(x.lab || "").trim() === lab;
+          if (!(c > 0)) return;                              // a row with no price yet isn't a price: the order stays flagged instead of counting as free
+          if (k in m && (std[k] || !same)) return;           // the same lab under two spellings: the standard name wins
+          if (!(k in m)) n.set(lab, (n.get(lab) || 0) + 1);
+          m[k] = c; std[k] = same; });
+        labCostMap = m; labPriced = n; if (viewMode === "revenue") renderRevenue();
       }, (e) => console.warn("labCosts listener:", e && e.code));
       onSnapshot(collection(db, "homecareCosts"), (snap) => {
         const m = {}; snap.forEach(r => { const x = r.data(); const key = x.serviceName || x.serviceType; if (!key) return;
@@ -1837,7 +1866,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   function medicalPnL(d) {
     const ed = d.__rev || {};   // corrections made in the Revenue tab
     const pkg = fieldVal(d, FIELD.pkg) || "";
-    const lab = fieldVal(d, FIELD.lab) || "";
+    const lab = canonLab(fieldVal(d, FIELD.lab));
     const partner = fieldVal(d, FIELD.homecare) || d.homecare || "";
     const nPartner = normPartner(partner);   // translated to the cost-sheet's partner name
     const orderCity = String(fieldVal(d, FIELD.city) || "").trim();
@@ -1850,7 +1879,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     };
     // Gross = Total Amount (list price from Metabase); fall back to finalPrice if absent.
     const gross = (listPriceOf(d) != null) ? listPriceOf(d) : revenueOf(d);
-    const isLabOrder = /lab package/i.test(sub) || /blood|panel|test|biomarker/i.test(pkg);
+    const isLabOrder = labOrderOf(d), customLab = isLabOrder && !/lab package/i.test(sub) && !LAB_NAMED.test(pkg);
 
     let labCost = 0, haveLab = true, labParts = [], missingParts = [];
     let hcCharge = 0, haveHc = true, hcBasis = "";
@@ -1889,6 +1918,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     const hcIdx = hcSheetIndex(), svcName = isLabOrder ? "Sample Collection" : normService(pkg);
     if (gross == null) item("m_noGross", "", "Price missing: the order has no Total Amount or Final Price.");
     if (isLabOrder && ed.labCost == null && !String(lab).trim()) item("m_noLab", "", "Lab order with no lab (Lab1) on it, so its lab cost can't be looked up.");
+    else if (!haveLab && customLab) item("m_labCustom", "", `Custom lab order: there's no fixed price for it, so enter what ${lab} charged in "Lab cost".`);
     else if (!haveLab) (missingParts.length ? missingParts : [pkg || "(no package name)"]).forEach(p => item("m_labCost", p + "|" + lab, `No cost for "${p}" at ${lab} in the Lab Costs sheet.`));
     if (!haveHc) {
       if (!hcIdx.any) item("m_noCostData", "", "The Homecare Charges sheet hasn't loaded, so no homecare charge can be found.");
@@ -1906,7 +1936,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
 
     return {
       gross, price: gross, labCost, hcCharge, cost: labCost + hcCharge, revenue: net,
-      lab, partner, labParts, missingParts, hcBasis, isLabOrder, orderCity, nPartner, svcName,
+      lab, partner, labParts, missingParts, hcBasis, isLabOrder, customLab, orderCity, nPartner, svcName,
       hcBase, extra, deduct, missingLab: !haveLab, missingHc: !haveHc, missing, reviewItems, reviewReasons: reviewItems.map(x => x.text),
       review: reviewItems.length > 0
     };
@@ -1920,6 +1950,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
     if (catMajor === "babysitting") return BABYSITTING_CATS.has(c);
     // Medical major: only true medical sub-categories; optional sub-filter narrows further.
     if (!MEDICAL_CATS.has(c)) return false;
+    if (catSub === "Lab Package") return c === catSub || labOrderOf(d);   // "Lab test" includes the custom orders a lab ran
     return catSub ? c === catSub : true;
   }
   const slug = name => String(name).toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
@@ -2602,6 +2633,9 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   let activeModalBooking = null;
   let viewMode = "day";
   let searchText = "", pkgFilter = "", engFilter = "", hcFilter = "", cityFilter = "", b2bFilter = "";
+  let labFilter = "";   // Revenue > Medical only: "" = everything, "*" = any lab, otherwise one lab
+  const labFilterOn = () => isAdmin && viewMode === "revenue" && catMajor === "medical" && ["", "Lab Package", "Custom Order"].includes(catSub);
+  const labPass = d => !labFilter || !labFilterOn() || (labOrderOf(d) && (labFilter === "*" || (canonLab(fieldVal(d, FIELD.lab)) || LAB_NONE) === labFilter));
    let catMajor = "babysitting", catSub = "";   // staff category filter; homecare forced to babysitting
   let bucketFilter = "all";                     // Utilisation/Revenue: "all" | "babysitting" | "medical"
   function passBucket(d) {
@@ -2742,6 +2776,7 @@ function setTabLoading(containerId, on) {
     if (!passCategory(d)) return false;   // category filter + homecare hard lock
     const nurse = fieldVal(d, FIELD.nurseName) || "";
     if (!(o && o.inactive === true) && !isActive(nurse)) return false; // deactivated babysitters hidden (Revenue keeps their past visits)
+    if (labFilter && !(o && o.anyLab) && !labPass(d)) return false;
     if (pkgFilter && String(fieldVal(d, FIELD.pkg) || "") !== pkgFilter) return false;
     if (b2bFilter && String(fieldVal(d, FIELD.b2bPartner) || "").trim() !== b2bFilter) return false;
     if (hcFilter) { const ag = (d.__rev && d.__rev.homecare && canonAgency(d.__rev.homecare)) || agencyOf(nurse) || canonAgency(fieldVal(d, FIELD.homecare)); if (ag !== hcFilter) return false; }
@@ -2906,8 +2941,10 @@ function setTabLoading(containerId, on) {
   }
   // Different sources spell the agency differently ("Helpful agency"/"Helpful Agency",
   // "Tamaam homecare"/"Tamaam HC"). Fold every variant to one canonical label.
+  const isName = v => /\p{L}/u.test(String(v == null ? "" : v));   // at least one letter, in any language
   function canonAgency(s) {
     const t = String(s || "").toLowerCase();
+    if (!isName(t)) return "";   // e.g. "-35" (delay minutes that landed in the homecare column) is nobody
     if (t.includes("helpful")) return "Helpful Agency";
     if (t.includes("tamaam") || t.includes("tammam") || t.includes("tamam") || t.includes("taman")) return "Tamaam HC";
     if (t.includes("jawahir") || t.includes("jawaher") || t.includes("جوهرة") || t.includes("جواهر")) return "Jawahir AlEnaya HC";   // exactly as in the bookings: partner logins and Firestore rules match on it
@@ -3027,6 +3064,7 @@ function setTabLoading(containerId, on) {
       const os = String(fieldVal(data, FIELD.orderStatus) || "").trim();
       if (/^cancel/i.test(os)) return;
       if (data.nurseName) data.nurseName = cleanNurseName(data.nurseName);
+      if (data.homecare && !isName(data.homecare)) data.homecare = "";
       out.push({ id: rec.id, data });
     });
     periodCache.set(cacheKey, out);
@@ -3037,6 +3075,7 @@ function setTabLoading(containerId, on) {
     const refDk = viewMode === "day" ? datePicker.value : (viewMode === "week" ? (currentDayKeys()[0] || todayStr()) : (rangeFrom.value || todayStr()));
     // engagementMap = classifyAll(refDk);  // tags are now manual, not auto-derived
     phSync();
+    document.getElementById("lab-filter").classList.toggle("hidden", !labFilterOn());
     nurseMeta = buildNurseMeta();
     bsUniverse = babysitterUniverse();
     populateFilters();
@@ -3056,8 +3095,8 @@ function setTabLoading(containerId, on) {
     if (viewMode === "analytics") { show("analytics-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Analytics"; loadAnalytics(); return; }
     if (viewMode === "activity") { show("activity-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Activity log"; renderActivity(); return; }
     if (viewMode === "neworders") { show("neworders-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "New order requests"; renderNewOrders(); return; }
-    if (viewMode === "unassigned") { show("unassigned-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Orders awaiting assignment"; loadUnassigned(); return; }
-    if (viewMode === "requests") { show("requests-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Customer requests"; renderRequests(); return; }
+    if (viewMode === "unassigned") { show("unassigned-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Orders waiting for a nurse"; updateUnassignedBadge(); renderUnassigned(); return; }
+    if (viewMode === "requests") { show("requests-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Caregiver requests"; renderRequests(); return; }
     if (viewMode === "available") { show("available-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Available babysitters"; loadAvailable(); return; }
     if (viewMode === "incentives") { show("incentives-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Babysitter incentives"; loadIncentives(); return; }
     if (viewMode === "chats") { show("chats-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Family ↔ babysitter chats"; renderChats(); return; }
@@ -3407,7 +3446,7 @@ function setTabLoading(containerId, on) {
 
   // ---------- REVENUE / INVOICING VIEW ----------
   // Build the per-visit invoice rows for the selected month.
-  function revenueRows() {
+  function revenueRows(o) {   // o.anyLab: leave out the lab filter
     const mk = document.getElementById("rev-month").value; // "YYYY-MM"
     const medMode = (catMajor === "medical");
     const rows = [];
@@ -3417,7 +3456,7 @@ function setTabLoading(containerId, on) {
       // Apply the SAME filters as the rest of the dashboard: category (babysitting vs
       // medical), agency, city, package, b2b, search. This fully splits the two P&Ls —
       // medical mode shows only medical orders, babysitting mode only babysitting.
-      if (!passNonStatus(b, { inactive: !revSkipInactive })) return;
+      if (!passNonStatus(b, { inactive: !revSkipInactive, anyLab: !!(o && o.anyLab) })) return;
       const base = {
         id: b.id, b: raw, d, start, edit: d.__rev || null, checked: d.__revChecked === true, oid: revOid(raw), inactive: !isActive(fieldVal(d, FIELD.nurseName) || ""),
         date: dateKey(start),
@@ -3429,7 +3468,8 @@ function setTabLoading(containerId, on) {
       };
       if (medMode) {
         const pnl = medicalPnL(d);
-        rows.push({ ...base, medical: true, lab: pnl.lab || "—",
+        rows.push({ ...base, medical: true, homecare: /^med\s*lab$/i.test(pnl.partner) ? "MedLab" : pnl.partner || base.homecare,   // the partner on the order itself, not the nurse's first one
+          isLab: pnl.isLabOrder, lab: pnl.lab || "—",
           billable: null, price: pnl.gross, revenue: pnl.revenue, cost: pnl.cost,
           labCost: pnl.labCost, hcCharge: pnl.hcCharge, hcBase: pnl.hcBase, extra: pnl.extra, deduct: pnl.deduct, missingLab: pnl.missingLab, missingHc: pnl.missingHc, missingParts: pnl.missingParts,
           missing: pnl.missing, reviewItems: pnl.reviewItems, reviewReasons: pnl.reviewReasons, partner: pnl.partner, sheetPartner: pnl.nPartner, svcName: pnl.svcName, orderCity: pnl.orderCity,
@@ -3576,7 +3616,7 @@ function setTabLoading(containerId, on) {
       if (medical) {
         const p = medicalPnL(x.data);
         if (kind === "hcCharge" && p.missingHc && set.hcCharge == null && low(p.svcName) === low(base.svcName) && low(p.nPartner) === low(base.nPartner) && low(p.orderCity) === low(base.orderCity)) out.push(raw);
-        if (kind === "labCost" && p.missingLab && set.labCost == null && low(fieldVal(x.data, FIELD.pkg)) === low(fieldVal(b.data, FIELD.pkg)) && low(p.lab) === low(base.lab)) out.push(raw);
+        if (kind === "labCost" && p.missingLab && !p.customLab && set.labCost == null && low(fieldVal(x.data, FIELD.pkg)) === low(fieldVal(b.data, FIELD.pkg)) && low(p.lab) === low(base.lab)) out.push(raw);
       } else {
         const p = billOf(x.data);
         if (kind === "rate" && !p.rateOk && set.rate == null && set.cost == null && p.agency === base.agency && p.pkgH === base.pkgH) out.push(raw);
@@ -3617,7 +3657,7 @@ function setTabLoading(containerId, on) {
     const lists = { nurse: uniq(Object.values(bsUniverse).map(u => u.name)),
       homecare: medical ? uniq([...periodBookings.filter(b => MEDICAL_CATS.has(subcategoryOf(b.data))).map(b => fieldVal(b.data, FIELD.homecare)), ...Object.values(PARTNER_COST_ALIAS)])
         : uniq([...Object.keys(AGENCY_RATES), ...Object.values(bsUniverse).map(u => canonAgency(u.agency)), ...periodBookings.filter(b => !MEDICAL_CATS.has(subcategoryOf(b.data))).map(b => canonAgency(fieldVal(b.data, FIELD.homecare) || ""))].map(agencyDisplay)),
-      lab: uniq(periodBookings.map(b => fieldVal(b.data, FIELD.lab))), city: uniq(periodBookings.map(b => fieldVal(b.data, FIELD.city))) };
+      lab: uniq([...MAIN_LABS, ...labPriced.keys(), ...periodBookings.filter(b => labOrderOf(b.data)).map(b => canonLab(fieldVal(b.data, FIELD.lab)))]), city: uniq(periodBookings.map(b => fieldVal(b.data, FIELD.city))) };
     const inCls = 'class="w-full h-9 px-3 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)"';
     const cur = k => was[k] != null ? was[k] : syncedV[k];
     const field = k => { const v = cur(k), isNum = nums.includes(k), shown = k === "homecare" && !medical ? agencyDisplay(v || "") : v;
@@ -3655,7 +3695,7 @@ function setTabLoading(containerId, on) {
     const fail = t => { const e = g("msg"); e.textContent = t; e.classList.toggle("hidden", !t); if (t) e.scrollIntoView({ block: "nearest" }); };
     let bad = "";
     const read = () => { const set = {}; bad = "";
-      text.forEach(k => { let v = g(k).value.trim(); if (!v) return; if (k === "homecare" && !medical) v = revPartnerIn(v); if (v !== String(syncedV[k] || "") || (touched[k] === "keep")) set[k] = v; });
+      text.forEach(k => { let v = g(k).value.trim(); if (!v) return; if (k === "homecare" && !medical) v = revPartnerIn(v); if (k === "lab" && v !== syncedV.lab) v = canonLab(v); if (v !== String(syncedV[k] || "") || (touched[k] === "keep")) set[k] = v; });
       nums.forEach(k => { const el = g(k); if (el.validity && el.validity.badInput) { bad = lbl[k]; return; } const s = el.value.trim(); if (s === "") return; const n = revNum(s);
         if (!(n >= 0 && n <= 1000000) || (["hours", "penalty"].includes(k) && n > 24)) { bad = lbl[k]; return; }
         if (AUTO.includes(k) || n !== syncedV[k]) set[k] = n; });
@@ -3745,14 +3785,23 @@ function setTabLoading(containerId, on) {
   const invTxt = v => { const t = String(v == null ? "" : v).trim(); return t === "\u2014" ? "" : t; };   // the grid's "no value" dash never reaches a document
   const invPartnerOf = r => (r.medical ? invTxt(r.homecare) : agencyDisplay(r.agency || "")) || "No partner";
   const invOid = v => /^[1-9]\d{0,14}$/.test(String(v)) ? Number(v) : String(v);   // real numbers, so lookups against a partner's sheet work
+  // Labs: what a lab charged for its tests (medical only). Its own home collections can be added when it did them itself.
+  const invLabOf = r => invTxt(r.lab) || LAB_NONE;
+  const invCustom = v => /custom order/i.test(v) ? "Custom order" : v;   // the real name holds our selling price ("Custom Order 500"), so it never leaves on a partner's file
+  const invTestOf = r => { const t = invTxt(r.pkg); return !t ? "No test name" : /custom order/i.test(t) ? "Custom orders" : /[,;]/.test(t) ? "Individually chosen tests" : t; };
+  const invOwnLab = r => !!r.isLab && !!invTxt(r.lab) && canonLab(r.partner) === r.lab;
+  const INV_DONE = { Attended: "Completed", Pending: "Not completed" };   // wording for medical orders
 
   function invModel(opt) {
     const medical = catMajor === "medical", internal = opt.version !== "partner", mk = document.getElementById("rev-month").value;
-    let rows = revenueRows();
-    if (opt.partner) rows = rows.filter(r => invPartnerOf(r) === opt.partner);
-    if (opt.nurse) rows = rows.filter(r => r.nurse === opt.nurse);
+    const byLab = medical && opt.who === "lab", keyOf = byLab ? invLabOf : invPartnerOf, own = r => byLab && !internal && !!opt.coll && invOwnLab(r);
+    const mine = r => !byLab || internal || own(r);   // extra costs and penalties belong to whoever collected the sample
+    let rows = revenueRows({ anyLab: true });         // the lab picked at the top only pre-selects this window: a partner's file is always complete
+    if (byLab) rows = rows.filter(r => r.isLab);
+    if (opt.partner) rows = rows.filter(r => keyOf(r) === opt.partner);
+    if (opt.nurse && !byLab) rows = rows.filter(r => r.nurse === opt.nurse);
     // Kept even if not attended: a cost or extra typed in for that very order. (A filled-in homecare charge is only a missing price, not a decision to pay.)
-    const agreedAnyway = r => !!r.edit && (r.edit.extra > 0 || (!r.medical && r.edit.cost > 0));
+    const agreedAnyway = r => !!r.edit && ((r.edit.extra > 0 && mine(r)) || (!r.medical && r.edit.cost > 0));
     if (opt.attended) rows = rows.filter(r => effStatus(r.d) === "Attended" || agreedAnyway(r));
     let upcoming = 0;   // visits that haven't happened yet don't belong on a partner's invoice
     if (!internal) { const today = dateKey(nowR()); rows = rows.filter(r => { const later = r.date > today && effStatus(r.d) === "Pending" && !agreedAnyway(r); if (later) upcoming++; return !later; }); }
@@ -3764,35 +3813,42 @@ function setTabLoading(containerId, on) {
       if (!r.medical && r.isException) n.push(r.status); { const x = detailOf(r, r.medical ? r.deduct : r.penaltyHours, r.extra); if (x) n.push(x); }
       const ek = Object.keys(r.edit || {}).filter(k => !["extra", "deduct", "why"].includes(k)); if (ek.length) n.push("Corrected: " + ek.map(k => REV_LABEL[k].toLowerCase()).join(", "));
       const s = revEdits[r.id]; if (s && s.note) n.push(s.note); return n.join(" · "); };
-    const amountOf = r => r2(medical ? (internal ? r.cost : r.hcCharge) : r.cost);
-    const add = (t, r) => { t.n++; t.hours += r.hours || 0; t.agreed += r.agreed || 0; t.pen$ += r.pen$ || 0; t.extra += r.extra || 0; t.amount += r.amount; t.revenue += r.rev || 0; t.lab += r.lab$ || 0; t.hc += r.hc$ || 0; t.gross += r.gross || 0; if (r.status === "Attended") t.attended++; else if (r.status === "Pending") t.unmarked++; else t.absent++; if (r.gap) t.gaps++; if (r.flag) t.flags++; return t; };
-    const zero = () => ({ n: 0, attended: 0, hours: 0, agreed: 0, pen$: 0, extra: 0, absent: 0, unmarked: 0, amount: 0, revenue: 0, lab: 0, hc: 0, gross: 0, gaps: 0, flags: 0 });
-    const P = new Map(), tot = zero();
+    const amountOf = r => r2(medical ? (internal ? r.cost : byLab ? r.labCost + (own(r) ? r.hcCharge : 0) : r.hcCharge) : r.cost);
+    const add = (t, r) => { t.n++; t.hours += r.hours || 0; t.agreed += r.agreed || 0; t.coll += r.coll$ || 0; t.pen$ += r.pen$ || 0; t.extra += r.extra || 0; t.amount += r.amount; t.revenue += r.rev || 0; t.lab += r.lab$ || 0; t.hc += r.hc$ || 0; t.gross += r.gross || 0; if (r.status === "Attended") t.attended++; else if (r.status === "Pending") t.unmarked++; else t.absent++; if (r.gap) t.gaps++; if (r.flag) t.flags++; return t; };
+    const zero = () => ({ n: 0, attended: 0, hours: 0, agreed: 0, coll: 0, pen$: 0, extra: 0, absent: 0, unmarked: 0, amount: 0, revenue: 0, lab: 0, hc: 0, gross: 0, gaps: 0, flags: 0 });
+    const P = new Map(), tot = zero(), list = v => invTxt(v).replace(/\s*,\s*/g, ", ");   // "Vitamin D,Ferritin" reads (and wraps) better with spaces
     rows.forEach(r => {
-      const pk = invPartnerOf(r), nurse = invTxt(r.nurse) || (medical ? "No nurse assigned" : "Unassigned");
-      const x = { id: r.id, date: r.date, oid: revOid(r.b), client: invTxt(r.client), pkg: invTxt(r.pkg), city: invTxt(r.city), status: effStatus(r.d), lab: invTxt(r.lab),
-        hours: medical ? null : internal ? r.billable : (r.status === "Attended" ? r.pkgH : 0), agreed: r2(medical ? r.hcBase : r.agreedCost), pen$: r2(medical ? -r.deduct : r.penaltyCost) || null, extra: r2(r.extra) || null,
-        tin: clock(r.d.nurseStartedAt), tout: clock(r.d.nurseEndedAt), svc: medical ? invTxt(r.svcName) || invTxt(r.pkg) : "", detail: internal ? "" : detailOf(r, medical ? r.deduct : r.penaltyCost, r.extra), rate: medical || (r.edit && r.edit.cost != null) ? null : r.rate, amount: amountOf(r), rev: r.revenue == null ? null : r2(r.revenue), gross: r.price == null ? null : r2(r.price),
-        lab$: r2(r.labCost), hc$: r2(medical ? r.hcBase : 0), missingLab: !!r.missingLab, missingHc: !!r.missingHc, gap: !!(internal ? (r.missingLab || r.missingHc) : r.missingHc), flag: !!r.review, edited: !!(r.edit && Object.keys(r.edit).length), note: internal ? noteOf(r) : "" };
+      const pk = keyOf(r), nurse = byLab ? invTestOf(r) : invTxt(r.nurse) || (medical ? "No nurse assigned" : "Unassigned"), my = mine(r);
+      const x = { id: r.id, date: r.date, oid: revOid(r.b), client: invTxt(r.client), pkg: byLab ? list(r.pkg) : invTxt(r.pkg), city: invTxt(r.city), status: effStatus(r.d), lab: invTxt(r.lab), hcp: medical ? invTxt(r.homecare) : "",
+        hours: medical ? null : internal ? r.billable : (r.status === "Attended" ? r.pkgH : 0), agreed: r2(medical ? (byLab ? r.labCost : r.hcBase) : r.agreedCost), coll$: own(r) ? r2(r.hcBase) : null, pen$: my ? r2(medical ? -r.deduct : r.penaltyCost) || null : null, extra: my ? r2(r.extra) || null : null,
+        tin: clock(r.d.nurseStartedAt), tout: clock(r.d.nurseEndedAt), svc: medical ? invCustom(byLab ? list(r.pkg) : invTxt(r.svcName) || invTxt(r.pkg)) : "", detail: internal || !my ? "" : detailOf(r, medical ? r.deduct : r.penaltyCost, r.extra), rate: medical || (r.edit && r.edit.cost != null) ? null : r.rate, amount: amountOf(r), rev: r.revenue == null ? null : r2(r.revenue), gross: r.price == null ? null : r2(r.price),
+        lab$: r2(r.labCost), hc$: r2(medical ? r.hcBase : 0), missingLab: !!r.missingLab, missingHc: !!r.missingHc, gap: !!(internal ? (r.missingLab || r.missingHc) : byLab ? (r.missingLab || (own(r) && r.missingHc)) : r.missingHc), flag: !!r.review, edited: !!(r.edit && Object.keys(r.edit).length), note: internal ? noteOf(r) : "" };
       if (!P.has(pk)) P.set(pk, { label: pk, groups: new Map(), tot: zero() });
       const S = P.get(pk); if (!S.groups.has(nurse)) S.groups.set(nurse, { name: nurse, rows: [], tot: zero() });
       const G = S.groups.get(nurse); G.rows.push(x); add(G.tot, x); add(S.tot, x); add(tot, x);
     });
+    if (byLab) P.forEach(S => S.groups.forEach(G => G.rows.sort((a, b) => a.date.localeCompare(b.date) || String(a.oid).localeCompare(String(b.oid)))));
     const sections = [...P.values()].map(S => ({ ...S, groups: [...S.groups.values()].sort((a, b) => a.name.localeCompare(b.name)) })).sort((a, b) => b.tot.amount - a.tot.amount || a.label.localeCompare(b.label));
     const ids = new Set(rows.map(r => r.id));
     const changes = !internal ? [] : Object.keys(revEdits).filter(id => ids.has(id)).flatMap(id => { const r = rows.find(x => x.id === id);
       return (revEdits[id].history || []).map(h => ({ oid: revOid(r.b), date: r.date, nurse: r.nurse, what: h.what || "", note: h.note || "", by: String(h.by || "").split("@")[0], at: h.at || "" })); }).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-    const slugP = opt.partner ? opt.partner.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "partner" : "All-partners";
-    return { medical, internal, mk, month: invMonth(mk), sections, tot, changes, upcoming, n: rows.length, title: internal ? "Invoice & reconciliation" : "Partner invoice & timesheet",
+    const slugP = opt.partner ? opt.partner.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || (byLab ? "lab" : "partner") : byLab ? "All-labs" : "All-partners";
+    const W = byLab ? { one: "Lab", all: "All labs", by: "By lab", grp: "Test", byGrp: "By test", to: "the lab" } : { one: "Partner", all: "All partners", by: "By partner", grp: medical ? "Nurse" : "Babysitter", byGrp: medical ? "By nurse" : "By babysitter", to: "the partner" };
+    return { medical, internal, byLab, W, mk, month: invMonth(mk), sections, tot, changes, upcoming, n: rows.length, title: byLab ? (internal ? "Lab reconciliation" : "Lab invoice") : internal ? "Invoice & reconciliation" : "Partner invoice & timesheet",
       clocked: sections.some(S => S.groups.some(G => G.rows.some(x => x.tin || x.tout))), detailed: sections.some(S => S.groups.some(G => G.rows.some(x => x.detail))),
-      ref: `KSA-${mk}-${medical ? "MED-" : ""}${slugP.toUpperCase()}`, file: `Valeo_${slugP}_${mk}_${medical ? "medical_" : ""}${internal ? "reconciliation" : "partner-invoice"}` };
+      ref: `KSA-${mk}-${byLab ? "LAB-" : medical ? "MED-" : ""}${slugP.toUpperCase()}`, file: `Valeo_${slugP}_${mk}_${byLab ? (internal ? "lab-reconciliation" : "lab-invoice") : `${medical ? "medical_" : ""}${internal ? "reconciliation" : "partner-invoice"}`}` };
   }
+  // A cost we don't have yet: shaded amber in the file.
+  const invShort = (M, k, x) => (k === "lab$" && x.missingLab) || (["hc$", "coll$"].includes(k) && x.missingHc) || (k === "agreed" && (M.byLab ? x.missingLab : x.missingHc));
   // Columns: k = row key, t = heading, w = Excel width, money/num formats, sum = totalled
   function invCols(M) {
     const T = M.tot, adj = [...(T.pen$ ? [["pen$", "Penalty (SAR)", 14, "m"]] : []), ...(T.extra ? [["extra", "Extra cost (SAR)", 14, "m"]] : [])];   // only when there are any
+    if (M.byLab) return M.internal
+      ? [["date", "Date", 14], ["oid", "Child order ID", 15], ["client", "Client", 22], ["pkg", "Test / package", 34], ["hcp", "Collected by", 20], ["gross", "Gross (SAR)", 15, "m"], ["lab$", "Lab cost (SAR)", 15, "m"], ["hc$", "Homecare (SAR)", 15, "m"], ...adj, ["amount", "Total cost (SAR)", 16, "m"], ["rev", "Net revenue (SAR)", 18, "m"], ["note", "Notes", 34]]
+      : [["date", "Date", 14], ["oid", "Child order ID", 16], ["svc", "Test / package", 40], ["city", "City", 14], ["status", "Status", 15], ["agreed", "Agreed cost (SAR)", 15, "m"], ...(T.coll ? [["coll$", "Home collection (SAR)", 16, "m"]] : []), ...adj, ["amount", "Amount due (SAR)", 16, "m"], ...(M.detailed ? [["detail", "Details", 30]] : [])];
     if (M.medical) return M.internal
       ? [["date", "Date", 14], ["oid", "Child order ID", 15], ["client", "Client", 22], ["pkg", "Package", 30], ["lab", "Lab", 15], ["gross", "Gross (SAR)", 16, "m"], ["lab$", "Lab cost (SAR)", 16, "m"], ["hc$", "Homecare (SAR)", 16, "m"], ...adj, ["amount", "Amount (SAR)", 16, "m"], ["rev", "Net revenue (SAR)", 18, "m"], ["note", "Notes", 34]]
-      : [["date", "Date", 14], ["oid", "Child order ID", 16], ["svc", "Service", 32], ["city", "City", 14], ["status", "Status", 13], ["agreed", "Agreed cost (SAR)", 15, "m"], ...adj, ["amount", "Amount due (SAR)", 16, "m"], ...(M.detailed ? [["detail", "Details", 30]] : [])];
+      : [["date", "Date", 14], ["oid", "Child order ID", 16], ["svc", "Service", 32], ["city", "City", 14], ["status", "Status", 15], ["agreed", "Agreed cost (SAR)", 15, "m"], ...adj, ["amount", "Amount due (SAR)", 16, "m"], ...(M.detailed ? [["detail", "Details", 30]] : [])];
     return M.internal
       ? [["date", "Date", 14], ["oid", "Child order ID", 15], ["client", "Client", 22], ["pkg", "Package", 26], ["status", "Status", 13], ["hours", "Billed hours", 10, "h"], ["rate", "Rate (SAR/h)", 12, "r"], ...(T.extra ? [["extra", "Extra cost (SAR)", 14, "m"]] : []), ["amount", "Amount (SAR)", 16, "m"], ["rev", "Revenue (SAR)", 16, "m"], ["margin", "Margin (SAR)", 16, "m"], ["note", "Notes", 34]]
       : [["date", "Date", 14], ["oid", "Child order ID", 16], ["pkg", "Package", 26], ["status", "Status", 13], ...(M.clocked ? [["tin", "Check in", 10], ["tout", "Check out", 10]] : []), ["hours", "Hours", 9, "h"], ["rate", "Agreed rate (SAR/h)", 13, "r"], ["agreed", "Agreed cost (SAR)", 15, "m"], ...adj, ["amount", "Amount due (SAR)", 16, "m"], ...(M.detailed ? [["detail", "Details", 32]] : [])];
@@ -3801,8 +3857,8 @@ function setTabLoading(containerId, on) {
   // The partner's headline figures: [label, value, money?]
   function invOverview(M) {
     const t = M.tot, u = M.medical ? "Orders" : "Visits";
-    return [[u, t.n], ["Completed", t.attended], ...(t.absent ? [["Absent / sick / no show", t.absent]] : []), ...(t.unmarked ? [["Not marked yet", t.unmarked]] : []), ...(M.medical ? [] : [["Hours", r2(t.hours)]]),
-      ["Agreed cost", r2(t.agreed), 1, "agreed"], ...(t.pen$ ? [["Penalties", r2(t.pen$), 1, "pen$"]] : []), ...(t.extra ? [["Extra costs", r2(t.extra), 1, "extra"]] : []), ["Total amount due", r2(t.amount), 1, "amount"]];
+    return [[u, t.n], ["Completed", t.attended], ...(t.absent ? [["Absent / sick / no show", t.absent]] : []), ...(t.unmarked ? [[M.medical ? "Not completed" : "Not marked yet", t.unmarked]] : []), ...(M.medical ? [] : [["Hours", r2(t.hours)]]),
+      [M.byLab ? "Lab tests" : "Agreed cost", r2(t.agreed), 1, "agreed"], ...(t.coll ? [["Home collections", r2(t.coll), 1, "coll$"]] : []), ...(t.pen$ ? [["Penalties", r2(t.pen$), 1, "pen$"]] : []), ...(t.extra ? [["Extra costs", r2(t.extra), 1, "extra"]] : []), ["Total amount due", r2(t.amount), 1, "amount"]];
   }
 
   async function invExcel(M, forEmail) {   // forEmail: hand back the file (base64) instead of downloading it
@@ -3840,7 +3896,7 @@ function setTabLoading(containerId, on) {
       let r = 5; const first = 5, subs = [], total = {};
       const sumRow = (row, label, from, to, t, big) => { const R = ws.getRow(row); R.height = big ? 24 : 19;
         cols.forEach((c, i) => { const x = R.getCell(i + 1), l = L(i + 1); x.fill = fill(big ? INV_NAVY : INV_SOFT); x.font = F({ bold: true, size: big ? 12 : 11, color: argb(big ? INV_GOLD : INV_NAVY) }); x.border = big ? { top: med, bottom: med } : { top: thin, bottom: med }; x.alignment = { vertical: "middle", horizontal: c[3] ? "right" : "left", indent: 1 };
-          const v = { hours: t.hours, agreed: t.agreed, pen$: t.pen$, extra: t.extra, amount: t.amount, rev: t.revenue, gross: t.gross, lab$: t.lab, hc$: t.hc }[c[0]];
+          const v = { hours: t.hours, agreed: t.agreed, coll$: t.coll, pen$: t.pen$, extra: t.extra, amount: t.amount, rev: t.revenue, gross: t.gross, lab$: t.lab, hc$: t.hc }[c[0]];
           if (c[0] === "margin") { x.value = { formula: `${L(col("rev"))}${row}-${L(col("amount"))}${row}`, result: r2(t.revenue - t.amount) }; x.numFmt = TOTAL; }
           else if (v !== undefined) { x.value = { formula: `SUBTOTAL(9,${l}${from}:${l}${to})`, result: r2(v) }; x.numFmt = c[3] === "h" ? "General" : TOTAL; } });
         R.getCell(1).value = label; };
@@ -3852,14 +3908,15 @@ function setTabLoading(containerId, on) {
           cols.forEach((c, i) => { const cell = R.getCell(i + 1), k = c[0]; let v = x[k];
             if (k === "date") v = dt(x.date); else if (k === "oid") v = invOid(x.oid);
             else if (k === "margin") v = x.rev == null ? null : { formula: `${L(col("rev"))}${r}-${L(col("amount"))}${r}`, result: r2(x.rev - x.amount) };
-            else if (k === "amount" && (M.medical || !M.internal)) v = { formula: (M.internal ? ["lab$", "hc$", "pen$", "extra"] : ["agreed", "pen$", "extra"]).filter(q => col(q)).map(q => L(col(q)) + r).join("+"), result: x.amount };
+            else if (k === "amount" && (M.medical || !M.internal)) v = { formula: (M.internal ? ["lab$", "hc$", "pen$", "extra"] : ["agreed", "coll$", "pen$", "extra"]).filter(q => col(q)).map(q => L(col(q)) + r).join("+"), result: x.amount };
             else if (k === "agreed" && !M.medical && x.rate != null && x.hours && r2(x.hours * x.rate) === x.agreed) v = { formula: `ROUND(${L(col("hours"))}${r}*${L(col("rate"))}${r},2)`, result: x.agreed };
             else if (k === "rev" && M.medical) v = x.rev == null ? null : { formula: `${L(col("gross"))}${r}-${L(col("amount"))}${r}`, result: x.rev };
             else if (k === "amount" && !M.medical && x.rate != null && x.hours && r2(x.hours * x.rate + (x.extra || 0)) === x.amount) v = { formula: `ROUND(${L(col("hours"))}${r}*${L(col("rate"))}${r},2)${col("extra") ? `+${L(col("extra"))}${r}` : ""}`, result: x.amount };
+            if (k === "status" && M.medical) v = INV_DONE[v] || v;
             cell.value = v === undefined || v === "" ? null : v; cell.font = F({ size: 10.5 }); cell.border = box;
-            cell.alignment = { vertical: "middle", horizontal: c[3] ? "right" : "left", wrapText: ["pkg", "note", "client", "svc", "detail"].includes(k), indent: 1 };
+            cell.alignment = { vertical: "middle", horizontal: c[3] ? "right" : "left", wrapText: ["pkg", "note", "client", "svc", "detail", "hcp"].includes(k), indent: 1 };
             cell.numFmt = k === "date" ? "dd mmm yyyy" : k === "oid" ? "0" : c[3] === "m" ? MONEY : c[3] === "h" ? "General" : c[3] === "r" ? "General" : "General";
-            if ((k === "lab$" && x.missingLab) || (["hc$", "agreed"].includes(k) && x.missingHc) || (k === "amount" && x.gap) || (k === "rev" && !M.medical && x.rev == null) || (k === "gross" && x.gross == null)) cell.fill = fill(INV_AMBER);
+            if (invShort(M, k, x) || (k === "amount" && x.gap) || (k === "rev" && !M.medical && x.rev == null) || (k === "gross" && x.gross == null)) cell.fill = fill(INV_AMBER);
             if (k === "status" && x.status !== "Attended") cell.font = F({ size: 10.5, bold: true, color: argb("B45309") });
           }); r++; });
         sumRow(r, "Subtotal", from, r - 1, G.tot, false); subs.push({ G, row: r }); r += 1;
@@ -3869,13 +3926,13 @@ function setTabLoading(containerId, on) {
     });
 
     // ---- Summary sheet ----
-    const adj = [...(M.tot.pen$ && col("pen$") ? [["Penalty (SAR)", "pen$", "pen$"]] : []), ...(M.tot.extra ? [["Extra cost (SAR)", "extra", "extra"]] : [])], hrs = M.medical ? [] : [["Hours", "hours", "hours"]];
+    const adj = [...(M.tot.coll && col("coll$") ? [["Home collection (SAR)", "coll$", "coll"]] : []), ...(M.tot.pen$ && col("pen$") ? [["Penalty (SAR)", "pen$", "pen$"]] : []), ...(M.tot.extra ? [["Extra cost (SAR)", "extra", "extra"]] : [])], hrs = M.medical ? [] : [["Hours", "hours", "hours"]];
     const money = !M.internal ? [...hrs, ["Agreed cost (SAR)", "agreed", "agreed"], ...adj, ["Amount due (SAR)", "amount", "amount"]]
-      : M.medical ? [["Gross (SAR)", "gross", "gross"], ["Lab cost (SAR)", "lab$", "lab"], ["Homecare (SAR)", "hc$", "hc"], ...adj, ["Amount (SAR)", "amount", "amount"], ["Net revenue (SAR)", "rev", "revenue"]]
+      : M.medical ? [["Gross (SAR)", "gross", "gross"], ["Lab cost (SAR)", "lab$", "lab"], ["Homecare (SAR)", "hc$", "hc"], ...adj, [M.byLab ? "Total cost (SAR)" : "Amount (SAR)", "amount", "amount"], ["Net revenue (SAR)", "rev", "revenue"]]
       : [...hrs, ...adj, ["Amount (SAR)", "amount", "amount"], ["Revenue (SAR)", "rev", "revenue"], ["Margin (SAR)", "margin", "margin"]];
     const val = (t, k) => k === "margin" ? r2(t.revenue - t.amount) : r2(t[k]), sn = 3 + money.length;
-    [30, 24, 12, ...money.map(() => sn <= 5 ? 24 : 18)].forEach((w, i) => { sum.getColumn(i + 1).width = w; });
-    banner(sum, Math.max(sn, 5), M.title, `${M.sections.length === 1 ? M.sections[0].label : "All partners"}  ·  ${M.month}`, sn > 5); if (sn < 5) [4, 5].forEach(c => { sum.getColumn(c).width = 24; });
+    [M.byLab ? 40 : 30, 24, 12, ...money.map(() => sn <= 5 ? 24 : 18)].forEach((w, i) => { sum.getColumn(i + 1).width = w; });
+    banner(sum, Math.max(sn, 5), M.title, `${M.sections.length === 1 ? M.sections[0].label : M.W.all}  ·  ${M.month}`, sn > 5); if (sn < 5) [4, 5].forEach(c => { sum.getColumn(c).width = 24; });
     let r = 5;
     const table = (title, heads, lines, foot) => {
       const t = sum.getCell(r, 1); t.value = title; t.font = F({ bold: true, size: 13 }); sum.getRow(r).height = 22; r++;
@@ -3888,10 +3945,10 @@ function setTabLoading(containerId, on) {
       const ov = invOverview(M), k = links[0], t = sum.getCell(r, 1); t.value = "Overview"; t.font = F({ bold: true, size: 13 }); sum.getRow(r).height = 22; r++;
       ov.forEach(([label, v, isMoney, key]) => { const last = key === "amount", a = sum.getCell(r, 1), b = sum.getCell(r, 2); a.value = label; b.value = isMoney ? { formula: ref(k.ws, L(col(key)) + k.row), result: v } : v; b.numFmt = isMoney ? MONEY : "General";
         a.fill = fill(INV_NAVY); a.font = F({ bold: true, color: argb(INV_GOLD) }); a.alignment = { vertical: "middle", indent: 1, horizontal: "left" }; b.alignment = { vertical: "middle", indent: 1, horizontal: "right" }; b.font = F({ bold: true, size: last ? 14 : 12 }); if (last) b.fill = fill(INV_GOLD); [a, b].forEach(c => { c.border = box; }); sum.getRow(r).height = last ? 26 : 20; r++; }); r++;
-    } else table("By partner", ["Partner", "Attended", unit, ...heads], links.map(k => [k.S.label, `${k.S.tot.attended} of ${k.S.tot.n}`, k.S.tot.n, ...money.map(m => ({ formula: ref(k.ws, L(col(m[1])) + k.row), result: val(k.S.tot, m[2]) }))]), footOf("Total"));
-    table(M.medical ? "By nurse" : "By babysitter", [M.medical ? "Nurse" : "Babysitter", M.internal ? "Partner" : "Completed", unit, ...heads], links.flatMap(k => k.subs.map(({ G, row }) => [G.name, M.internal ? k.S.label : `${G.tot.attended} of ${G.tot.n}`, G.tot.n, ...money.map(m => ({ formula: ref(k.ws, L(col(m[1])) + row), result: val(G.tot, m[2]) }))])), footOf("Total"));
-    const notes = [M.medical ? (M.internal ? "Amount = lab cost + homecare charge, plus any extra cost, less any penalty. Net revenue = gross price less the amount." : "Amount due = the agreed cost of each service listed, plus any extra cost, less any penalty.") : M.internal ? "Amount = billable hours × the agreed rate for attended visits, less any penalty hours, plus any extra cost." : "Amount due = hours × the agreed rate for completed visits, less any penalty, plus any extra cost."];
-    if (M.internal) notes.push("Internal copy: shows revenue and margin. Don't send it to the partner."); if (M.tot.gaps) notes.push(`${M.tot.gaps} order${M.tot.gaps === 1 ? "" : "s"} still missing a cost (shaded amber), so the totals will change.`); if (M.internal && M.tot.flags) notes.push(`${M.tot.flags} still flagged for review on the dashboard.`);
+    } else table(M.W.by, [M.W.one, M.medical ? "Completed" : "Attended", unit, ...heads], links.map(k => [k.S.label, `${k.S.tot.attended} of ${k.S.tot.n}`, k.S.tot.n, ...money.map(m => ({ formula: ref(k.ws, L(col(m[1])) + k.row), result: val(k.S.tot, m[2]) }))]), footOf("Total"));
+    table(M.W.byGrp, [M.W.grp, M.internal ? M.W.one : "Completed", unit, ...heads], links.flatMap(k => k.subs.map(({ G, row }) => [G.name, M.internal ? k.S.label : `${G.tot.attended} of ${G.tot.n}`, G.tot.n, ...money.map(m => ({ formula: ref(k.ws, L(col(m[1])) + row), result: val(G.tot, m[2]) }))])), footOf("Total"));
+    const notes = [M.byLab ? (M.internal ? "Total cost = lab cost + homecare charge, plus any extra cost, less any penalty. Net revenue = gross price less the total cost." : `Amount due = the agreed cost of each test listed${M.tot.coll ? ", plus the home collections done by the lab" : ""}${M.tot.extra ? ", plus any extra cost" : ""}${M.tot.pen$ ? ", less any penalty" : ""}.`) : M.medical ? (M.internal ? "Amount = lab cost + homecare charge, plus any extra cost, less any penalty. Net revenue = gross price less the amount." : "Amount due = the agreed cost of each service listed, plus any extra cost, less any penalty.") : M.internal ? "Amount = billable hours × the agreed rate for attended visits, less any penalty hours, plus any extra cost." : "Amount due = hours × the agreed rate for completed visits, less any penalty, plus any extra cost."];
+    if (M.internal) notes.push(`Internal copy: shows revenue and margin. Don't send it to ${M.W.to}.`); if (M.tot.gaps) notes.push(`${M.tot.gaps} order${M.tot.gaps === 1 ? "" : "s"} still missing a cost (shaded amber), so the totals will change.`); if (M.internal && M.tot.flags) notes.push(`${M.tot.flags} still flagged for review on the dashboard.`);
     notes.forEach(t => { sum.mergeCells(r, 1, r, Math.max(sn, 5)); const c = sum.getCell(r, 1); c.value = t; c.font = F({ size: 10, italic: true, color: argb("69738A") }); c.alignment = { wrapText: true, vertical: "top" }; r++; });
 
     if (M.changes.length) {
@@ -3910,10 +3967,11 @@ function setTabLoading(containerId, on) {
     const e = v => escapeHtml(v == null ? "" : String(v)), num = (v, d = 2) => v == null ? "" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: 2 });
     const cols = invCols(M), n = cols.length, logo = (document.querySelector('img[src^="data:image/png;base64,"]') || {}).src || "";
     const fmtD = k => new Date(k + "T00:00:00Z").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
-    const cell = (x, c) => { const k = c[0]; if (k === "date") return e(fmtD(x.date)); if (k === "margin") return x.rev == null ? "" : num(x.rev - x.amount); if ((k === "lab$" && x.missingLab) || (["hc$", "agreed"].includes(k) && x.missingHc)) return "missing"; return c[3] === "m" ? num(x[k]) : c[3] ? num(x[k], 0) : e(x[k]); };
-    const totals = (t, label, cls) => { const lead = cols.findIndex(c => c[3] && c[3] !== "r"), v = { hours: num(t.hours, 0), agreed: num(t.agreed), pen$: num(t.pen$), extra: num(t.extra), amount: num(t.amount), rev: num(t.revenue), margin: num(t.revenue - t.amount), gross: num(t.gross), lab$: num(t.lab), hc$: num(t.hc) };
+    const cell = (x, c) => { const k = c[0]; if (k === "date") return e(fmtD(x.date)); if (k === "margin") return x.rev == null ? "" : num(x.rev - x.amount); if (k === "status" && M.medical) return e(INV_DONE[x.status] || x.status); if (invShort(M, k, x)) return x[k] ? num(x[k]) + " +?" : "missing"; return c[3] === "m" ? num(x[k]) : c[3] ? num(x[k], 0) : e(x[k]); };
+    const totals = (t, label, cls) => { const lead = cols.findIndex(c => c[3] && c[3] !== "r"), v = { hours: num(t.hours, 0), agreed: num(t.agreed), coll$: num(t.coll), pen$: num(t.pen$), extra: num(t.extra), amount: num(t.amount), rev: num(t.revenue), margin: num(t.revenue - t.amount), gross: num(t.gross), lab$: num(t.lab), hc$: num(t.hc) };
       return `<tr class="${cls}"><td colspan="${lead}">${e(label)}</td>${cols.slice(lead).map(c => `<td class="n">${v[c[0]] || ""}</td>`).join("")}</tr>`; };
     const kp = !M.internal ? invOverview(M).map(([l, v, m]) => [l + (m ? " (SAR)" : ""), m ? num(v) : num(v, 0)])
+      : M.byLab ? [["Orders", M.tot.n], ["Gross (SAR)", num(M.tot.gross)], ["Lab cost (SAR)", num(M.tot.lab)], ["Homecare (SAR)", num(M.tot.hc)], ["Net revenue (SAR)", num(M.tot.revenue)]]
       : M.medical ? [["Orders", M.tot.n], ["Gross", num(M.tot.gross)], ["Amount", num(M.tot.amount)], ["Net revenue", num(M.tot.revenue)]] : [["Visits", M.tot.n], ["Hours", num(M.tot.hours, 0)], ["Amount (SAR)", num(M.tot.amount)], ["Revenue (SAR)", num(M.tot.revenue)], ["Margin (SAR)", num(M.tot.revenue - M.tot.amount)]];
     return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(M.file)}</title><style>
       @page{size:A4 ${invWide(M) ? "landscape" : "portrait"};margin:10mm} *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact} body{font-family:Montserrat,Calibri,Arial,sans-serif;color:#1A2238;margin:0;padding:16px;font-size:11px;background:#fff}
@@ -3924,74 +3982,88 @@ function setTabLoading(containerId, on) {
       tr.g{break-after:avoid} tr.s,tr.t{break-before:avoid} .g td{background:#F6BD22;font-weight:700;font-size:12px} .s td{background:#FBEFC8;font-weight:700} .t td{background:#1A2238;color:#F6BD22;font-weight:700;font-size:12px;padding:8px 6px} .w{background:#FDE68A}
       .note{color:#69738a;margin-top:12px;line-height:1.5} .bar{position:sticky;top:0;background:#fff;padding:0 0 12px;text-align:right} .bar button{font:inherit;font-size:14px;font-weight:700;background:#F6BD22;color:#12151C;border:0;border-radius:8px;padding:10px 22px;cursor:pointer} @media print{.bar{display:none} body{padding:0}}
       </style></head><body><div class="bar"><button onclick="window.print()">Print / save as PDF</button></div>
-      <div class="top">${logo ? `<img src="${logo}" alt="Valeo Health">` : ""}<div><h1>${e(M.title)}</h1><p>${e(M.sections.length === 1 ? M.sections[0].label : "All partners")} · ${e(M.month)}</p></div><div class="r">Valeo Health · KSA Home Care<br>Ref ${e(M.ref)}<br>${e(new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }))}</div></div>
+      <div class="top">${logo ? `<img src="${logo}" alt="Valeo Health">` : ""}<div><h1>${e(M.title)}</h1><p>${e(M.sections.length === 1 ? M.sections[0].label : M.W.all)} · ${e(M.month)}</p></div><div class="r">Valeo Health · KSA Home Care<br>Ref ${e(M.ref)}<br>${e(new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Riyadh" }))}</div></div>
       <div class="kp">${kp.map(([l, v]) => `<div><span>${e(l)}</span><b>${e(v)}</b></div>`).join("")}</div>
       ${M.sections.map(S => `<section>${M.sections.length > 1 ? `<h2>${e(S.label)}</h2>` : ""}<table><thead><tr>${cols.map(c => `<th${c[3] ? ' class="n"' : ""}>${e(c[1])}</th>`).join("")}</tr></thead><tbody>
-        ${S.groups.map(G => `<tr class="g"><td colspan="${n}">${e(G.name)} · ${G.tot.n} ${M.medical ? "order" : "visit"}${G.tot.n === 1 ? "" : "s"}${M.internal ? "" : ` · ${G.tot.attended} completed`}</td></tr>${G.rows.map(x => `<tr>${cols.map(c => `<td class="${c[3] ? "n" : ["date", "oid", "status", "tin", "tout"].includes(c[0]) ? "k" : ""}${(c[0] === "lab$" && x.missingLab) || (["hc$", "agreed"].includes(c[0]) && x.missingHc) || (c[0] === "amount" && x.gap) ? " w" : ""}">${cell(x, c)}</td>`).join("")}</tr>`).join("")}${totals(G.tot, "Subtotal", "s")}`).join("")}
+        ${S.groups.map(G => `<tr class="g"><td colspan="${n}">${e(G.name)} · ${G.tot.n} ${M.medical ? "order" : "visit"}${G.tot.n === 1 ? "" : "s"}${M.internal ? "" : ` · ${G.tot.attended} completed`}</td></tr>${G.rows.map(x => `<tr>${cols.map(c => `<td class="${c[3] ? "n" : ["date", "oid", "status", "tin", "tout"].includes(c[0]) ? "k" : ""}${invShort(M, c[0], x) || (c[0] === "amount" && x.gap) ? " w" : ""}">${cell(x, c)}</td>`).join("")}</tr>`).join("")}${totals(G.tot, "Subtotal", "s")}`).join("")}
         ${totals(S.tot, "Total " + S.label, "t")}</tbody></table></section>`).join("")}
-      <p class="note">${M.internal ? "Internal copy: shows revenue and margin. Don't send it to the partner." : "Amount due = the agreed cost of " + (M.medical ? "each service listed" : "completed visits") + ", less any penalty, plus any extra cost."}</p>${M.tot.gaps ? `<p class="note">${M.tot.gaps} order${M.tot.gaps === 1 ? "" : "s"} still missing a cost (shaded), so the total will change.</p>` : ""}</body></html>`;
+      <p class="note">${M.internal ? `Internal copy: shows revenue and margin. Don't send it to ${M.W.to}.` : M.byLab ? "Amount due = the agreed cost of each test listed" + (M.tot.coll ? ", plus the home collections done by the lab" : "") + "." : "Amount due = the agreed cost of " + (M.medical ? "each service listed" : "completed visits") + ", less any penalty, plus any extra cost."}</p>${M.tot.gaps ? `<p class="note">${M.tot.gaps} order${M.tot.gaps === 1 ? "" : "s"} still missing a cost (shaded), so the total will change.</p>` : ""}</body></html>`;
   }
 
   // ---- The export window ----
   const INVOICE_MAIL_URL = "https://feelvaleo.app.n8n.cloud/webhook/partner-invoice";
-  const invOpt = { partner: "", nurse: "", version: "internal", attended: false };
+  const invOpt = { who: "homecare", partner: "", nurse: "", version: "internal", attended: false, coll: false };   // who: "homecare" partners or "lab"
   async function openInvoice() {
     if (!isAdmin) return;
     await ensureRevEdits();
-    const all = revenueRows(), medical = catMajor === "medical", mk = document.getElementById("rev-month").value;
+    const all = revenueRows({ anyLab: true }), medical = catMajor === "medical", mk = document.getElementById("rev-month").value;
     if (!all.length) { alert("Nothing in " + invMonth(mk) + " to export. Pick another month in the Revenue tab."); return; }
-    const parts = [...new Set(all.map(invPartnerOf))].sort((a, b) => a.localeCompare(b)); if (!parts.includes(invOpt.partner)) invOpt.partner = ""; invOpt.nurse = "";
+    const labRows = all.filter(r => r.isLab), picked = labFilter && labFilterOn() ? labFilter : "";
+    if (!labRows.length) invOpt.who = "homecare"; else if (picked) { invOpt.who = "lab"; invOpt.partner = picked === "*" ? "" : picked; }   // a lab picked in the tab: open on that lab
+    const isLabs = () => invOpt.who === "lab", keyOf = r => isLabs() ? invLabOf(r) : invPartnerOf(r); invOpt.nurse = "";
     document.getElementById("inv-modal")?.remove();
     const m = document.createElement("div"); m.id = "inv-modal"; m.className = "modal-backdrop"; m.style.zIndex = "70";   // above the phone's bottom menu
     const sel = 'class="w-full h-10 px-3 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)"';
     m.innerHTML = `<div class="modal-card card rounded-2xl p-5 w-full" role="dialog" aria-modal="true" aria-labelledby="inv-title" style="max-width:520px;max-height:92vh;overflow-y:auto">
       <div class="flex items-start justify-between mb-3"><div><h3 id="inv-title" class="font-bold text-lg">Invoice and reconciliation</h3><div class="text-xs muted2">${escapeHtml(invMonth(mk))} · ${medical ? "Medical" : "Babysitting"}</div></div><button type="button" id="inv-x" class="muted2 text-xl leading-none" aria-label="Close">&times;</button></div>
-      <div class="grid gap-2 mb-4" style="grid-template-columns:1fr 1fr" role="radiogroup" aria-label="Which invoice">${[["internal", "Valeo invoice", "For us: revenue, cost, margin, notes"], ["partner", "Partner invoice", "To send: visits, agreed cost, penalties, total"]].map(([v, t, d]) => `<label class="inv-card rounded-xl p-3 cursor-pointer block" data-v="${v}" style="border:2px solid var(--border)"><input type="radio" name="inv-v" value="${v}" class="sr-only" ${invOpt.version === v ? "checked" : ""}/><span class="font-bold text-sm block">${t}</span><span class="text-xs muted2 block mt-0.5">${d}</span></label>`).join("")}</div>
-      <div class="grid gap-3 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))"><div><label class="text-[11px] font-semibold muted2 block mb-1" for="inv-partner">Partner</label><select id="inv-partner" ${sel}><option value="">All partners</option>${parts.map(p => `<option value="${escapeHtml(p)}" ${p === invOpt.partner ? "selected" : ""}>${escapeHtml(p)}</option>`).join("")}</select></div>
-        <div><label class="text-[11px] font-semibold muted2 block mb-1" for="inv-nurse">${medical ? "Nurse" : "Babysitter"}</label><select id="inv-nurse" ${sel}></select></div></div>
+      ${labRows.length ? `<div class="view-tabs flex items-center gap-1 mb-3" role="group" aria-label="Who is it for">${[["homecare", "Homecare partners"], ["lab", "Labs"]].map(([w, t]) => `<button type="button" class="view-btn inv-who" style="flex:1 1 0;justify-content:center;text-align:center" data-w="${w}">${t}</button>`).join("")}</div>` : ""}
+      <div class="grid gap-2 mb-4" style="grid-template-columns:1fr 1fr" role="radiogroup" aria-label="Which invoice">${[["internal", "Valeo invoice", "For us: revenue, cost, margin, notes"], ["partner", "Partner invoice", "To send: visits, agreed cost, penalties, total"]].map(([v, t, d]) => `<label class="inv-card rounded-xl p-3 cursor-pointer block" data-v="${v}" style="border:2px solid var(--border)"><input type="radio" name="inv-v" value="${v}" class="sr-only" ${invOpt.version === v ? "checked" : ""}/><span class="inv-t font-bold text-sm block">${t}</span><span class="inv-d text-xs muted2 block mt-0.5">${d}</span></label>`).join("")}</div>
+      <div class="grid gap-3 mb-3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))"><div><label class="text-[11px] font-semibold muted2 block mb-1" for="inv-partner" id="inv-plab">Partner</label><select id="inv-partner" ${sel}></select></div>
+        <div id="inv-nbox"><label class="text-[11px] font-semibold muted2 block mb-1" for="inv-nurse">${medical ? "Nurse" : "Babysitter"}</label><select id="inv-nurse" ${sel}></select></div></div>
       <label class="flex items-start gap-2 text-sm mb-3"><input type="checkbox" id="inv-att" class="mt-0.5" ${invOpt.attended ? "checked" : ""}/> <span>${medical ? "Completed orders" : "Attended visits"} only</span></label>
+      <label id="inv-collbox" class="hidden items-start gap-2 text-sm mb-3"><input type="checkbox" id="inv-coll" class="mt-0.5"/> <span id="inv-colltxt"></span></label>
       <div id="inv-sum" class="rounded-xl px-3 py-2.5 mb-2" style="background:#1A2238;color:#fff" aria-live="polite"></div><div id="inv-warn" class="text-xs mb-3" style="color:#b45309"></div>
       <p id="inv-msg" class="text-sm mb-2 hidden" style="color:#dc2626" role="alert"></p>
       <div class="flex flex-wrap gap-2" id="inv-btns"><button type="button" id="inv-pdf" class="flex-1 h-11 rounded-lg border brd text-sm font-semibold">Print / PDF</button><button type="button" id="inv-xl" class="flex-1 h-11 rounded-lg text-sm font-bold" style="background:var(--gold);color:#12151C">Download Excel</button><button type="button" id="inv-email" class="w-full h-11 rounded-lg text-sm font-bold" style="background:#1A2238;color:#F6BD22">✉️ Email to partner</button></div><div id="inv-mail" class="mt-2"></div></div>`;
     document.body.appendChild(m);
     const g = i => m.querySelector("#inv-" + i), esc = e => { if (e.key === "Escape") close(); }, close = () => { m.remove(); document.removeEventListener("keydown", esc); }; document.addEventListener("keydown", esc);
+    const fill = () => { const send = invOpt.version === "partner", l = [...new Set([...(isLabs() ? labRows : all).map(keyOf), ...(isLabs() && picked && picked !== "*" ? [picked] : [])])].filter(p => !(isLabs() && send && p === LAB_NONE)).sort((a, b) => a.localeCompare(b)); if (!l.includes(invOpt.partner)) invOpt.partner = "";
+      g("partner").innerHTML = `<option value=""></option>` + l.map(p => `<option value="${escapeHtml(p)}" ${p === invOpt.partner ? "selected" : ""}>${escapeHtml(p)}</option>`).join(""); g("plab").textContent = isLabs() ? "Lab" : "Partner"; g("nbox").classList.toggle("hidden", isLabs());
+      m.querySelectorAll(".inv-who").forEach(b => b.setAttribute("data-active", String(b.dataset.w === invOpt.who)));
+      const c = m.querySelector('.inv-card[data-v="partner"]'); c.querySelector(".inv-t").textContent = isLabs() ? "Lab invoice" : "Partner invoice"; c.querySelector(".inv-d").textContent = isLabs() ? "To send: tests, agreed cost, total" : `To send: ${medical ? "orders" : "visits"}, agreed cost, penalties, total`;
+      g("email").textContent = isLabs() ? "✉️ Email to lab" : "✉️ Email to partner"; nurses(); };
     const nurses = () => { const l = [...new Set(all.filter(r => !invOpt.partner || invPartnerOf(r) === invOpt.partner).map(r => r.nurse))].sort((a, b) => a.localeCompare(b)); g("nurse").innerHTML = `<option value="">All (${l.length})</option>` + l.map(x => `<option value="${escapeHtml(x)}">${escapeHtml(invTxt(x) || "Unassigned")}</option>`).join(""); };
     let M;
     const paint = () => { M = invModel(invOpt); const t = M.tot, partner = !M.internal;
       g("mail").innerHTML = ""; g("mail").dataset.for = ""; g("btns").classList.remove("hidden"); g("email").classList.toggle("hidden", !partner); g("msg").classList.add("hidden");   // only ever the partner's version, and only for what's on screen
       m.querySelectorAll(".inv-card").forEach(c => { const on = c.dataset.v === invOpt.version; c.style.borderColor = on ? "var(--gold)" : "var(--border)"; c.style.background = on ? "var(--gold-soft)" : ""; });
-      g("partner").options[0].textContent = partner ? "Choose a partner" : "All partners"; const pick = partner && !invOpt.partner;   // never one partner's costs in another's file
-      if (pick) { g("sum").innerHTML = `<div class="text-sm font-semibold">Choose the partner to invoice.</div>`; g("warn").innerHTML = ""; ["pdf", "xl", "email"].forEach(i => { g(i).disabled = true; g(i).style.opacity = ".5"; }); return; }
-      const chips = partner ? invOverview(M).map(([l, v, mm]) => [l, mm ? fmtSAR(v) : v]) : [[medical ? "Orders" : "Visits", t.n], ["Amount", fmtSAR(t.amount)], [medical ? "Net revenue" : "Revenue", fmtSAR(t.revenue)], ...(medical ? [] : [["Margin", fmtSAR(t.revenue - t.amount)]])];
+      g("partner").options[0].textContent = isLabs() ? (partner ? "Choose a lab" : "All labs") : partner ? "Choose a partner" : "All partners"; g("collbox").classList.add("hidden"); g("collbox").classList.remove("flex"); const pick = partner && !invOpt.partner;   // never one partner's costs in another's file
+      if (pick) { g("sum").innerHTML = `<div class="text-sm font-semibold">Choose the ${isLabs() ? "lab" : "partner"} to invoice.</div>`; g("warn").innerHTML = ""; ["pdf", "xl", "email"].forEach(i => { g(i).disabled = true; g(i).style.opacity = ".5"; }); return; }
+      if (isLabs() && partner) { const c = invModel({ ...invOpt, coll: true }), n = c.sections.reduce((a, S) => a + S.groups.reduce((b, G) => b + G.rows.filter(x => x.coll$ != null).length, 0), 0);   // the lab's own nurses collected these at home
+        if (n) { g("collbox").classList.remove("hidden"); g("collbox").classList.add("flex"); g("coll").checked = invOpt.coll; g("colltxt").textContent = `Add the ${n} home collection${n === 1 ? "" : "s"} ${invOpt.partner} did itself (${fmtSAR(c.tot.amount - c.tot.agreed)}). Leave it off if ${n === 1 ? "it's" : "they're"} already on its homecare invoice.`; } }
+      const chips = partner ? invOverview(M).map(([l, v, mm]) => [l, mm ? fmtSAR(v) : v]) : M.byLab ? [["Orders", t.n], ["Lab cost", fmtSAR(t.lab)], ["Homecare", fmtSAR(t.hc)], ["Net revenue", fmtSAR(t.revenue)]] : [[medical ? "Orders" : "Visits", t.n], ["Amount", fmtSAR(t.amount)], [medical ? "Net revenue" : "Revenue", fmtSAR(t.revenue)], ...(medical ? [] : [["Margin", fmtSAR(t.revenue - t.amount)]])];
       g("sum").innerHTML = `<div class="flex flex-wrap gap-x-6 gap-y-2">${chips.map(([l, v]) => `<div><div class="text-[10px] uppercase tracking-wide" style="color:#F6BD22">${l}</div><div class="font-bold text-sm">${escapeHtml(String(v))}</div></div>`).join("")}</div>`;
       const w = []; if (revEditsState === "error") w.push("Saved corrections couldn't be loaded, so they aren't in this export. Publish the new Firestore rules, then reload.");
       if (t.gaps) w.push(`${t.gaps} still missing a cost: the total isn't final.`); if (t.flags) w.push(`${t.flags} still flagged for review.`); const open = t.n - t.attended;
       if (medical && partner && open) w.push(`${open} order${open === 1 ? " isn't" : "s aren't"} marked completed but ${open === 1 ? "is" : "are"} included at full cost${invOpt.attended ? ", because you added an extra cost." : `. Tick "Completed orders only" to leave ${open === 1 ? "it" : "them"} out.`}`);
       else if (partner && t.unmarked) w.push(`${t.unmarked} past visit${t.unmarked === 1 ? " isn't marked yet, so it bills 0" : "s aren't marked yet, so they bill 0"}.`);
-      else if (!partner && !invOpt.attended && open) w.push(`Includes ${open} not marked Attended.`);
+      else if (!partner && !invOpt.attended && open) w.push(`Includes ${open} not marked ${medical ? "completed" : "Attended"}.`);
       if (M.upcoming) w.push(`${M.upcoming} upcoming ${medical ? "order" : "visit"}${M.upcoming === 1 ? " is" : "s are"} left out.`);
+      if (medical && catSub && !(isLabs() && catSub === "Lab Package")) w.push(`Only "${document.getElementById("cat-sub").selectedOptions[0].textContent}" orders are included, as picked at the top of the page.`);
       if (searchText || cityFilter || pkgFilter || hcFilter || b2bFilter || engFilter) w.push("The filters at the top of the page are applied too.");
       g("warn").innerHTML = w.map(x => `<div>⚠ ${escapeHtml(x)}</div>`).join(""); ["pdf", "xl", "email"].forEach(i => { g(i).disabled = !t.n; g(i).style.opacity = t.n ? "1" : ".5"; }); };
     g("partner").addEventListener("change", e => { invOpt.partner = e.target.value; invOpt.nurse = ""; nurses(); paint(); }); g("nurse").addEventListener("change", e => { invOpt.nurse = e.target.value; paint(); });
-    m.querySelectorAll('[name="inv-v"]').forEach(x => x.addEventListener("change", () => { invOpt.version = x.value; paint(); }));
+    m.querySelectorAll('[name="inv-v"]').forEach(x => x.addEventListener("change", () => { invOpt.version = x.value; fill(); paint(); }));
+    m.querySelectorAll(".inv-who").forEach(b => b.addEventListener("click", () => { if (invOpt.who === b.dataset.w) return; invOpt.who = b.dataset.w; invOpt.partner = isLabs() && picked !== "*" ? picked : ""; invOpt.nurse = ""; fill(); paint(); }));
+    g("coll").addEventListener("change", e => { invOpt.coll = e.target.checked; paint(); });
     g("att").addEventListener("change", e => { invOpt.attended = e.target.checked; paint(); }); g("x").addEventListener("click", close); m.addEventListener("click", e => { if (e.target === m) close(); });
     const msg = t => { g("msg").textContent = t; g("msg").classList.toggle("hidden", !t); if (t) g("msg").scrollIntoView({ block: "nearest" }); };
     g("xl").addEventListener("click", async () => { const b = g("xl"); b.disabled = true; b.textContent = "Preparing…"; msg("");
-      try { await invExcel(M); logActivity("Revenue export", "", `${M.ref} (Excel, ${M.internal ? "Valeo" : "partner"} version)`); }
+      try { await invExcel(M); logActivity("Revenue export", "", `${M.ref} (Excel, ${M.internal ? "Valeo" : M.byLab ? "lab" : "partner"} version)`); }
       catch (e) { console.warn("excel export:", e); msg("Couldn't build the Excel file. Check your connection and try again, or use Print / PDF."); }
       b.disabled = false; b.textContent = "Download Excel"; });
     g("pdf").addEventListener("click", () => { const w = window.open("", "_blank"); if (!w) { msg("The browser blocked the print page. Allow pop-ups for this site and try again."); return; }
-      w.document.open(); w.document.write(invPrintHTML(M)); w.document.close(); logActivity("Revenue export", "", `${M.ref} (print, ${M.internal ? "Valeo" : "partner"} version)`); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500); });
-    // ---- Email it to the partner (n8n "KSA Partner invoices by email" sends it from ksa-ops@; the addresses live there, not in this page) ----
+      w.document.open(); w.document.write(invPrintHTML(M)); w.document.close(); logActivity("Revenue export", "", `${M.ref} (print, ${M.internal ? "Valeo" : M.byLab ? "lab" : "partner"} version)`); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 500); });
+    // ---- Email it to the partner (the n8n "KSA Dashboard" workflow sends it from ksa-ops@; the addresses live there, not in this page) ----
     const mailBox = g("mail"), sentKey = () => "inv-sent-" + M.ref + (invOpt.nurse ? "-" + invOpt.nurse : "");
     const askN8n = async (body, ms) => { const c = new AbortController(), tm = setTimeout(() => c.abort(), ms);
       try { const r = await fetch(INVOICE_MAIL_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, signal: c.signal, body: JSON.stringify({ ...body, idToken: await auth.currentUser.getIdToken() }) }); const j = await r.json(); if (!r.ok || typeof j.ok !== "boolean") throw new Error(j.message || "HTTP " + r.status); return j; }
       finally { clearTimeout(tm); } };
     const mailClose = () => { mailBox.innerHTML = ""; mailBox.dataset.for = ""; g("btns").classList.remove("hidden"); };
     async function mailOpen() {
-      const who = invOpt.partner, key = M.ref + "|" + invOpt.nurse, mo = M.month; msg(""); mailBox.dataset.for = key; g("btns").classList.add("hidden");
+      const who = invOpt.partner, key = M.ref + "|" + invOpt.nurse, mo = M.month, lb = M.byLab; msg(""); mailBox.dataset.for = key; g("btns").classList.add("hidden");
       mailBox.innerHTML = `<p class="text-sm muted2 py-2" role="status">Looking up ${escapeHtml(who)}'s email…</p>`;
-      let c = null, bad = ""; try { c = await askN8n({ action: "contacts", partner: who }, 20000); if (!c.ok) bad = c.message; } catch (e) { console.warn("invoice contacts:", e); bad = "The invoice email workflow didn't answer. Check that \"KSA Partner invoices by email\" is published in n8n, and your connection."; }
+      let c = null, bad = ""; try { c = await askN8n({ action: "contacts", partner: who }, 20000); if (!c.ok) bad = c.message; } catch (e) { console.warn("invoice contacts:", e); bad = "The invoice email workflow didn't answer. Check that the \"KSA Dashboard\" workflow is published in n8n, and your connection."; }
       if (mailBox.dataset.for !== key) return;   // another partner was picked meanwhile
       if (bad) { mailClose(); msg(bad); return; }
       const inp = 'class="w-full h-11 px-3 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)"', lab = (id, t) => `<label class="text-[11px] font-semibold muted2 block mb-1" for="inv-m-${id}">${t}</label>`;
@@ -4000,14 +4072,14 @@ function setTabLoading(containerId, on) {
         ${was ? `<div class="text-xs mb-2" style="color:#b45309">⚠ Already emailed from this device on ${escapeHtml(was.at)} to ${escapeHtml(was.to)}.</div>` : ""}
         <div class="mb-2">${lab("to", "To")}<input id="inv-m-to" type="text" inputmode="email" autocapitalize="none" autocomplete="off" placeholder="name@partner.com" ${inp} value="${escapeHtml((c.to || []).join(", "))}"/>${(c.to || []).length ? "" : `<div class="text-xs mt-1" style="color:#b45309">No email saved for ${escapeHtml(who)} yet. Type it here for now; to keep it, add it in n8n (step "Partner emails").</div>`}</div>
         <div class="mb-2">${lab("cc", "Copy to (optional)")}<input id="inv-m-cc" type="text" inputmode="email" autocapitalize="none" autocomplete="off" placeholder="Separate with commas" ${inp} value="${escapeHtml((c.cc || []).join(", "))}"/></div>
-        <div class="mb-2">${lab("sub", "Subject")}<input id="inv-m-sub" type="text" maxlength="180" ${inp} value="${escapeHtml(`Valeo invoice and timesheet: ${who}, ${mo}`)}"/></div>
-        <div class="mb-2">${lab("msg", "Message")}<textarea id="inv-m-msg" rows="6" maxlength="2500" class="w-full px-3 py-2 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)">${escapeHtml(`Hello ${who} team,\n\nThank you for your work with our clients in ${mo}. Your invoice and timesheet for the month${invOpt.nurse ? " (" + invTxt(invOpt.nurse) + ")" : ""} is attached.\n\nPlease check the visits and amounts, and reply to this email if anything needs correcting.\n\nValeo KSA Operations`)}</textarea></div>
-        <div class="text-xs muted2 mb-3">📎 ${escapeHtml(M.file)}.xlsx, sent from ksa-ops@feelvaleo.com. The visits, completed, agreed cost and total due are shown in the email too.</div>
+        <div class="mb-2">${lab("sub", "Subject")}<input id="inv-m-sub" type="text" maxlength="180" ${inp} value="${escapeHtml(lb ? `Valeo lab invoice: ${who}, ${mo}` : `Valeo invoice and timesheet: ${who}, ${mo}`)}"/></div>
+        <div class="mb-2">${lab("msg", "Message")}<textarea id="inv-m-msg" rows="6" maxlength="2500" class="w-full px-3 py-2 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)">${escapeHtml(`Hello ${who} team,\n\nThank you for your work with our clients in ${mo}. ${lb ? "Your invoice for the month is attached, with every test we have on record" : `Your invoice and timesheet for the month${invOpt.nurse ? " (" + invTxt(invOpt.nurse) + ")" : ""} is attached`}.\n\nPlease check the ${lb ? "tests" : medical ? "orders" : "visits"} and amounts, and reply to this email if anything needs correcting.\n\nValeo KSA Operations`)}</textarea></div>
+        <div class="text-xs muted2 mb-3">📎 ${escapeHtml(M.file)}.xlsx, sent from ksa-ops@feelvaleo.com. The ${medical ? "orders" : "visits"}, ${lb ? "test costs" : "completed, agreed cost"} and total due are shown in the email too.</div>
         <div class="flex flex-wrap gap-2"><button type="button" id="inv-m-back" class="h-11 px-4 rounded-lg border brd text-sm font-semibold">Back</button><button type="button" id="inv-m-send" class="flex-1 h-11 rounded-lg text-sm font-bold" style="background:var(--gold);color:#12151C">Send email</button></div></div>`;
       const q = i => mailBox.querySelector("#inv-m-" + i), model = M; q("back").addEventListener("click", () => { msg(""); mailClose(); });
       q("send").addEventListener("click", async () => {
         const list = v => [...new Set(String(v).split(/[,;\s]+/).map(x => x.trim()).filter(Boolean))], to = list(q("to").value), cc = list(q("cc").value), wrong = [...to, ...cc].find(x => !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(x));
-        if (!to.length) { msg("Add the partner's email first."); q("to").focus(); return; } if (wrong) { msg("This doesn't look like an email: " + wrong); return; }
+        if (!to.length) { msg(`Add the ${lb ? "lab" : "partner"}'s email first.`); q("to").focus(); return; } if (wrong) { msg("This doesn't look like an email: " + wrong); return; }
         if (!q("sub").value.trim() || !q("msg").value.trim()) { msg("The subject and message can't be empty."); return; }
         const b = q("send"); b.disabled = true; q("back").disabled = true; b.textContent = "Sending…"; msg("");
         const again = t => { msg(t); b.disabled = false; q("back").disabled = false; b.textContent = "Send email"; };
@@ -4023,7 +4095,7 @@ function setTabLoading(containerId, on) {
       mailBox.scrollIntoView({ block: "start", behavior: "smooth" }); if (!(c.to || []).length) q("to").focus({ preventScroll: true });
     }
     g("email").addEventListener("click", mailOpen);
-    nurses(); paint();
+    fill(); paint();
   }
 
   // One line above the tab when something about the numbers needs saying.
@@ -4057,13 +4129,46 @@ function setTabLoading(containerId, on) {
     m_labCost:          { icon:"💉", label:"Lab test with no cost for that lab", fix:'Add a row to the "Lab Costs" sheet for each test below (Package / biomarker, Lab, Cost), then re-run the cost sync in n8n.', copyHead:"Package / biomarker\tLab\tCost" },
     m_hcCost:           { icon:"🚑", label:"No homecare charge for this service × partner × city", fix:'Add a row to the "Homecare Charges" sheet for each below (Service, Partner, City, Charge). Leave City blank if one charge applies to all cities. Then re-run the cost sync.', copyHead:"Service\tPartner\tCity\tCharge" },
     m_hcUnknownPartner: { icon:"🏥", label:"Partner not in the Homecare Charges sheet", fix:'Add this partner\'s charges to the "Homecare Charges" sheet. If it\'s already there under a different name, tell me both names and I\'ll map them.', copyHead:"Partner as written on the order" },
-    m_noLab:            { icon:"🧪", label:"Lab order with no lab assigned", fix:"Set the lab (Lab1) on these orders in nimda so their lab cost can be looked up.", copyHead:"Order ID" },
+    m_labCustom:        { icon:"🧾", label:"Custom lab order without its lab cost", fix:"A custom order has no fixed price in the sheet. Press Edit and enter what the lab charged in \"Lab cost\".", copyHead:"Order ID" },
+    m_noLab:            { icon:"🧪", label:"Lab order with no lab assigned", fix:"Press Edit and choose the lab, or set it on the order in nimda, so its lab cost can be looked up.", copyHead:"Order ID" },
     m_hcNoPartner:      { icon:"❓", label:"No homecare partner on the order", fix:"Assign the homecare partner on these orders in nimda.", copyHead:"Order ID" },
     m_noGross:          { icon:"🧾", label:"Price missing (Total Amount)", fix:"These orders have no Total Amount or Final Price. Check the price in nimda / the source sheet.", copyHead:"Order ID" },
     m_negMargin:        { icon:"📉", label:"Negative net", fix:"Costs are higher than the price. Check discounts on the order, and the lab and homecare costs used.", copyHead:"Order ID" },
     m_noCostData:       { icon:"⏳", label:"Cost sheets not loaded", fix:'The "Lab Costs" / "Homecare Charges" data hasn\'t reached the dashboard. Run the cost sync in n8n.', copyHead:"Order ID" }
   };
-  function renderMedicalPanels(rows, mk) {
+  // The Lab list next to "Lab test": the main labs always, then any other lab on this month's orders, with how many orders each has.
+  function fillLabFilter(every) {
+    const sel = document.getElementById("lab-filter"); if (!sel) return;
+    if (!labFilterOn()) { sel.classList.add("hidden"); return; }
+    const n = {}; let total = 0; every.forEach(r => { if (!r.isLab) return; total++; const k = invLabOf(r); n[k] = (n[k] || 0) + 1; });
+    const more = Object.keys(n).filter(k => !MAIN_LABS.includes(k) && k !== LAB_NONE).sort((a, b) => a.localeCompare(b));
+    if (labFilter && labFilter !== "*" && labFilter !== LAB_NONE && !MAIN_LABS.includes(labFilter) && !more.includes(labFilter)) more.push(labFilter);   // still picked, even with nothing this month
+    const opt = (v, t, c) => `<option value="${escapeHtml(v)}">${escapeHtml(t)}${c == null ? "" : ` (${c})`}</option>`;
+    const html = opt("", "All labs") + (every.length > total || labFilter === "*" ? opt("*", "Lab tests only", total) : "") + MAIN_LABS.map(l => opt(l, l, n[l] || 0)).join("")
+      + (more.length ? `<optgroup label="Other labs">${more.map(l => opt(l, l, n[l] || 0)).join("")}</optgroup>` : "") + (n[LAB_NONE] || labFilter === LAB_NONE ? opt(LAB_NONE, LAB_NONE, n[LAB_NONE] || 0) : "");
+    if (sel.dataset.sig !== html) { sel.innerHTML = html; sel.dataset.sig = html; }
+    sel.value = labFilter; sel.classList.remove("hidden");
+  }
+  const revAmt = v => (Number(v) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // "1,234.50", for tables with (SAR) in the heading
+  // What each lab's tests cost this month. Click a lab to see only its orders.
+  function labPanel(every, mk) {
+    if (!labFilterOn()) return "";
+    const by = new Map(), get = k => { if (!by.has(k)) by.set(k, { k, n: 0, gross: 0, lab: 0, hc: 0, net: 0, miss: 0 }); return by.get(k); };
+    MAIN_LABS.forEach(get); const T = { n: 0, gross: 0, lab: 0, hc: 0, net: 0, miss: 0 };
+    every.forEach(r => { if (!r.isLab) return; [get(invLabOf(r)), T].forEach(p => { p.n++; p.gross += r.price || 0; p.lab += r.labCost || 0; p.hc += r.hcCharge || 0; p.net += r.revenue || 0; if (r.missingLab) p.miss++; }); });
+    const list = [...by.values()].sort((a, b) => (a.k === LAB_NONE) - (b.k === LAB_NONE) || b.lab - a.lab || b.n - a.n);
+    const amt = revAmt, th = (t, c, tip) => `<th class="px-2 py-1 text-right ${c || ""}"${tip ? ` title="${tip}"` : ""}>${t}</th>`;
+    const td = (v, st, c) => `<td class="px-2 py-1.5 text-right whitespace-nowrap ${c || ""}" style="${st || ""}">${v}</td>`, money = p => td(p.n) + td(amt(p.gross), "", "lab-x") + td(amt(p.lab), "color:#ef4444;font-weight:700") + td(amt(p.hc), "color:#ef4444", "lab-x") + td(amt(p.net), "color:" + (p.net >= 0 ? "#10b981" : "#ef4444"), "lab-x") + td(p.miss || "", p.miss ? "color:#b45309;font-weight:600" : "");
+    const sub = k => { if (k === LAB_NONE || !labPriced.size) return ""; const c = labPriced.get(k) || 0;
+      return `<span class="lab-sub text-[10px] font-normal ${c ? "muted2" : ""}" style="${c ? "" : "color:#b45309"}">${c ? `${c} test price${c === 1 ? "" : "s"} loaded` : "No prices loaded yet"}</span>`; };
+    return `<div class="card rounded-2xl p-3" id="rev-labs">
+      <div class="flex items-center justify-between gap-2 mb-2"><div class="font-semibold text-sm">By lab · ${escapeHtml(mk)}</div>${labFilter ? `<button type="button" data-lab="${escapeHtml(labFilter)}" class="text-[11px] font-semibold underline shrink-0">Show all labs</button>` : `<div class="text-[11px] muted2">Click a lab to see only its orders</div>`}</div>
+      <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="muted2 text-[10px] uppercase tracking-wide">
+        <th class="px-2 py-1 text-left">Lab</th>${th("Orders")}${th("Gross (SAR)", "lab-x")}${th("Lab cost (SAR)")}${th("Homecare (SAR)", "lab-x")}${th("Net (SAR)", "lab-x")}${th("No price", "", "Orders with a test that has no price for that lab")}</tr></thead>
+      <tbody>${list.map(p => `<tr style="border-top:1px solid var(--border-2);${labFilter === p.k ? "background:var(--gold-soft)" : ""}"><td class="px-2 py-1.5 font-semibold"><button type="button" data-lab="${escapeHtml(p.k)}" class="text-left font-semibold underline" style="text-underline-offset:3px" aria-pressed="${labFilter === p.k}">${escapeHtml(p.k)}</button>${sub(p.k)}</td>${money(p)}</tr>`).join("")}
+        <tr style="border-top:2px solid var(--border)" class="font-bold"><td class="px-2 py-1.5">All labs</td>${money(T)}</tr></tbody></table></div></div>`;
+  }
+  function renderMedicalPanels(rows, mk, every) {
     const host = document.getElementById("rev-panels"); if (!host) return;
     const oid = r => String(fieldVal(r.d, FIELD.orderId) || r.id);
     // By homecare partner
@@ -4072,12 +4177,12 @@ function setTabLoading(containerId, on) {
       const p = byP[k] = byP[k] || { k, n:0, gross:0, lab:0, hc:0, net:0, flags:0 };
       p.n++; p.gross += r.price || 0; p.lab += r.labCost || 0; p.hc += r.hcCharge || 0; p.net += r.revenue || 0; if (r.review) p.flags++; });
     const plist = Object.values(byP).sort((a, b) => b.gross - a.gross);
-    const td = (v, st) => `<td class="px-2 py-1.5 text-right" style="${st || ""}">${v}</td>`;
+    const td = (v, st, c) => `<td class="px-2 py-1.5 text-right whitespace-nowrap ${c || ""}" style="${st || ""}">${v}</td>`;
     const partnerHTML = `<div class="card rounded-2xl p-3">
       <div class="flex items-center justify-between mb-2"><div class="font-semibold text-sm">By homecare partner · ${escapeHtml(mk)}</div><div class="text-[11px] muted2">Net = gross − lab − homecare</div></div>
       <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="muted2 text-[10px] uppercase tracking-wide">
-        <th class="px-2 py-1 text-left">Partner</th><th class="px-2 py-1 text-right">Orders</th><th class="px-2 py-1 text-right">Gross</th><th class="px-2 py-1 text-right">Lab</th><th class="px-2 py-1 text-right">Homecare</th><th class="px-2 py-1 text-right">Net</th><th class="px-2 py-1 text-right">⚑</th></tr></thead>
-      <tbody>${plist.map(p => `<tr style="border-top:1px solid var(--border-2)"><td class="px-2 py-1.5 font-semibold">${escapeHtml(p.k)}</td>${td(p.n)}${td(fmtSAR(p.gross))}${td(fmtSAR(p.lab), "color:#ef4444")}${td(fmtSAR(p.hc), "color:#ef4444")}${td(fmtSAR(p.net), "color:" + (p.net >= 0 ? "#10b981" : "#ef4444"))}${td(p.flags || "", p.flags ? "color:#b45309;font-weight:600" : "")}</tr>`).join("")}</tbody></table></div></div>`;
+        <th class="px-2 py-1 text-left">Partner</th><th class="px-2 py-1 text-right">Orders</th><th class="px-2 py-1 text-right lab-x">Gross (SAR)</th><th class="px-2 py-1 text-right lab-x">Lab (SAR)</th><th class="px-2 py-1 text-right">Homecare (SAR)</th><th class="px-2 py-1 text-right">Net (SAR)</th><th class="px-2 py-1 text-right">⚑</th></tr></thead>
+      <tbody>${plist.map(p => `<tr style="border-top:1px solid var(--border-2)"><td class="px-2 py-1.5 font-semibold">${escapeHtml(p.k)}</td>${td(p.n)}${td(revAmt(p.gross), "", "lab-x")}${td(revAmt(p.lab), "color:#ef4444", "lab-x")}${td(revAmt(p.hc), "color:#ef4444")}${td(revAmt(p.net), "color:" + (p.net >= 0 ? "#10b981" : "#ef4444"))}${td(p.flags || "", p.flags ? "color:#b45309;font-weight:600" : "")}</tr>`).join("")}</tbody></table></div></div>`;
     // What's missing: per issue, the exact combinations (with order counts) and a copy-ready list
     const groups = {};
     rows.forEach(r => (r.reviewItems || []).forEach(x => {
@@ -4107,6 +4212,8 @@ function setTabLoading(containerId, on) {
         : `<div class="text-sm muted2 py-3 text-center">Nothing missing this month. ✅</div>`}
     </div>`;
     host.innerHTML = partnerHTML + flagsHTML;
+    const labs = document.getElementById("rev-lab-host"); labs.innerHTML = labPanel(every, mk);
+    labs.querySelectorAll("[data-lab]").forEach(b => b.addEventListener("click", () => { const l = b.getAttribute("data-lab"); labFilter = labFilter === l ? "" : l; renderRevenue(); }));
     host.querySelectorAll(".rev-flag-line").forEach(b => b.addEventListener("click", () => { const c = b.getAttribute("data-code"); revFlagFilter = revFlagFilter === c ? "" : c; renderRevenue(); }));
     host.querySelectorAll(".rev-fix").forEach(b => b.addEventListener("click", () => openRevEdit(b.getAttribute("data-id"))));
     host.querySelectorAll(".med-copy").forEach(b => b.addEventListener("click", async () => {
@@ -4166,11 +4273,13 @@ function setTabLoading(containerId, on) {
     if (!mEl.value) mEl.value = monthKeyOf(nowR());
     document.getElementById("rev-rate").value = AGENCY_RATE;
 
-    let rows = revenueRows();
-    const mk = mEl.value;
+    const every = revenueRows({ anyLab: true }), mk = mEl.value;
+    if (catMajor !== "medical") document.getElementById("rev-lab-host").innerHTML = "";
+    let rows = labFilter ? every.filter(r => labPass(r.d)) : every;
+    fillLabFilter(every);
     renderRevNotice(rows);
     document.getElementById("subtitle").textContent = "Revenue & invoicing · " + mk;
-    document.getElementById("order-count").textContent = rows.length + (rows.length===1?" visit":" visits");
+    { const u = catMajor === "medical" ? "order" : "visit"; document.getElementById("order-count").textContent = rows.length + " " + u + (rows.length === 1 ? "" : "s"); }
 
     const sum = (arr, f) => arr.reduce((s,x)=>s+(f(x)||0),0);
     const medMode = (catMajor === "medical");
@@ -4228,7 +4337,7 @@ function setTabLoading(containerId, on) {
       if (revFlagFilter && REV_FLAG_INFO[revFlagFilter]) rows = rows.filter(r => (r.reviewItems || []).some(x => x.code === revFlagFilter));
     }
     if (medMode) {
-      renderMedicalPanels(rows, mk);
+      renderMedicalPanels(rows, mk, every);
       if (revFlagFilter && MED_FLAG_INFO[revFlagFilter]) rows = rows.filter(r => (r.reviewItems || []).some(x => x.code === revFlagFilter));
     }
 
@@ -4250,7 +4359,7 @@ function setTabLoading(containerId, on) {
         <div class="w-[64px] shrink-0 px-2 py-2 text-right border-r brd2">Margin%</div>
         <div class="w-[40px] shrink-0 px-2 py-2 text-center">⚑</div></div>`;
       const grid = document.getElementById("rev-grid");
-      if (!rows.length) { grid.innerHTML = mhead + `<div class="text-center py-12 muted2 text-sm">${revFlagFilter && MED_FLAG_INFO[revFlagFilter] ? "No orders left with this issue. ✅" : `No medical orders in ${mk}. Pick another month.`}</div>`; return; }
+      if (!rows.length) { grid.innerHTML = mhead + `<div class="text-center py-12 muted2 text-sm">${revFlagFilter && MED_FLAG_INFO[revFlagFilter] ? "No orders left with this issue. ✅" : labFilter && labFilterOn() && every.length ? `No orders ${labFilter === "*" ? "with a lab" : labFilter === LAB_NONE ? "without a lab" : "for " + escapeHtml(labFilter)} in ${mk}.` : `No medical orders in ${mk}. Pick another month.`}</div>`; return; }
       let mh = mhead;
       let tG=0,tL=0,tH=0,tN=0;
       rows.forEach((r,i) => {
@@ -6402,93 +6511,88 @@ function setTabLoading(containerId, on) {
   // ==============================================================================
 
   // ======================= UNASSIGNED ORDERS (assignment queue) =======================
-  // Orders whose lifecycle status is NOT yet Nurse Assigned / Completed — i.e. still need a
-  // nurse assigned. Reads the raw order status straight from the source (FIELD.orderStatus).
-  const UNASSIGNED_STATUSES = ["BROADCASTING","HC UNASSIGNED","HC ASSIGNED","ORDER CONFIRMED","ORDER CREATED","LAB UNASSIGNED"];
-  // Window for the assignment queue. Default: the upcoming 7 days (+3 days back for overdue).
-  // To show the current month instead, set UN_FORWARD_DAYS = 31. To widen, bump the number.
+  // Live, from the same bookings stream as the calendar: every order with no nurse on it yet. The moment the sync brings a nurse
+  // (or the order is completed or cancelled) it leaves by itself; a homecare partner accepting it isn't enough.
+  // The list and the red number cover 3 days back (overdue) to 7 days ahead. Later orders, and orders with no date yet, have their own button.
   const UN_FORWARD_DAYS = 7, UN_BACK_DAYS = 3;
-  let unData = [];          // filtered rows
-  let unFilter = "all";     // status filter
-  let unSearch = "";
-  const unDismissedLocal = new Set();   // orders trashed from view this session (no storage)
+  const UN_AFTER_NURSE = /^(nurse|sample|lab confirmed|result|report|complete|deliver|cancel|refund)/i;   // order statuses that only come after a nurse
+  let unAll = [], unReady = false;   // every order without a nurse, as last streamed
+  let unFilter = "all", unSearch = "";
+  const unHidden = new Map();        // id -> sync run, for orders an admin hid with "Assigned" (this session only)
 
-  function rawOrderStatus(d) { return String(fieldVal(d, FIELD.orderStatus) || "").trim().toUpperCase(); }
-  function isUnassignedOrder(d) { return UNASSIGNED_STATUSES.includes(rawOrderStatus(d)); }
-
-  async function loadUnassigned() {
-    if (!isStaff) return;   // staff/admin only — never partners
-    const listEl = document.getElementById("un-list");
-    listEl.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">Loading orders…</div>';
-    const lo = dateKey(new Date(nowR().getTime() - UN_BACK_DAYS*86400000));
-    const hi = dateKey(new Date(nowR().getTime() + UN_FORWARD_DAYS*86400000));
-    let rows = [];
-    try { rows = await fetchPeriod(lo, hi); } catch(e){ console.warn("unassigned fetch:", e); listEl.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">Could not load orders.</div>'; return; }
-    unData = rows.filter(b => {
-      if (unDismissedLocal.has(b.id)) return false;              // admin trashed it this session
-      if (!isUnassignedOrder(b.data)) return false;
-      if (isHomecare) { const ag = canonAgency(fieldVal(b.data, FIELD.homecare) || b.data.homecare || ""); if (ag !== currentAgency) return false; }
-      return true;
-    }).map(b => ({ id:b.id, d:b.data, st:rawOrderStatus(b.data), dt:parseSlotDateTime(b.data) }))
-      .sort((a,b)=> (a.dt?.getTime()||0) - (b.dt?.getTime()||0));
-    updateUnassignedBadge();
-    renderUnassigned();
+  const rawOrderStatus = d => String(fieldVal(d, FIELD.orderStatus) || "").trim().toUpperCase();
+  function isUnassignedOrder(d) {   // only asked about orders with no nurse name
+    const s = rawOrderStatus(d); if (!s || /operational support|gift card/i.test(subcategoryOf(d))) return false;   // reschedule fees, gift cards, uploaded results: no visit, no nurse
+    return /unassigned/i.test(s) || !UN_AFTER_NURSE.test(s);
   }
-
+  // Called with every change that arrives. One order can sit in two documents: if either has a nurse, it's assigned.
+  function setUnassigned(rows, nursed) {
+    const by = new Map();
+    rows.forEach(r => { if (nursed.has(r.key)) return; const o = by.get(r.key); if (!o || Number(r.d.syncRun || 0) >= Number(o.d.syncRun || 0)) by.set(r.key, r); });
+    unAll = [...by.values()]; unReady = true; updateUnassignedBadge();
+  }
+  function unSplit() {
+    const t = nowR().getTime(), lo = dateKey(new Date(t - UN_BACK_DAYS * 86400000)), hi = dateKey(new Date(t + UN_FORWARD_DAYS * 86400000)), out = { now: [], later: [], nodate: [] };
+    unAll.forEach(r => {
+      if (unHidden.has(r.id) && !(Number(r.d.syncRun || 0) > unHidden.get(r.id))) return;   // hidden, and no newer sync has said it's still open
+      const dt = parseSlotDateTime(r.d), dk = dt ? dateKey(dt) : "", x = { id: r.id, d: r.d, st: rawOrderStatus(r.d), dt };
+      if (!dk) out.nodate.push(x); else if (dk > hi) out.later.push(x); else if (dk >= lo) out.now.push(x);
+    });
+    Object.values(out).forEach(l => l.sort((a, b) => (a.dt ? a.dt.getTime() : 0) - (b.dt ? b.dt.getTime() : 0)));
+    return out;
+  }
   function updateUnassignedBadge() {
-    const badge = document.getElementById("unassigned-badge");
-    const n = unData.length;
-    if (badge){ if(n>0){ badge.textContent = n; badge.classList.remove("hidden"); } else badge.classList.add("hidden"); }
+    const badge = document.getElementById("unassigned-badge"), n = unSplit().now.length;
+    if (badge) { if (n > 0) { badge.textContent = n; badge.classList.remove("hidden"); } else badge.classList.add("hidden"); }
   }
 
-  function titleCaseStatus(s){ return String(s||"").toLowerCase().replace(/\b\w/g, c=>c.toUpperCase()); }
+  function titleCaseStatus(s){ return String(s||"").toLowerCase().replace(/\b\w/g, c=>c.toUpperCase()).replace(/\bHc\b/g, "HC"); }
   function statusChipColor(s){
     if (s==="BROADCASTING") return "#8b5cf6";
     if (s.indexOf("UNASSIGNED")>=0) return "#ef4444";
-    if (s.indexOf("ASSIGNED")>=0) return "#f59e0b";
+    if (s.indexOf("ASSIGNED")>=0 || s.indexOf("ACCEPTED")>=0) return "#f59e0b";
     if (s.indexOf("CONFIRMED")>=0) return "#3b82f6";
     if (s.indexOf("CREATED")>=0) return "#6b7280";
     return "#f59e0b";
   }
-  function fmtDateTimeShort(d){ try { return d.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}); } catch(e){ return dateKey(d); } }
-  function unNote() {
-    return `Orders still needing a nurse assigned (status: <b>${UNASSIGNED_STATUSES.map(titleCaseStatus).join(", ")}</b>), for the <b>next ${UN_FORWARD_DAYS} days</b>. Sorted soonest first; the red dot shows how many are waiting. ${isAdmin?"Tap <b>✓ Assigned</b> to clear an order once you've assigned it. ":""}${isHomecare?"Shows your agency's orders only. ":""}Updates when you open the tab or hit Sync.`;
-  }
+  function fmtDateTimeShort(d){ try { return d.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"UTC"}); } catch(e){ return dateKey(d); } }
 
   function renderUnassigned() {
-    const counts = {}; unData.forEach(r => counts[r.st] = (counts[r.st]||0)+1);
-    const fWrap = document.getElementById("un-filter");
-    const chips = [["all","All"]].concat(UNASSIGNED_STATUSES.filter(s=>counts[s]).map(s=>[s, titleCaseStatus(s)+" ("+counts[s]+")"]));
-    fWrap.innerHTML = chips.map(([v,l]) => `<button data-un="${v}" class="tkt-filter-btn" data-active="${unFilter===v?'true':'false'}">${escapeHtml(l)}</button>`).join("");
+    const wrap = document.getElementById("un-list"), note = document.getElementById("un-note"), fWrap = document.getElementById("un-filter");
+    if (!isStaff) return;   // never partners
+    if (!unReady) { wrap.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">Loading orders…</div>'; return; }
+    const all = unSplit(), counts = {}; all.now.forEach(r => { counts[r.st] = (counts[r.st] || 0) + 1; });
+    const sts = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
+    if (unFilter !== "all" && !counts[unFilter] && !(unFilter === "later" && all.later.length) && !(unFilter === "nodate" && all.nodate.length)) unFilter = "all";
+    const chips = [["all", `Next ${UN_FORWARD_DAYS} days (${all.now.length})`], ...sts.map(s => [s, `${titleCaseStatus(s)} (${counts[s]})`]), ...(all.later.length ? [["later", `Later (${all.later.length})`]] : []), ...(all.nodate.length ? [["nodate", `No date yet (${all.nodate.length})`]] : [])];
+    fWrap.innerHTML = chips.map(([v,l]) => `<button data-un="${escapeHtml(v)}" class="tkt-filter-btn" data-active="${unFilter===v?'true':'false'}">${escapeHtml(l)}</button>`).join("");
     fWrap.querySelectorAll(".tkt-filter-btn").forEach(b => b.addEventListener("click", () => { unFilter=b.getAttribute("data-un"); renderUnassigned(); }));
 
     const q = unSearch.trim().toLowerCase();
-    let list = unData.filter(r => unFilter==="all" || r.st===unFilter);
-    if (q) list = list.filter(r => {
-      const hay = `${fieldVal(r.d,FIELD.orderId)||""} ${fieldVal(r.d,FIELD.customer)||""} ${fieldVal(r.d,FIELD.pkg)||""} ${fieldVal(r.d,FIELD.city)||""} ${fieldVal(r.d,FIELD.homecare)||""}`.toLowerCase();
-      return hay.includes(q);
-    });
+    let list = unFilter === "later" ? all.later : unFilter === "nodate" ? all.nodate : all.now.filter(r => unFilter === "all" || r.st === unFilter);
+    const partnerOf = d => agencyDisplay(fieldVal(d, FIELD.homecare) || "");
+    if (q) list = list.filter(r => `${fieldVal(r.d,FIELD.orderId)||r.id} ${fieldVal(r.d,FIELD.customer)||""} ${fieldVal(r.d,FIELD.pkg)||""} ${fieldVal(r.d,FIELD.city)||""} ${fieldVal(r.d,FIELD.homecare)||""} ${partnerOf(r.d)}`.toLowerCase().includes(q));
 
     document.getElementById("un-count").textContent = list.length + (list.length===1?" order":" orders");
-    const tile = (l,v,c) => `<div class="kpi"><div class="k-label">${l}</div><div class="k-val" style="${c?`color:${c}`:""}">${v}</div></div>`;
+    const tile = (l,v,c) => `<div class="kpi"><div class="k-label">${l}</div><div class="k-val" style="${c?`color:${c}`:""}">${v}</div></div>`, soon = all.now[0];
     document.getElementById("un-summary").innerHTML =
-      tile("Awaiting assignment", unData.length, unData.length?"#ef4444":"") +
+      tile("Awaiting a nurse", all.now.length, all.now.length?"#ef4444":"") +
       tile("Showing", list.length) +
-      tile("Soonest", unData[0] && unData[0].dt ? escapeHtml(fmtShortDate(unData[0].dt)) : "—");
+      tile("Soonest", soon && soon.dt ? escapeHtml(fmtShortDate(soon.dt)) : "-");
+    note.innerHTML = `Every order with <b>no nurse yet</b>, soonest first. The list updates by itself: an order leaves as soon as the sync brings its nurse. Just assigned one? Press <b>Sync now</b>.${isAdmin ? ` <b>✓ Assigned</b> hides an order until then; if the next sync still shows no nurse, it comes back.` : ""}`;
 
-    const wrap = document.getElementById("un-list");
-    if (!list.length){ wrap.innerHTML = '<div class="p-6 text-center muted2 text-sm">No orders awaiting assignment in this window. ✅</div>'; document.getElementById("un-note").innerHTML = unNote(); return; }
+    if (!list.length){ wrap.innerHTML = `<div class="p-6 text-center muted2 text-sm">${q ? "No order matches your search." : "Every order in this window has a nurse. ✅"}</div>`; return; }
     wrap.innerHTML = list.map(r => {
       const d = r.d;
       const stColor = statusChipColor(r.st);
-      const when = r.dt ? escapeHtml(fmtDateTimeShort(r.dt)) : "—";
-      const client = escapeHtml(String(fieldVal(d,FIELD.customer)||"—"));
-      const pkg = escapeHtml(String(fieldVal(d,FIELD.pkg)||"—"));
-      const city = escapeHtml(String(fieldVal(d,FIELD.city)||"—"));
-      const partner = escapeHtml(String(fieldVal(d,FIELD.homecare)||d.homecare||"—"));
+      const when = r.dt ? escapeHtml(fmtDateTimeShort(r.dt)) : "No date yet";
+      const client = escapeHtml(String(fieldVal(d,FIELD.customer)||"-"));
+      const pkg = escapeHtml(String(fieldVal(d,FIELD.pkg)||"-"));
+      const city = escapeHtml(String(fieldVal(d,FIELD.city)||"-"));
+      const partner = escapeHtml(partnerOf(d) || "No partner yet");
       const oid = escapeHtml(String(fieldVal(d,FIELD.orderId)||r.id));
       const mapUrl = fieldVal(d, FIELD.clientLocation);
-      return `<div class="card rounded-xl px-3 py-2.5 flex items-center gap-3" style="border-left:3px solid ${stColor}">
+      return `<div class="card rounded-xl px-3 py-2.5 flex items-center gap-3" data-un-id="${escapeHtml(r.id)}" style="border-left:3px solid ${stColor}">
         <div class="shrink-0" style="width:118px">
           <div class="text-[13px] font-semibold" style="color:var(--text)">${when}</div>
           <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full" style="background:${hexA(stColor,0.16)};color:${stColor}">${escapeHtml(titleCaseStatus(r.st))}</span>
@@ -6497,22 +6601,13 @@ function setTabLoading(containerId, on) {
           <div class="text-sm font-medium truncate" style="color:var(--text)">${client} <span class="muted2 font-normal">· ${pkg}</span></div>
           <div class="text-[11px] muted2 truncate">#${oid} · ${city} · ${partner}${mapUrl?` · <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--sage)">📍 map</a>`:""}</div>
         </div>
-        ${isAdmin?`<button class="un-dismiss shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" data-id="${escapeHtml(r.id)}" data-name="${client}" style="background:rgba(239,68,68,.1);color:#dc2626;border:1px solid rgba(239,68,68,.3)" title="Remove from the unassigned list once assigned">✓ Assigned</button>`:""}
+        ${isAdmin?`<button class="un-dismiss shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" data-id="${escapeHtml(r.id)}" style="background:rgba(239,68,68,.1);color:#dc2626;border:1px solid rgba(239,68,68,.3)" title="Hide it for now. If the next sync still shows no nurse, it comes back.">✓ Assigned</button>`:""}
       </div>`;
     }).join("");
-    if (isAdmin) wrap.querySelectorAll(".un-dismiss").forEach(b => b.addEventListener("click", () => dismissUnassigned(b.getAttribute("data-id"), b.getAttribute("data-name"))));
-    document.getElementById("un-note").innerHTML = unNote();
-  }
-
-  // Admin: trash an order from the unassigned view for this session (no Firestore write).
-  // It will reappear on the next refresh/sync — by then the source status should show it
-  // as genuinely assigned, so it drops off naturally.
-  function dismissUnassigned(id, name) {
-    if (!isAdmin || !id) return;
-    unDismissedLocal.add(id);
-    unData = unData.filter(r => r.id !== id);
-    updateUnassignedBadge();
-    renderUnassigned();
+    if (isAdmin) wrap.querySelectorAll(".un-dismiss").forEach(b => b.addEventListener("click", () => {
+      const r = unAll.find(x => x.id === b.getAttribute("data-id")); if (!r) return;
+      unHidden.set(r.id, Number(r.d.syncRun || 0)); updateUnassignedBadge(); renderUnassigned();
+    }));
   }
   { const us=document.getElementById("un-search"); if(us) us.addEventListener("input", e=>{ unSearch=e.target.value; renderUnassigned(); }); }
   // ==================================================================================
@@ -6987,7 +7082,7 @@ function setTabLoading(containerId, on) {
   }
 
   // short date helper for the availability cards
-  function fmtShortDate(d){ try { return d.toLocaleDateString(undefined,{month:"short",day:"numeric"}); } catch(e){ return dateKey(d); } }
+  function fmtShortDate(d){ try { return d.toLocaleDateString(undefined,{month:"short",day:"numeric",timeZone:"UTC"}); } catch(e){ return dateKey(d); } }
 
   document.querySelectorAll("#av-filter .tkt-filter-btn").forEach(b => b.addEventListener("click", () => {
     avFilter = b.getAttribute("data-av");
@@ -7038,7 +7133,7 @@ function setTabLoading(containerId, on) {
     const list = requestsForFilter();
     document.getElementById("rq-count").textContent = list.length + (list.length===1?" request":" requests");
     const wrap = document.getElementById("rq-list");
-    if (!list.length){ wrap.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">No customer requests here yet.</div>'; return; }
+    if (!list.length){ wrap.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">No caregiver requests here yet.</div>'; return; }
     wrap.innerHTML = list.map(r => {
       const m = rqStatusMeta(r.status);
       const cgs = (r.caregivers && r.caregivers.length) ? r.caregivers.map(c=>`<span class="inline-flex items-center gap-1 align-middle mr-1">${bsAvatar(c.name, 20, { slug: String(c.id || "").replace(/^bs_/, "") })}${escapeHtml(c.name)}</span>`).join(" ") : escapeHtml(r.caregiverNames||"—");
@@ -7068,7 +7163,7 @@ function setTabLoading(containerId, on) {
   async function setRequestStatus(id, st) {
     if (!isStaff) return;
     try { await updateDoc(doc(db, "profileRequests", id), { status:st, updatedAt:new Date().toISOString(), updatedBy:currentUserEmail||"staff" });
-      logActivity("Customer request " + st, "", id);
+      logActivity("Caregiver request " + st, "", id);
     } catch(e){ console.error("request status:", e); alert("Could not update. Check profileRequests rules."); }
   }
   document.querySelectorAll("#rq-filter .tkt-filter-btn").forEach(b => b.addEventListener("click", () => {
@@ -8834,7 +8929,12 @@ function setTabLoading(containerId, on) {
     }
     const active = visible.find(t => t.getAttribute("data-active") === "true");
     if (!fits() && active && !hidden.has(active) && visible.length > 1) { active.classList.add("fit-hidden"); hidden.add(active); more.setAttribute("data-active", "true"); }
-    syncTabsMore(visible.filter(t => hidden.has(t)));
+    const sync = () => syncTabsMore(visible.filter(t => hidden.has(t))); sync();
+    for (const t of visible.slice().reverse()) {                                   // "More" may have grown (its label or red number): make room for that too
+      if (fits()) break;
+      if (hidden.has(t) || t.getAttribute("data-active") === "true") continue;
+      t.classList.add("fit-hidden"); hidden.add(t); sync();
+    }
   }
   function syncTabsMore(hidden) {
     const more = document.getElementById("tabs-more"), menu = document.getElementById("tabs-more-menu");
@@ -8920,7 +9020,7 @@ function setTabLoading(containerId, on) {
     { section: "Operations" },
     { view:"neworders", label:"New Orders", ico:"📥", badge:"neworders-badge" },
     { view:"tickets", label:"Tickets", ico:"🎫", badge:"tickets-badge" },
-    { view:"requests", label:"Requests", ico:"📨", badge:"requests-badge" },
+    { view:"requests", label:"Caregiver requests", ico:"📨", badge:"requests-badge" },
     { view:"chats", label:"Chats", ico:"💬", badge:"chats-badge" },
     { view:"available", label:"Available", ico:"✅", badge:"available-badge" },
     { view:"unassigned", label:"Unassigned", ico:"🕗", badge:"unassigned-badge" },
@@ -8963,7 +9063,7 @@ function setTabLoading(containerId, on) {
           : ["day","neworders","available","tickets","revenue"]);
     const core = coreOrder.filter(canOpen).slice(0,5);
     const icoOf = v => (M_MENU.find(m => m.view===v)||{}).ico || "•";
-    const labOf = v => v === "neworders" ? "Orders" : (M_MENU.find(m => m.view===v)||{}).label || v;
+    const labOf = v => v === "neworders" ? "Orders" : v === "requests" ? "Requests" : (M_MENU.find(m => m.view===v)||{}).label || v;
     const bn = document.getElementById("m-bottomnav");
     if (bn) {
       bn.innerHTML = core.map(v => `<button class="m-nav-item" data-view="${v}" data-active="${viewMode===v?'true':'false'}"><span class="m-nav-ico">${icoOf(v)}</span><span>${labOf(v)}</span>${(M_MENU.find(m => m.view===v)||{}).badge ? `<span class="m-badge hidden" data-badge-for="${M_MENU.find(m => m.view===v).badge}"></span>` : ""}</button>`).join("")
@@ -9021,8 +9121,8 @@ function setTabLoading(containerId, on) {
   // Revenue on a phone: one block per babysitter (medical: per partner) with her subtotal; opening it lists her visits. Same edit, flag and booking links as the table.
   const phRevOpen = new Set();
   function phRevCards(rows, med) {
-    const by = {}, H = v => v == null ? "-" : fmtSAR(v);
-    rows.forEach((r, i) => { const k = String((med ? r.homecare : r.nurse) || (med ? "No partner" : "Unassigned")); const g = by[k] = by[k] || { k, items: [], cost: 0, rev: 0, price: 0, flags: 0 }; g.items.push([r, i]); g.cost += med ? (r.labCost || 0) + (r.hcCharge || 0) : r.cost || 0; g.rev += r.revenue || 0; g.price += r.price || 0; if (r.review) g.flags++; });
+    const perLab = med && labFilter === "*" && labFilterOn(), by = {}, H = v => v == null ? "-" : fmtSAR(v);
+    rows.forEach((r, i) => { const k = perLab ? invLabOf(r) : String((med ? r.homecare : r.nurse) || (med ? "No partner" : "Unassigned")); const g = by[k] = by[k] || { k, items: [], cost: 0, rev: 0, price: 0, flags: 0 }; g.items.push([r, i]); g.cost += med ? (r.labCost || 0) + (r.hcCharge || 0) : r.cost || 0; g.rev += r.revenue || 0; g.price += r.price || 0; if (r.review) g.flags++; });
     const gs = Object.values(by), few = rows.length <= 12 || gs.length === 1;
     const nums = l => `<div class="ph-rv-nums">${l.map(([t, v, c]) => `<span style="${c ? "color:" + c : ""}"><i>${t}</i>${v}</span>`).join("")}</div>`;
     const sumOf = (cost, rev, price) => med ? `gross ${H(price)}, costs ${H(cost)}, net ${H(rev)}` : `cost ${H(cost)}, revenue ${H(rev)}, margin ${H(rev - cost)}`;
@@ -9136,9 +9236,10 @@ function setTabLoading(containerId, on) {
   document.getElementById("cat-babysitting").addEventListener("click", () => setCategory("babysitting"));
   document.getElementById("cat-medical").addEventListener("click", () => setCategory("medical"));
   document.getElementById("cat-sub").addEventListener("change", e => { catSub = e.target.value; renderGrid(); });
+  document.getElementById("lab-filter").addEventListener("change", e => { labFilter = e.target.value; renderGrid(); });
   function setCategory(major) {
     catMajor = major;
-    if (major === "babysitting") catSub = "";
+    if (major === "babysitting") catSub = labFilter = "";
     document.getElementById("cat-babysitting").setAttribute("data-active", major === "babysitting" ? "true" : "false");
     document.getElementById("cat-medical").setAttribute("data-active", major === "medical" ? "true" : "false");
     const sub = document.getElementById("cat-sub");
@@ -9147,6 +9248,7 @@ function setTabLoading(containerId, on) {
     renderGrid();
   }
   function closeMenus() { document.querySelectorAll("details").forEach(d => d.removeAttribute("open")); }
+  document.getElementById("export-menu").addEventListener("toggle", e => { const x = e.currentTarget.querySelector(":scope > div"); x.style.left = x.style.right = ""; if (e.currentTarget.open && x.getBoundingClientRect().right > innerWidth - 8) { x.style.left = "auto"; x.style.right = "0"; } });   // near the right edge: open towards the left
   document.getElementById("exp-view").addEventListener("click", () => { closeMenus(); exportViewCSV(); });
   document.getElementById("exp-exceptions").addEventListener("click", () => { closeMenus(); exportExceptionsCSV(); });
   document.getElementById("exp-compliance").addEventListener("click", () => { closeMenus(); exportComplianceCSV(); });
@@ -9365,7 +9467,7 @@ function setTabLoading(containerId, on) {
     rows.forEach(r => {
       const partner = r.homecare || "—";
       if (r.missingHc) {
-        const svc = subcategoryOf(r.d) && /lab package/i.test(subcategoryOf(r.d)) ? "Sample Collection" : (r.pkg || "—");
+        const svc = r.isLab ? "Sample Collection" : (r.pkg || "—");
         const k = svc + " ||| " + partner;
         if (!hc[k]) hc[k] = { svc, partner, count:0 };
         hc[k].count++;
@@ -9431,7 +9533,7 @@ function setTabLoading(containerId, on) {
       out.push({ "Date":"", "Order ID":"TOTAL", "Client":"", "Package":"", "Sub-category":"", "Homecare Partner":"", "Lab":"",
         "Gross (Final Price)":Math.round(gross*100)/100, "Lab Cost":lab, "Homecare Charge":hc, "Total Cost":Math.round((lab+hc)*100)/100,
         "Net Revenue":Math.round(net*100)/100, "Margin %": gross?Math.round((net/gross)*1000)/10:"", "Missing Lab Cost":"", "Missing HC Cost":"" });
-      fname = "medical_PnL_" + mk + ".csv";
+      fname = "medical_PnL_" + mk + (labFilter && labFilterOn() ? "_" + (labFilter === "*" ? "all-labs" : labFilter.replace(/[^A-Za-z0-9]+/g, "-")) : "") + ".csv";
     } else {
       out = rows.map(r => ({
         "Date": r.date, "Order ID": String(fieldVal(r.d, FIELD.orderId) || r.id),
@@ -9565,8 +9667,6 @@ function setTabLoading(containerId, on) {
     { const tm = (location.hash || "").match(/^#tickets(?:=([A-Za-z0-9_.-]{1,120}))?$/);
       if (tm && !isB2B && !isViewer) { if (tm[1]) tktPendingOpen = tm[1]; setTimeout(() => setView("tickets"), 300); } }
     startRequestsListener();
-    // Background: compute the unassigned-orders count so the tab's red dot shows immediately (staff only).
-    if (isStaff) { setTimeout(() => { loadUnassigned().catch(()=>{}); }, 3000); }
     // Family <-> babysitter chats: live list + unread badge (staff only). Deep link: #chats or #chats=<chatId> (from Slack alerts).
     if (isStaff) {
       startChatsListener();
@@ -9602,6 +9702,7 @@ function setTabLoading(containerId, on) {
       const out = [];
       const seen = new Set();
       const outIdx = new Map();   // order id -> position in out (fast de-duplication)
+      const unRows = [], unNursed = new Set();   // Unassigned tab: orders without a nurse, and the order ids that have one
       snapshot.forEach(rec => {
   const data = rec.data();
   // HARD EXCLUDE cancelled orders everywhere. The n8n delete workflow removes
@@ -9621,6 +9722,7 @@ function setTabLoading(containerId, on) {
           if ((!data.city || String(data.city).trim() === "") && _comp.city) data.city = _comp.city;
           if ((!data.orderStatus || String(data.orderStatus).trim() === "") && _comp.orderStatus) data.orderStatus = _comp.orderStatus;
         }
+        if (data.homecare && !isName(data.homecare)) data.homecare = "";
         // Re-check after compliance backfill in case the status came from the sheet.
         const os2 = String(fieldVal(data, FIELD.orderStatus) || "").trim();
         if (/^cancel/i.test(os2)) return;
@@ -9628,11 +9730,12 @@ function setTabLoading(containerId, on) {
         const rawNurse = fieldVal(data, FIELD.nurseName);
         if (rawNurse != null && rawNurse !== "") data.nurseName = cleanNurseName(rawNurse);
         const nurse = String(fieldVal(data, FIELD.nurseName) || "").trim();
-        const hasNurse = nurse !== "" && nurse.toLowerCase() !== "unassigned";
+        const hasNurse = nurse !== "" && !/^(un-?assigned|not assigned|none|null|n\/a|-+)$/i.test(nurse);
+        const _ok = String(fieldVal(data, FIELD.orderId) || rec.id).trim();
+        if (isStaff) { if (hasNurse) unNursed.add(_ok); else if (isUnassignedOrder(data)) unRows.push({ id: rec.id, key: _ok, d: data }); }
         if (!hasNurse && normStatus(data.status) === "Pending" && !_comp) return; // keep compliance-only rows
         // Dedupe by ORDER ID (a single order can be synced as >1 doc with different
         // doc-ids). Keep the freshest by syncRun so counts match real order counts.
-        const _ok = String(fieldVal(data, FIELD.orderId) || rec.id).trim();
         if (seen.has(_ok)) {
           const pi = outIdx.has(_ok) ? outIdx.get(_ok) : -1;
           if (pi >= 0 && Number(data.syncRun||0) >= Number(out[pi].data.syncRun||0)) out[pi] = { id: rec.id, data, _ok };
@@ -9643,6 +9746,7 @@ function setTabLoading(containerId, on) {
         out.push({ id: rec.id, data, _ok });
       });
       allBookings = out;
+      if (isStaff) setUnassigned(unRows, unNursed);
       bookingById.clear(); out.forEach(b => bookingById.set(b.id, b));
 
       // Debug helper: run window.findNurse("kaye") in the console to see whether a
@@ -9703,7 +9807,7 @@ function setTabLoading(containerId, on) {
     startSitterPhotos();
     if (!isB2B) onSnapshot(rosterSource, (snap) => {
       const m = {};
-      snap.forEach(rec => { const x = rec.data(); m[rec.id] = { slug:rec.id, name:x.name||"", agency:x.agency||"", city:x.city||"", active: x.active !== false, order: typeof x.order === "number" ? x.order : undefined, engagement: x.engagement||"", engagementManual: x.engagementManual === true, photoUrl: x.photoUrl||"", shiftPrefs: Array.isArray(x.shiftPrefs)?x.shiftPrefs:[], experience: x.experience||"", cvUrl: x.cvUrl||"", availableManual: x.availableManual === true, availFrom: typeof x.availFrom === "string" ? x.availFrom : "" }; });
+      snap.forEach(rec => { const x = rec.data(); m[rec.id] = { slug:rec.id, name:x.name||"", agency:isName(x.agency) ? x.agency : "", city:x.city||"", active: x.active !== false, order: typeof x.order === "number" ? x.order : undefined, engagement: x.engagement||"", engagementManual: x.engagementManual === true, photoUrl: x.photoUrl||"", shiftPrefs: Array.isArray(x.shiftPrefs)?x.shiftPrefs:[], experience: x.experience||"", cvUrl: x.cvUrl||"", availableManual: x.availableManual === true, availFrom: typeof x.availFrom === "string" ? x.availFrom : "" }; });
       babysitterDocs = m;
       rebuildNameIndex();
       renderGrid();
