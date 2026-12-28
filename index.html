@@ -615,12 +615,25 @@
     .m-nav-item .m-badge { position:absolute; top:4px; left:calc(50% + 6px); min-width:17px; height:17px; padding:0 4px; border-radius:9px; font-size:10px; line-height:17px; font-weight:700; background:#ef4444; color:#fff; }
   }
 
+  .sum-print { display:none; }
+  @page { size:A4; margin:10mm; }
   @media print {
     body * { visibility:hidden; }
     #summary-content, #summary-content * { visibility:visible; }
-    #summary-modal { position:absolute; inset:0; background:#fff; display:block; padding:0; }
-    #summary-content { box-shadow:none; border:none; width:100%; max-height:none; border-radius:0; color:#1A2238; }
+    body.sum-open { background:#fff !important; margin:0; padding:0 !important; min-height:0; }
+    body.sum-open > :not(#summary-modal) { display:none !important; }   /* the dashboard behind it used to add blank pages */
+    #summary-modal { position:static; background:#fff; display:block; padding:0 !important; }
+    #summary-content { box-shadow:none; border:none; width:100%; max-width:none; max-height:none; overflow:visible; padding:0 !important; border-radius:0; background:#fff; color:#1A2238; font-size:11px; }
+    #summary-content * { color:#1A2238; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
     .no-print { display:none !important; }
+    #summary-content .sum-top { display:flex; align-items:center; gap:16px; background:#1A2238; padding:12px 18px; border-bottom:4px solid #F6BD22; }
+    .sum-top img { height:58px; } #summary-content .sum-top h1 { margin:0; font-size:20px; font-weight:700; color:#F6BD22; } #summary-content .sum-top p { margin:3px 0 0; font-weight:700; font-size:13px; color:#fff; }
+    #summary-content .sum-top .r { margin-left:auto; text-align:right; font-size:11px; line-height:1.6; color:#c9cfdb; white-space:nowrap; }
+    #summary-content .sum-kp { display:grid; grid-template-columns:repeat(6,1fr); gap:8px; margin:14px 0; } #summary-content .sum-kp > div { border:1.5px solid #F6BD22 !important; border-radius:0; padding:6px 10px; }
+    #summary-content .sum-tb { border-collapse:collapse; font-size:11px; line-height:1.35; } .sum-tb thead { display:table-header-group; } .sum-tb tr { break-inside:avoid; }
+    #summary-content .sum-tb th { background:#1A2238; color:#F6BD22; border:1px solid #F6BD22; padding:7px 6px; font-size:10.5px; } #summary-content .sum-tb td { border:1px solid #F6BD22 !important; padding:4px 6px; }
+    #summary-content tr.sum-print { display:table-row; break-before:avoid; } #summary-content tr.sum-print td { background:#1A2238; color:#F6BD22; font-weight:700; padding:7px 6px; }
+    #summary-content span.sum-print { display:inline; font-size:10px; } #summary-content span.sum-print::before { content:"·"; margin:0 4px; }
   }
 </style>
 <link rel="manifest" href="/app/staff.webmanifest">
@@ -815,12 +828,12 @@
     <details id="export-menu" class="relative staff-only">
       <summary class="nav-btn h-9 px-3 rounded-lg border brd text-sm font-medium cursor-pointer flex items-center gap-1">Export &#9662;</summary>
       <div class="absolute z-30 mt-1 left-0 card rounded-lg p-1 w-56" style="max-width:calc(100vw - 2rem)">
-        <button id="exp-view" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export current view (CSV)</button>
-        <button id="exp-exceptions" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export exceptions for invoicing (CSV)</button>
+        <button id="exp-view" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export current view (Excel)</button>
+        <button id="exp-exceptions" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export exceptions for invoicing (Excel)</button>
         <button id="exp-compliance" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export compliance report (CSV)</button>
         <button id="exp-invoice" class="admin-only block w-full text-left px-3 py-2 rounded-md text-sm font-semibold hover:opacity-70">Invoice and reconciliation (Excel, PDF)</button>
-        <button id="exp-invoicing" class="admin-only block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export invoicing timesheet (CSV)</button>
-        <button id="exp-pnl" class="admin-only block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export P&amp;L (CSV)</button>
+        <button id="exp-invoicing" class="admin-only block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export invoicing timesheet (Excel)</button>
+        <button id="exp-pnl" class="admin-only block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">Export P&amp;L (Excel)</button>
         <button id="exp-summary" class="block w-full text-left px-3 py-2 rounded-md text-sm hover:opacity-70">End-of-day summary</button>
       </div>
     </details>
@@ -1173,7 +1186,7 @@
         <span>Month</span><input type="month" id="inc-month" class="icon-input h-9 px-2 rounded-lg border brd text-sm" />
         <button id="conv-log-btn" class="admin-only h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">+ Log conversion</button>
         <button id="inc-log-btn" class="admin-only h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--surface);border:1px solid var(--border)">+ Performance bonus</button>
-        <button id="inc-export" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--surface);border:1px solid var(--border)">Export CSV</button>
+        <button id="inc-export" class="h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--surface);border:1px solid var(--border)">Export Excel</button>
         <label class="admin-only flex items-center gap-1.5 text-xs muted" title="Auto bonuses (perfect attendance, zero delays, top hours) need at least this many attended visits in the month">Min. attended visits for auto bonuses
           <input id="inc-min" type="number" min="1" max="31" class="icon-input h-9 w-16 px-2 rounded-lg border brd text-sm" /></label>
         <input id="inc-search" type="text" placeholder="Search babysitter…" class="icon-input h-9 px-3 rounded-lg border brd text-sm" style="min-width:180px" />
@@ -2632,7 +2645,8 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   }
 
   // ---------- STATE ----------
-  let periodBookings = [];   // on-demand fetched set for Revenue/Util/Compliance
+  let periodBookings = [];   // on-demand fetched set for Util/Compliance
+  let revBookings = [];      // the month open in the Revenue tab. Only loadRevenueMonth() fills it, so another tab's dates never end up in a P&L or invoice
   let allBookings = [];
   let activeModalDocId = null;
   let activeModalBooking = null;
@@ -3115,7 +3129,7 @@ function setTabLoading(containerId, on) {
    else if (viewMode === "utilisation") {
       show("util-container"); document.getElementById("empty-state").classList.add("hidden");
       setTabLoading("util-container", true);
-      fetchPeriod(rangeFrom.value, rangeTo.value).then(rows => { periodBookings = rows; setTabLoading("util-container", false); renderUtil(rows.filter(passStatus)); });
+      fetchPeriod(rangeFrom.value, rangeTo.value).then(rows => { if (viewMode !== "utilisation") return; periodBookings = rows; setTabLoading("util-container", false); renderUtil(rows.filter(passStatus)); });
     }
     else if (viewMode === "compliance") {
       show("compliance-container"); document.getElementById("empty-state").classList.add("hidden");
@@ -3455,7 +3469,7 @@ function setTabLoading(containerId, on) {
     const mk = document.getElementById("rev-month").value; // "YYYY-MM"
     const medMode = (catMajor === "medical");
     const rows = [];
-    periodBookings.forEach(raw => {
+    revBookings.forEach(raw => {
       const b = revMerge(raw), d = b.data; const start = parseSlotDateTime(d);   // synced booking + any corrections
       if (!start || monthKeyOf(start) !== mk) return;
       // Apply the SAME filters as the rest of the dashboard: category (babysitting vs
@@ -3501,14 +3515,22 @@ function setTabLoading(containerId, on) {
     const pMk = py + "-" + String(pm).padStart(2,"0");
     const pLo = pMk + "-01";
     const pHi = dateKey(new Date(Date.UTC(py, pm, 0)));
-    setTabLoading("revenue-container", true);
+    const mine = ++revSeq, live = () => mine === revSeq && viewMode === "revenue";   // not another month or another tab by the time the answer comes
+    revBusy = true; setTabLoading("revenue-container", true);
     prevMonthBookings = [];
-    Promise.all([ensureRevEdits(), ensureLabRec(), fetchPeriod(pLo, pHi).then(r => { prevMonthBookings = r; }).catch(()=>{})]).finally(() => {
-      fetchPeriod(lo, hi).then(rows => { periodBookings = rows; setTabLoading("revenue-container", false); renderRevenue(); if (invAfterLoad) { invAfterLoad = false; openInvoice(); } })
-        .catch(e => { console.warn("revenue fetch:", e); setTabLoading("revenue-container", false); renderRevenue(); });
+    Promise.all([ensureRevEdits(), ensureLabRec(), fetchPeriod(pLo, pHi).then(r => { if (mine === revSeq) prevMonthBookings = r; }).catch(()=>{})]).finally(() => {
+      const done = () => { revBusy = false; setTabLoading("revenue-container", false); renderRevenue(); const f = [...revAfter]; revAfter.clear(); return f; };
+      fetchPeriod(lo, hi).then(rows => { if (!live()) return; revBookings = rows; done().forEach(f => f()); },
+        e => { console.warn("revenue fetch:", e); if (live() && done().length) alert(`Couldn't load ${invMonth(mk)}. Check your connection and try again.`); });
     });
   }
-  let prevMonthBookings = [], invAfterLoad = false;   // invAfterLoad: opened from the Export menu on another tab
+  let prevMonthBookings = [], revSeq = 0, revBusy = false; const revAfter = new Set();   // revAfter: what was asked for while the month was loading
+  // Exports that need the whole month: from another tab it opens Revenue first, and it always waits until the month has loaded.
+  function withRevenue(fn) {
+    if (!isAdmin) return;
+    if (viewMode === "revenue" && !revBusy) { fn(); return; }
+    revAfter.add(fn); if (viewMode !== "revenue") setView("revenue");
+  }
   // Previous-month revenue total for the active filter/mode, for the MoM card.
   function prevMonthRevenue(mk) {
     const [y,m]=mk.split("-").map(Number); const d=new Date(Date.UTC(y,m-2,1));
@@ -3635,7 +3657,7 @@ function setTabLoading(containerId, on) {
   function revPeers(kind, b, medical) {
     const mk = document.getElementById("rev-month").value, me = b.id, out = [];
     const base = medical ? medicalPnL(b.data) : billOf(b.data), nk = idKey(fieldVal(b.data, FIELD.nurseName) || ""), low = s => String(s || "").trim().toLowerCase();
-    periodBookings.forEach(raw => {
+    revBookings.forEach(raw => {
       if (raw.id === me) return;
       const st = parseSlotDateTime(raw.data); if (!st || monthKeyOf(st) !== mk || !passCategory(raw.data)) return;
       const x = revMerge(raw), set = x.data.__rev || {};
@@ -3667,7 +3689,7 @@ function setTabLoading(containerId, on) {
   // ---- The edit window ----
   function openRevEdit(id) {
     if (!isAdmin) return;
-    const raw = periodBookings.find(b => b.id === id); if (!raw) return;
+    const raw = revBookings.find(b => b.id === id); if (!raw) return;
     const o = raw.data, saved = revEdits[id] || {}, was = saved.set || {};
     const medical = MEDICAL_CATS.has(subcategoryOf(o) || categoryOf(o));
     const st = parseSlotDateTime(o), bill0 = medical ? null : billOf(o), pnl0 = medical ? medicalPnL(o) : null;
@@ -3681,9 +3703,9 @@ function setTabLoading(containerId, on) {
     const touched = {}; Object.keys(was).forEach(k => { touched[k] = true; });
     const uniq = a => [...new Set(a.map(x => String(x || "").trim()).filter(Boolean))].sort((x, y) => x.localeCompare(y));
     const lists = { nurse: uniq(Object.values(bsUniverse).map(u => u.name)),
-      homecare: medical ? uniq([...periodBookings.filter(b => MEDICAL_CATS.has(subcategoryOf(b.data))).map(b => fieldVal(b.data, FIELD.homecare)), ...Object.values(PARTNER_COST_ALIAS)])
-        : uniq([...Object.keys(AGENCY_RATES), ...Object.values(bsUniverse).map(u => canonAgency(u.agency)), ...periodBookings.filter(b => !MEDICAL_CATS.has(subcategoryOf(b.data))).map(b => canonAgency(fieldVal(b.data, FIELD.homecare) || ""))].map(agencyDisplay)),
-      lab: uniq([...MAIN_LABS, ...labPriced.keys(), ...periodBookings.filter(b => labOrderOf(b.data)).map(b => canonLab(fieldVal(b.data, FIELD.lab)))]), city: uniq(periodBookings.map(b => fieldVal(b.data, FIELD.city))) };
+      homecare: medical ? uniq([...revBookings.filter(b => MEDICAL_CATS.has(subcategoryOf(b.data))).map(b => fieldVal(b.data, FIELD.homecare)), ...Object.values(PARTNER_COST_ALIAS)])
+        : uniq([...Object.keys(AGENCY_RATES), ...Object.values(bsUniverse).map(u => canonAgency(u.agency)), ...revBookings.filter(b => !MEDICAL_CATS.has(subcategoryOf(b.data))).map(b => canonAgency(fieldVal(b.data, FIELD.homecare) || ""))].map(agencyDisplay)),
+      lab: uniq([...MAIN_LABS, ...labPriced.keys(), ...revBookings.filter(b => labOrderOf(b.data)).map(b => canonLab(fieldVal(b.data, FIELD.lab)))]), city: uniq(revBookings.map(b => fieldVal(b.data, FIELD.city))) };
     const inCls = 'class="w-full h-9 px-3 rounded-lg border brd text-sm" style="background:var(--card);color:var(--text)"';
     const cur = k => was[k] != null ? was[k] : syncedV[k];
     const field = k => { const v = cur(k), isNum = nums.includes(k), shown = k === "homecare" && !medical ? agencyDisplay(v || "") : v;
@@ -3888,7 +3910,8 @@ function setTabLoading(containerId, on) {
       [M.byLab ? "Lab tests" : "Agreed cost", r2(t.agreed), 1, "agreed"], ...(t.coll ? [["Home collections", r2(t.coll), 1, "coll$"]] : []), ...(t.pen$ ? [["Penalties", r2(t.pen$), 1, "pen$"]] : []), ...(t.extra ? [["Extra costs", r2(t.extra), 1, "extra"]] : []), ["Total amount due", r2(t.amount), 1, "amount"]];
   }
 
-  async function invExcel(M, forEmail) {   // forEmail: hand back the file (base64) instead of downloading it
+  // The Valeo look, shared by the invoices and every other Excel export: colours, logo, header band, headings, saving.
+  async function xlKit(docRef) {
     const XL = await loadExcelJS(), wb = new XL.Workbook(); wb.creator = "Valeo KSA Ops Dashboard"; wb.created = new Date();
     const argb = c => ({ argb: "FF" + c }), fill = c => ({ type: "pattern", pattern: "solid", fgColor: argb(c) });
     const thin = { style: "thin", color: argb(INV_GOLD) }, med = { style: "medium", color: argb(INV_GOLD) }, box = { top: thin, left: thin, bottom: thin, right: thin };
@@ -3903,15 +3926,25 @@ function setTabLoading(containerId, on) {
       const put = (r, c, v, f, a) => { const x = ws.getCell(r, c); x.value = v; x.font = F(f); x.alignment = a; };
       put(1, 2, line1, { size: 17, bold: true, color: argb(INV_GOLD) }, { vertical: "bottom", shrinkToFit: true }); put(2, 2, line2, { size: 12, bold: true, color: argb("FFFFFF") }, { vertical: "top", shrinkToFit: true });
       put(1, split + 1, "Valeo Health · KSA Home Care", { size: 11, bold: true, color: argb("FFFFFF") }, { horizontal: "right", vertical: "bottom", shrinkToFit: true });
-      put(2, split + 1, `Ref ${M.ref}  ·  ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Riyadh" })}`, { size: 10, color: argb("C9CFDB") }, { horizontal: "right", vertical: "top", shrinkToFit: true });
+      put(2, split + 1, `Ref ${docRef}  ·  ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Riyadh" })}`, { size: 10, color: argb("C9CFDB") }, { horizontal: "right", vertical: "top", shrinkToFit: true });
       if (logo != null) ws.addImage(logo, { tl: { col: 0.18, row: 0.12 }, ext: { width: 62, height: 72 }, editAs: "absolute" });
       ws.views = [{ showGridLines: false }];
       ws.pageSetup = { paperSize: 9, orientation: land ? "landscape" : "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, margins: { left: 0.4, right: 0.4, top: 0.45, bottom: 0.55, header: 0.2, footer: 0.25 } };
-      ws.headerFooter = { oddFooter: `&L&9${M.ref}&R&9Page &P of &N` };
+      ws.headerFooter = { oddFooter: `&L&9${docRef}&R&9Page &P of &N` };
     };
     const head = (ws, r, cells) => { const row = ws.getRow(r); row.height = 32; cells.forEach(([t, num], i) => { const c = row.getCell(i + 1); c.value = t; c.fill = fill(INV_NAVY); c.font = F({ bold: true, color: argb(INV_GOLD) }); c.border = { top: med, bottom: med, left: thin, right: thin }; c.alignment = { horizontal: num ? "right" : "left", vertical: "middle", wrapText: true, indent: 1 }; }); };
     const dt = k => { const d = new Date(k + "T00:00:00Z"); return isNaN(d) ? k : d; };
+    const save = async (file, forEmail) => {   // forEmail: hand back the file (base64) instead of downloading it
+      const buf = await wb.xlsx.writeBuffer();
+      if (forEmail) { const u = new Uint8Array(buf); let t = ""; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(t); }
+      const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+      const a = document.createElement("a"); a.href = url; a.download = file + ".xlsx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    };
+    return { wb, argb, fill, thin, med, box, F, MONEY, TOTAL, L, sheetName, ref, banner, head, dt, save };
+  }
 
+  async function invExcel(M, forEmail) {
+    const { wb, argb, fill, thin, med, box, F, MONEY, TOTAL, L, sheetName, ref, banner, head, dt, save } = await xlKit(M.ref);
     // Summary first (so it opens there); its figures point at the partner sheets, so an edit in Excel flows through.
     const cols = invCols(M), n = cols.length, sum = wb.addWorksheet(sheetName("Summary"), { properties: { tabColor: argb(INV_GOLD) } }), links = [];
     const col = k => cols.findIndex(c => c[0] === k) + 1;
@@ -3983,10 +4016,7 @@ function setTabLoading(containerId, on) {
       hc.forEach((c, i) => { ws.getColumn(i + 1).width = c[1]; }); banner(ws, hc.length, "Corrections made on the dashboard", M.month, true); head(ws, 4, hc.map(c => [c[0], false])); ws.pageSetup.printTitlesRow = "1:4"; ws.views = [{ state: "frozen", ySplit: 4, showGridLines: false }];
       M.changes.forEach((c, i) => [invOid(c.oid), dt(c.date), c.nurse, c.what, c.note || null, c.by, fmtStamp(c.at)].forEach((v, j) => { const x = ws.getCell(5 + i, j + 1); x.value = v; x.font = F({ size: 10.5 }); x.border = box; x.alignment = { vertical: "top", horizontal: "left", wrapText: true, indent: 1 }; x.numFmt = j === 1 ? "dd mmm yyyy" : j === 0 ? "0" : "General"; }));
     }
-    const buf = await wb.xlsx.writeBuffer();
-    if (forEmail) { const u = new Uint8Array(buf); let t = ""; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(t); }
-    const url = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-    const a = document.createElement("a"); a.href = url; a.download = M.file + ".xlsx"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return save(M.file, forEmail);
   }
 
   // Print / save as PDF: the same content as a clean A4 page.
@@ -6080,7 +6110,7 @@ function setTabLoading(containerId, on) {
   let incManual = [];       // logged performance bonuses for the month
   let incConversions = [];  // logged conversions for the month
   let incSearch = "";
-  let incResults = [];
+  let incResults = [], incFor = "", incSeq = 0;   // incFor: the month incResults belongs to
   let incExclusions = [];   // admin exclusions for the month (stored in "incentives" with type "exclusion")
   let incSettings = { minAttended: 1 };
   let incTopRanking = [], incTopWinner = null, incBanner = "", incMonthOver = true;
@@ -6093,6 +6123,7 @@ function setTabLoading(containerId, on) {
     const mEl = document.getElementById("inc-month");
     if (!mEl.value) mEl.value = monthKeyNow();
     incMonth = mEl.value;
+    const mine = ++incSeq, old = () => mine !== incSeq;   // another month was picked while this one was still loading
     const listEl = document.getElementById("inc-list");
     listEl.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">Calculating incentives…</div>';
 
@@ -6100,17 +6131,20 @@ function setTabLoading(containerId, on) {
     incManual = [];
     try {
       const snap = await getDocs(query(collection(db, "incentives"), where("month", "==", incMonth)));
+      if (old()) return;
       snap.forEach(r => incManual.push({ id:r.id, ...r.data() }));
-    } catch(e){ console.warn("incentives read:", e && e.code); }
+    } catch(e){ console.warn("incentives read:", e && e.code); if (old()) return; }
     incExclusions = incManual.filter(x => x.type === "exclusion");
     incManual = incManual.filter(x => x.type !== "exclusion");
     try { const st = await getDoc(doc(db, "incentives", "settings")); incSettings = { minAttended: 1, ...(st.exists() ? st.data() : {}) }; } catch (e) {}
+    if (old()) return;
     { const mi = document.getElementById("inc-min"); if (mi) mi.value = incSettings.minAttended || 1; }
 
     // 2) Conversions for the month (primary).
     incConversions = [];
     try {
       const snap = await getDocs(query(collection(db, "conversions"), where("month", "==", incMonth)));
+      if (old()) return;
       snap.forEach(r => incConversions.push({ id:r.id, ...r.data() }));
     } catch(e){ console.warn("conversions read:", e && e.code); }
 
@@ -6127,6 +6161,7 @@ function setTabLoading(containerId, on) {
     const lo = new Date(Date.UTC(y, mo-1, 1)), hi = new Date(Date.UTC(y, mo, 0));
     let rows = [];
     try { rows = await fetchPeriod(dateKey(lo), dateKey(hi)); } catch(e){ console.warn("inc fetch:", e); }
+    if (old()) return;
     const todayN = keyToNum(dateKey(nowR()));
     incMonthOver = keyToNum(dateKey(hi)) < todayN;   // auto bonuses are provisional until the month is over
 
@@ -6240,6 +6275,7 @@ function setTabLoading(containerId, on) {
       r.overCap = r.combinedRaw > INCENTIVE_CAP;
     });
 
+    incFor = incMonth;
     incResults = Object.values(results).sort((a,b)=> b.capped - a.capped || b.pendingSar - a.pendingSar || b.combinedRaw - a.combinedRaw || a.name.localeCompare(b.name));
     renderIncentives();
   }
@@ -6518,23 +6554,6 @@ function setTabLoading(containerId, on) {
       g("inc-modal").classList.add("hidden");
       if (g("inc-month").value === month) loadIncentives();
     } catch(e){ console.error("inc save:", e); err.textContent = "Could not save (check incentives write rules)."; err.classList.remove("hidden"); }
-  }
-
-  function exportIncentives() {
-    if (!incResults.length) return;
-    const lines = [["Babysitter","Partner / agency","Visits","Attended","Absent","No show","Sick leave","Past visits still Pending","On time","Late","Attended hours","Conversions (earned)","Conversions (pending)","Performance","Excluded","Earned SAR","Pending SAR","Payable (capped)","Needs documentation","Month"]];
-    incResults.forEach(r => {
-      const tag = c => c.label + " (" + c.sar + (c.documented?"":", NEEDS DOC") + ")";
-      const earned = r.conv.filter(c=>c.earned).map(tag).join("; ");
-      const pending = r.conv.filter(c=>!c.earned).map(tag).join("; ");
-      const perf = r.perf.map(p=>p.label+" ("+(p.blocked ? "0, " + p.blocked : p.sar+(p.documented?"":", NEEDS DOC"))+")").join("; ");
-      const s = r.stats || {}, excl = (r.exclusions || []).map(x => x.award + ": " + x.reason).join("; ");
-      lines.push([r.name, agencyDisplay(r.agency)||"", s.orders||0, s.attended||0, s.absent||0, s.noshow||0, s.sick||0, s.pendingPast||0, s.onTime||0, s.delayed||0, Math.round((s.hours||0)*10)/10, earned, pending, perf, excl, r.earnedSar, r.pendingSar, r.capped, r.undoc, incMonth]);
-    });
-    const esc = v => { v=String(v??""); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
-    const csv = lines.map(r=>r.map(esc).join(",")).join("\n");
-    const blob = new Blob([csv], {type:"text/csv"}); const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href=url; a.download="valeo-incentives-"+incMonth+".csv"; a.click(); URL.revokeObjectURL(url);
   }
 
   { const b=document.getElementById("inc-month"); if(b) b.addEventListener("change", loadIncentives); }
@@ -9025,6 +9044,7 @@ function setTabLoading(containerId, on) {
     if (mode !== "chats" && viewMode === "chats") { if (chatMsgsUnsub) { chatMsgsUnsub(); chatMsgsUnsub = null; } try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
     // Tickets + New Orders are for admins and homecare partners only — never support.
     if (currentRole === "support" && mode === "tickets") mode = "day";                             // support: tickets stay admin/homecare only
+    if (mode !== "revenue") revAfter.clear();   // left before it loaded: don't surprise anyone with a file later
     viewMode = mode; document.querySelectorAll(".view-btn[data-view]").forEach(b => b.setAttribute("data-active", b.getAttribute("data-view")===mode?"true":"false")); renderGrid(); scheduleFitTabs();
     // keep mobile drawer + bottom nav in sync, and close the drawer after choosing
     document.querySelectorAll("#m-drawer-links .m-drawer-link[data-view], #m-bottomnav .m-nav-item[data-view]").forEach(b => b.setAttribute("data-active", b.getAttribute("data-view")===mode?"true":"false"));
@@ -9288,13 +9308,13 @@ function setTabLoading(containerId, on) {
   }
   function closeMenus() { document.querySelectorAll("details").forEach(d => d.removeAttribute("open")); }
   document.getElementById("export-menu").addEventListener("toggle", e => { const x = e.currentTarget.querySelector(":scope > div"); x.style.left = x.style.right = ""; if (e.currentTarget.open && x.getBoundingClientRect().right > innerWidth - 8) { x.style.left = "auto"; x.style.right = "0"; } });   // near the right edge: open towards the left
-  document.getElementById("exp-view").addEventListener("click", () => { closeMenus(); exportViewCSV(); });
-  document.getElementById("exp-exceptions").addEventListener("click", () => { closeMenus(); exportExceptionsCSV(); });
+  document.getElementById("exp-view").addEventListener("click", () => { closeMenus(); exportView(); });
+  document.getElementById("exp-exceptions").addEventListener("click", () => { closeMenus(); exportExceptions(); });
   document.getElementById("exp-compliance").addEventListener("click", () => { closeMenus(); exportComplianceCSV(); });
-  document.getElementById("rev-invoice-btn").addEventListener("click", openInvoice);
-  document.getElementById("exp-invoice").addEventListener("click", () => { closeMenus(); if (viewMode === "revenue") openInvoice(); else { invAfterLoad = true; setView("revenue"); } });
-  document.getElementById("exp-invoicing").addEventListener("click", () => { closeMenus(); exportInvoicingCSV(); });
-  document.getElementById("exp-pnl").addEventListener("click", () => { closeMenus(); exportPnlCSV(); });
+  document.getElementById("rev-invoice-btn").addEventListener("click", () => withRevenue(openInvoice));
+  document.getElementById("exp-invoice").addEventListener("click", () => { closeMenus(); withRevenue(openInvoice); });
+  document.getElementById("exp-invoicing").addEventListener("click", () => { closeMenus(); withRevenue(exportTimesheet); });
+  document.getElementById("exp-pnl").addEventListener("click", () => { closeMenus(); withRevenue(exportPnl); });
   document.getElementById("exp-summary").addEventListener("click", () => { closeMenus(); openSummary(); });
   document.getElementById("summary-modal").addEventListener("click", e => { if (e.target.id === "summary-modal") closeSummary(); });
 
@@ -9394,19 +9414,212 @@ function setTabLoading(containerId, on) {
   document.getElementById("theme-toggle").addEventListener("click", () => { theme = document.body.classList.contains("dark") ? "light" : "dark"; applyTheme(theme); });
   document.getElementById("sync-btn").addEventListener("click", triggerSync);
 
-  // ---------- EXPORT ----------
-  function rowsFor(bookings) {
-    return bookings.map(b => {
-      const d = b.data, start = parseSlotDateTime(d), dur = durationMin(d);
-      const end = start ? new Date(start.getTime()+dur*60000) : null;
-      const hm = t => t ? String(t.getUTCHours()).padStart(2,"0")+":"+String(t.getUTCMinutes()).padStart(2,"0") : "";
-      const nurse = fieldVal(d,FIELD.nurseName)||"";
-      return { "Date":start?dateKey(start):"", "Start":hm(start), "End":hm(end), "Hours":Math.round(dur/60*100)/100,
-        "Nurse":nurse?displayName(nurse):"", "Engagement":engagementOf(nurse),
-        "Customer":fieldVal(d,FIELD.customer)||"", "B2B Partner":fieldVal(d,FIELD.b2bPartner)||"", "City":fieldVal(d,FIELD.city)||"", "Home Care":fieldVal(d,FIELD.homecare)||homeCareOf(nurse)||"", "Package":fieldVal(d,FIELD.pkg)||"", "Booking Type":fieldVal(d,FIELD.bookingType)||"", "Status":effStatus(d),
-        "Updated At":d.statusUpdatedAt||"", "Order ID":b.id };
-    });
+  // ---------- EXPORTS (Excel, in the same navy and gold template as the invoices) ----------
+  // Each export only says what's in it: a heading, columns and rows. xlReport() draws it; if the Excel library can't load, the same rows
+  // still come out as a plain CSV. The compliance report further down is on hold and stays the CSV it was.
+  //   Column: k key · t heading · w width · y type · f row formula · sum (true, or [formula, value]) · wrap · hot (shade amber) · bad (amber text)
+  //   Types:  d date · h time · s date and time (KSA) · o order number · n number · c count · m money · p percent · none = text
+  const XL_FMT = { d: "dd mmm yyyy", h: "hh:mm", s: "dd mmm yyyy hh:mm", o: "0", n: "General", c: "#,##0", m: "#,##0.00;[Red]-#,##0.00", p: "0.0%" };
+  const xlNum = c => !!c.y && "ncmp".includes(c.y), xlRows = R => R.groups ? R.groups.flatMap(G => G.rows) : R.rows;
+  const xlDay = k => { const d = new Date(k + "T00:00:00Z"); return isNaN(d) ? k : d; }, xlStamp = v => { const ms = _tsMs(v); return ms ? new Date(ms + TZ_OFFSET_MS) : null; };   // KSA wall clock
+  const xlTests = v => invTxt(v).replace(/\s*,\s*/g, ", "), xlSlug = t => String(t).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, ""), xlCount = (n, u) => `${n.toLocaleString("en-US")} ${u[n === 1 ? 0 : 1]}`;
+  const xlPartner = (d, nurse) => { const h = fieldVal(d, FIELD.homecare) || homeCareOf(nurse) || ""; return catMajor === "medical" ? invTxt(h) : agencyDisplay(h); };   // the names used on the dashboard
+  function xlSpan(a, b) {   // "10 September 2026" · "7 to 13 September 2026" · "28 September to 4 October 2026"
+    const f = (k, o) => new Date(k + "T00:00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...o }), dm = { day: "numeric", month: "long" }, full = { ...dm, year: "numeric" };
+    if (!a || !b || a === b) return a ? f(a, full) : "";
+    return f(a, a.slice(0, 7) === b.slice(0, 7) ? { day: "numeric" } : a.slice(0, 4) === b.slice(0, 4) ? dm : full) + " to " + f(b, full);
   }
+  // The second heading line: "Babysitting · September 2026 · only Golden Care, Riyadh". A filtered file always says so.
+  function xlLine(period, byStatus) {
+    const med = catMajor === "medical", sub = med && catSub ? ` (${document.getElementById("cat-sub").selectedOptions[0].textContent})` : "";
+    const only = [hcFilter && agencyDisplay(hcFilter), cityFilter, pkgFilter, b2bFilter, engFilter, searchText && `"${searchText}"`, labFilter && labFilterOn() && (labFilter === "*" ? "lab orders" : labFilter),
+      byStatus && activeStatuses.size < KNOWN_STATUSES.size && [...KNOWN_STATUSES].filter(s => activeStatuses.has(s)).join(" + ")].filter(Boolean);
+    return [(med ? "Medical" : "Babysitting") + sub, period, only.length ? "only " + only.join(", ") : ""].filter(Boolean).join("  ·  ");
+  }
+  function xlTotals(cols, rows) {   // Excel gets formulas; these are their saved results
+    const t = {}; cols.forEach(c => { if (c.sum === true) t[c.k] = r2(rows.reduce((a, x) => a + (Number(x[c.k]) || 0), 0)); });
+    cols.forEach(c => { if (Array.isArray(c.sum)) t[c.k] = c.sum[1](t); }); return t;
+  }
+
+  // The rows: one filterable list, or groups with a subtotal each. The total follows the filters used in Excel.
+  function xlSheet(K, R) {
+    const { wb, argb, fill, thin, med, box, F, L } = K, cols = R.cols, n = cols.length, idx = k => L(cols.findIndex(c => c.k === k) + 1), first = 5;
+    const ws = wb.addWorksheet(K.sheetName(R.name), { properties: { tabColor: argb(INV_NAVY) } }); let r = first;
+    cols.forEach((c, i) => { ws.getColumn(i + 1).width = c.w; });
+    K.banner(ws, n, R.title, R.line, true); K.head(ws, 4, cols.map(c => [c.t, xlNum(c)])); if (R.headHeight) ws.getRow(4).height = R.headHeight;
+    if (!R.groups) cols.forEach((c, i) => { if (xlNum(c)) { const x = ws.getCell(4, i + 1); x.alignment = { ...x.alignment, indent: 2 }; } });   // room for the filter button
+    ws.pageSetup.printTitlesRow = "1:4"; ws.views = [{ state: "frozen", ySplit: 4, showGridLines: false }];
+    const plain = F({ size: 10.5 }), bad = F({ size: 10.5, bold: true, color: argb("B45309") }), amber = fill(INV_AMBER), align = cols.map(c => ({ vertical: "middle", horizontal: xlNum(c) ? "right" : "left", wrapText: !!c.wrap, indent: 1 }));
+    const put = x => { const W = ws.getRow(r), at = k => idx(k) + r;
+      cols.forEach((c, i) => { const cell = W.getCell(i + 1), v = x[c.k], none = v == null || v === "", f = !none && c.f ? c.f(at, x) : null;
+        cell.value = none ? null : f ? { formula: f, result: v } : v; cell.numFmt = XL_FMT[c.y] || "General"; cell.font = c.bad && c.bad(x) ? bad : plain; cell.border = box; cell.alignment = align[i]; if (c.hot && c.hot(x)) cell.fill = amber; }); r++; };
+    const total = (label, from, rows, big) => { const W = ws.getRow(r), t = xlTotals(cols, rows), at = k => idx(k) + r, to = r - 1; W.height = big ? 24 : 19;
+      cols.forEach((c, i) => { const cell = W.getCell(i + 1), l = L(i + 1); cell.fill = fill(big ? INV_NAVY : INV_SOFT); cell.font = F({ bold: true, size: big ? 12 : 11, color: argb(big ? INV_GOLD : INV_NAVY) });
+        cell.border = big ? { top: med, bottom: med } : { top: thin, bottom: med }; cell.alignment = { vertical: "middle", horizontal: xlNum(c) ? "right" : "left", indent: 1 };
+        if (c.sum) { cell.value = { formula: c.sum === true ? `SUBTOTAL(9,${l}${from}:${l}${to})` : c.sum[0](at), result: t[c.k] }; cell.numFmt = c.y === "m" ? K.TOTAL : XL_FMT[c.y]; } });
+      W.getCell(1).value = label; r++; };
+    if (R.groups) R.groups.forEach(G => { ws.mergeCells(r, 1, r, n); for (let c = 1; c <= n; c++) { const x = ws.getCell(r, c); x.fill = fill(INV_GOLD); x.font = F({ bold: true, size: 12 }); x.border = { top: thin, bottom: thin }; x.alignment = { horizontal: "left", vertical: "middle", indent: 1 }; }
+      ws.getCell(r, 1).value = G.label; ws.getRow(r).height = 21; r++; const from = r; G.rows.forEach(put); total("Subtotal", from, G.rows); });
+    else { R.rows.forEach(put); ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: r - 1, column: n } }; }
+    const all = xlRows(R), seen = `SUBTOTAL(103,${idx(R.id)}${first}:${idx(R.id)}${r - 1})`;
+    total(R.groups ? "Total: " + xlCount(all.length, R.units) : { formula: `"Total: "&TEXT(${seen},"#,##0")&IF(${seen}=1," ${R.units[0]}"," ${R.units[1]}")`, result: "Total: " + xlCount(all.length, R.units) }, first, all, true);
+    if (!R.summary) xlNotes(K, ws, r + 1, n, R.notes);
+  }
+  function xlNotes(K, ws, r, n, notes) {
+    (notes || []).filter(Boolean).forEach(t => { ws.mergeCells(r, 1, r, n); const c = ws.getCell(r, 1); c.value = t; c.font = K.F({ size: 10, italic: true, color: K.argb("69738A") }); c.alignment = { wrapText: true, vertical: "top" }; r++; });
+  }
+  // The first sheet of a P&L: the headline figures, then the same figures per partner, service or lab. A long list (per babysitter) gets its own sheet.
+  // All of it is worked out from the rows sheet, so a correction made there in Excel flows through.
+  function xlSummary(K, R) {
+    const { wb, argb, fill, thin, med, box, F, L } = K, S = R.summary, sums = R.cols.filter(c => c.sum), n = 2 + sums.length, col = k => L(R.cols.findIndex(c => c.k === k) + 1), rng = k => `'${R.name}'!$${col(k)}$5:$${col(k)}$${4 + R.rows.length}`, unit = R.units[1][0].toUpperCase() + R.units[1].slice(1);
+    let ws, r; const sheet = (name, title, tab) => { ws = wb.addWorksheet(K.sheetName(name), { properties: { tabColor: argb(tab) } }); for (let i = 1; i <= n; i++) ws.getColumn(i).width = i === 1 ? 34 : 19; K.banner(ws, n, title, R.line, true); };
+    const put = (c, v, f, y, big) => { const x = ws.getCell(r, c); x.value = f ? { formula: f, result: v } : v; x.numFmt = XL_FMT[y] || "General"; x.border = box; x.alignment = { horizontal: y ? "right" : "left", vertical: "middle", wrapText: !y, indent: 1 }; x.font = F({ bold: !y || !!big, size: big || 11 }); return x; };
+    const title = t => { const c = ws.getCell(r, 1); c.value = t; c.font = F({ bold: true, size: 13 }); ws.getRow(r).height = 22; r++; };
+    const table = (key, heading) => {
+      const G = new Map(); R.rows.forEach(x => { const g = String(x[key] || "").toLowerCase(); if (!g) return; if (!G.has(g)) G.set(g, []); G.get(g).push(x); });   // SUMIF ignores capitals, so this does too
+      const lines = [...G.values()].map(rows => ({ g: rows[0][key], n: rows.length, rows, t: xlTotals(R.cols, rows) })).sort((a, b) => b.t[S.sort] - a.t[S.sort] || a.g.localeCompare(b.g));
+      K.head(ws, r, [[heading], [unit, true], ...sums.map(c => [c.t, true])]); r++; const from = r, at = k => L(3 + sums.findIndex(c => c.k === k)) + r;
+      lines.forEach(x => { const lit = /[*?~]|^[<>=]/.test(x.g);   // characters SUMIF would read as a pattern
+        put(1, x.g); put(2, x.n, lit ? null : `COUNTIF(${rng(key)},$A${r})`, "c"); sums.forEach((c, i) => put(3 + i, x.t[c.k], c.sum !== true ? c.sum[0](at) : lit ? null : `SUMIF(${rng(key)},$A${r},${rng(c.k)})`, c.y)); r++; });
+      const rows = lines.flatMap(x => x.rows), T = xlTotals(R.cols, rows);
+      ["Total", rows.length, ...sums.map(c => T[c.k])].forEach((v, i) => { const x = ws.getCell(r, i + 1), l = L(i + 1), c = sums[i - 2]; x.value = !i ? v : { formula: c && c.sum !== true ? c.sum[0](at) : `SUM(${l}${from}:${l}${r - 1})`, result: v };
+        x.fill = fill(INV_NAVY); x.font = F({ bold: true, size: 12, color: argb(INV_GOLD) }); x.border = { top: med, bottom: med }; x.alignment = { horizontal: i ? "right" : "left", vertical: "middle", indent: 1 }; x.numFmt = !c ? XL_FMT.c : c.y === "m" ? K.TOTAL : XL_FMT[c.y]; });
+      ws.getRow(r).height = 24; r += 2; };
+    // The headline figures
+    sheet("Summary", R.title, INV_GOLD); r = 5; title("Overview");
+    const t = xlTotals(R.cols, R.rows), where = {}, over = (label, y, v, f, big) => { const a = put(1, label); a.fill = fill(INV_NAVY); a.font = F({ bold: true, color: argb(INV_GOLD) }); const b = put(2, v, f, y, big ? 14 : 12); if (big) b.fill = fill(INV_GOLD); ws.getRow(r).height = big ? 26 : 20; r++; };
+    over(unit, "c", R.rows.length, `COUNTA(${rng(R.id)})`); (S.top || []).forEach(([label, y, v, f]) => over(label, y, v, f(rng)));
+    sums.forEach(c => { where[c.k] = "B" + r; over(c.t, c.y, t[c.k], c.sum === true ? `SUM(${rng(c.k)})` : c.sum[0](k => where[k]), c.k === S.big); });
+    (S.more || []).forEach(([label, y, v, f]) => over(label, y, v, f ? f(rng, where, r) : null)); r++;
+    const by = S.by.filter(b => R.rows.some(x => x[b.key]));
+    by.filter(b => !b.own).forEach(b => { title(b.name); table(b.key, b.heading); }); xlNotes(K, ws, r, n, R.notes);
+    by.filter(b => b.own).forEach(b => { sheet(b.name, R.title + b.name.replace("By", " by"), INV_NAVY); r = 4; table(b.key, b.heading); ws.pageSetup.printTitlesRow = "1:4"; ws.views = [{ state: "frozen", ySplit: 4, showGridLines: false }]; });
+  }
+  async function xlReport(R) { const K = await xlKit(R.ref); if (R.summary) xlSummary(K, R); xlSheet(K, R); await K.save(R.file); }
+  function xlCSV(R) {
+    const p2 = v => String(v).padStart(2, "0"), show = (c, v) => v == null ? "" : v instanceof Date ? v.toISOString().slice(0, c.y === "s" ? 16 : 10).replace("T", " ") : c.y === "h" ? p2(Math.floor(Math.round(v * 1440) / 60)) + ":" + p2(Math.round(v * 1440) % 60) : c.y === "p" && v !== "" ? Math.round(v * 1000) / 10 + "%" : v;
+    return "\ufeff" + toCSV(xlRows(R).map(x => Object.fromEntries(R.cols.map(c => [c.t, show(c, x[c.k])]))));
+  }
+  // One file at a time, in the order they were asked for. Pressing the same export again while it's being made does nothing.
+  const xlDoing = new Set(); let xlQueue = Promise.resolve();
+  function xlExport(R) {
+    if (xlDoing.has(R.file)) return xlQueue; xlDoing.add(R.file);
+    const say = (icon, title, body) => { document.querySelectorAll("#chat-toasts .chat-toast").forEach(t => { if (t.dataset.key === "xl") t.remove(); }); if (title) chatToast({ key: "xl", icon, title, body, always: true }); };
+    return xlQueue = xlQueue.then(async () => {
+      say("📄", "Preparing the Excel file…", R.title + " · " + R.line); await new Promise(res => setTimeout(res, 40));   // let the message show before the work starts
+      try { await xlReport(R); say(); }
+      catch (e) { console.warn("excel export:", e); downloadFile(R.file + ".csv", xlCSV(R)); say("⚠️", "Saved as a plain CSV instead", "The Excel template couldn't load. Check your connection, then export again."); }
+    }).catch(e => { console.warn("export:", e); say("⚠️", "Couldn't make the file", "Reload the page and try again."); }).finally(() => xlDoing.delete(R.file));
+  }
+
+  // The dates on screen. A long range is exported whole, even past the 120 days the calendar can draw.
+  function xlDates() {
+    const ks = currentDayKeys(), long = ["range", "utilisation", "compliance"].includes(viewMode); if (!ks.length) return null;
+    const from = ks[0], to = long ? rangeTo.value : ks[ks.length - 1], many = to !== from;
+    return { text: xlSpan(from, to), ref: from + (many ? "-TO-" + to.slice(from.slice(0, 4) === to.slice(0, 4) ? 5 : 0) : ""), file: from + (many ? "_to_" + to : ""), rows: allBookings.filter(b => { const k = bDateKey(b); return k && k >= from && k <= to && passNonStatus(b); }) };
+  }
+
+  // ---- What's on the calendar right now ----
+  function exportView() {
+    const D = xlDates(), bk = (D ? D.rows : []).filter(passStatus).sort((a,b) => (parseSlotDateTime(a.data)||0) - (parseSlotDateTime(b.data)||0));
+    if (!bk.length) { alert("Nothing to export for the current view."); return; }
+    const medical = catMajor === "medical", hm = t => t ? (t.getUTCHours() * 60 + t.getUTCMinutes()) / 1440 : null;
+    const rows = bk.map(b => { const d = b.data, start = parseSlotDateTime(d), dur = durationMin(d), nurse = fieldVal(d, FIELD.nurseName) || "", txt = k => invTxt(fieldVal(d, FIELD[k]));
+      return { date: start ? xlDay(dateKey(start)) : null, oid: invOid(revOid(b)), start: hm(start), end: hm(start && new Date(start.getTime() + dur * 60000)), hours: r2(dur / 60), nurse: nurse ? displayName(nurse) : "", eng: nurse ? engagementOf(nurse) : "",
+        client: txt("customer"), b2b: txt("b2bPartner"), city: txt("city"), partner: xlPartner(d, nurse), pkg: medical ? xlTests(txt("pkg")) : txt("pkg"), type: txt("bookingType"), status: effStatus(d), upd: xlStamp(d.statusUpdatedAt) }; });
+    return xlExport({ title: "Bookings", name: "Bookings", line: xlLine(D.text, true), ref: `KSA-${D.ref}-BOOKINGS${medical ? "-MED" : ""}`, file: `Valeo_Bookings_${medical ? "medical" : "babysitting"}_${D.file}`, id: "oid", units: ["booking", "bookings"], rows,
+      cols: [{ k: "date", t: "Date", w: 14, y: "d" }, { k: "oid", t: "Child order ID", w: 17, y: "o" }, { k: "start", t: "Start", w: 10, y: "h" }, { k: "end", t: "End", w: 10, y: "h" }, { k: "hours", t: "Hours", w: 11, y: "n", sum: true }, { k: "nurse", t: medical ? "Nurse" : "Babysitter", w: 26, wrap: 1 }, { k: "eng", t: "Engagement", w: 16 },
+        { k: "client", t: "Client", w: 26, wrap: 1 }, { k: "b2b", t: "B2B partner", w: 24, wrap: 1 }, { k: "city", t: "City", w: 13 }, { k: "partner", t: "Partner", w: 20, wrap: 1 }, { k: "pkg", t: "Package", w: 34, wrap: 1 }, { k: "type", t: "Booking type", w: 16, wrap: 1 },
+        { k: "status", t: "Status", w: 13, bad: x => EXCEPTION_STATUSES.has(x.status) }, { k: "upd", t: "Status updated (KSA)", w: 19, y: "s" }] });
+  }
+
+  // ---- Exceptions for invoicing: every Sick Leave / No Show / Absent in the current dates, with who marked it and when ----
+  const EXCEPTION_STATUSES = new Set(["Sick Leave", "No Show", "Absent"]);
+  function exportExceptions() {
+    const D = xlDates(), scope = (D ? D.rows : [])
+      .filter(b => EXCEPTION_STATUSES.has(effStatus(b.data)))
+      .sort((a,b) => (parseSlotDateTime(a.data)||0) - (parseSlotDateTime(b.data)||0));
+    if (!scope.length) { alert("No Sick Leave / No Show / Absent records in the current date range.\n\nTip: switch to Range view and widen the dates to cover the invoicing period."); return; }
+    const medical = catMajor === "medical";
+    const rows = scope.map(b => { const d = b.data, start = parseSlotDateTime(d), nurse = fieldVal(d, FIELD.nurseName) || "", txt = k => invTxt(fieldVal(d, FIELD[k]));
+      const hist = Array.isArray(d.statusHistory) ? d.statusHistory : [], last = [...hist].reverse().find(h => h && EXCEPTION_STATUSES.has(h.status)) || {};   // the last time it was marked on the dashboard
+      return { date: start ? xlDay(dateKey(start)) : null, oid: invOid(revOid(b)), slot: txt("slotTime"), hours: r2(durationMin(d) / 60), nurse: nurse ? displayName(nurse) : "", status: effStatus(d), partner: xlPartner(d, nurse), b2b: txt("b2bPartner"), city: txt("city"), pkg: txt("pkg"),
+        by: d.adminStatusBy || last.by || "", at: xlStamp(d.adminStatusAt || last.at || d.statusUpdatedAt) }; });
+    const kinds = [...EXCEPTION_STATUSES].map(s => [s, rows.filter(x => x.status === s).length]).filter(k => k[1]).map(([s, c]) => `${s}: ${c}`).join("  ·  ");
+    return xlExport({ title: "Exceptions for invoicing", name: "Exceptions", line: xlLine(D.text), ref: `KSA-${D.ref}-EXCEPTIONS${medical ? "-MED" : ""}`, file: `Valeo_Exceptions_${medical ? "medical" : "babysitting"}_${D.file}`, id: "oid", units: ["exception", "exceptions"], rows, notes: [kinds, !medical && "Absent, sick leave and no show visits bill 0 hours."],
+      cols: [{ k: "date", t: "Date", w: 14, y: "d" }, { k: "oid", t: "Child order ID", w: 17, y: "o" }, { k: "slot", t: "Slot time", w: 14 }, { k: "hours", t: "Hours", w: 11, y: "n", sum: true }, { k: "nurse", t: medical ? "Nurse" : "Babysitter", w: 26, wrap: 1 }, { k: "status", t: "Status", w: 13, bad: () => true },
+        { k: "partner", t: "Partner", w: 20, wrap: 1 }, { k: "b2b", t: "B2B partner", w: 24, wrap: 1 }, { k: "city", t: "City", w: 13 }, { k: "pkg", t: "Package", w: 34, wrap: 1 }, { k: "by", t: "Marked by", w: 28, wrap: 1 }, { k: "at", t: "Marked at (KSA)", w: 19, y: "s" }] });
+  }
+
+  // ---- P&L and invoicing timesheet: the month open in the Revenue tab, corrections included (main admins only: cost, revenue, margin) ----
+  const XL_MARGIN = { k: "margin", t: "Margin (SAR)", w: 17, y: "m", f: a => `${a("rev")}-${a("cost")}`, sum: [a => `${a("rev")}-${a("cost")}`, t => r2(t.rev - t.cost)] };
+  const xlPct = (top, base) => ({ k: "pct", t: "Margin %", w: 13, y: "p", f: a => `${a(top)}/${a(base)}`, sum: [a => `IF(${a(base)}=0,"",${a(top)}/${a(base)})`, t => t[base] ? t[top] / t[base] : ""] });
+  const xlService = d => { const v = subcategoryOf(d), o = [...document.getElementById("cat-sub").options].find(x => x.value && x.value === v); return o ? o.textContent : v; };   // the words of the medical filter
+  // A medical order's money, the same way in both files
+  const xlMedical = r => ({ gross: r.price == null ? null : r2(r.price), lab$: r2(r.labCost), hc$: r2(r.hcCharge), cost: r2((r.labCost || 0) + (r.hcCharge || 0)), net: r.price == null ? null : r2(r.revenue), noLab: !!r.missingLab, noHc: !!r.missingHc });
+  const XL_MED_MONEY = [{ k: "gross", t: "Gross (SAR)", w: 16, y: "m", sum: true, hot: x => x.gross == null }, { k: "lab$", t: "Lab cost (SAR)", w: 18, y: "m", sum: true, hot: x => x.noLab }, { k: "hc$", t: "Homecare (SAR)", w: 19, y: "m", sum: true, hot: x => x.noHc },
+    { k: "cost", t: "Total cost (SAR)", w: 16, y: "m", f: a => `${a("lab$")}+${a("hc$")}`, sum: true }, { k: "net", t: "Net revenue (SAR)", w: 16, y: "m", f: a => `${a("gross")}-${a("cost")}`, sum: true }];
+  const xlRevNotes = (rows, medical) => { const gaps = rows.filter(r => medical ? r.missingLab || r.missingHc || r.price == null : r.revenue == null).length, flags = rows.filter(r => r.review).length, u = medical ? ["order", "orders"] : ["visit", "visits"];
+    return [medical ? "Net revenue = gross price less the lab cost and the homecare charge (with any extra cost or penalty)." : "Cost = billable hours × the agreed rate for attended visits, less any penalty hours, plus any extra cost. Margin = revenue less cost.", "Internal copy: shows revenue and margin. Don't send it to a partner.",
+      gaps && `${xlCount(gaps, u)} still missing a ${medical ? "cost or price" : "price"} (shaded amber), so the totals will change.`, flags && `${xlCount(flags, u)} still flagged for review on the dashboard.`, revSkipInactive && "Visits by deactivated babysitters are left out.",
+      revEditsState === "error" && "Corrections made on the dashboard couldn't be loaded, so they aren't in this file."]; };
+  function xlRevenue() {   // the rows of the month, or a message when there are none
+    if (!isAdmin) return null;
+    const mk = document.getElementById("rev-month").value, rows = revenueRows();
+    if (!rows.length) { alert(`Nothing in ${invMonth(mk)} to export. Pick another month in the Revenue tab.`); return null; }
+    const medical = catMajor === "medical", lab = labFilter && labFilterOn() ? (labFilter === "*" ? "all-labs" : xlSlug(labFilter)) : "";
+    return { mk, rows, medical, file: k => `Valeo_${k}_${medical ? "medical" : "babysitting"}${lab ? "_" + lab : ""}_${mk}`, ref: k => `KSA-${mk}-${medical ? "MED-" : ""}${lab ? lab.toUpperCase() + "-" : ""}${k}`, line: xlLine(invMonth(mk)) };
+  }
+  function exportPnl() {
+    const X = xlRevenue(); if (!X) return; const { medical, mk } = X;
+    const rows = X.rows.map(r => ({ date: xlDay(r.date), oid: invOid(r.oid), client: invTxt(r.client), pkg: medical ? xlTests(r.pkg) : invTxt(r.pkg), city: invTxt(r.city), nurse: invTxt(r.nurse) || "Unassigned", partner: invPartnerOf(r), flag: r.review ? "Yes" : "",
+      ...(medical ? { ...xlMedical(r), svc: xlService(r.d) || "Other", lab: r.isLab ? invLabOf(r) : "", from: r.missingLab ? "" : ({ order: "Order", sheet: "Cost sheet", typed: "Typed in" })[r.labSrc] || "", miss: [r.missingLab && "Lab", r.missingHc && "Homecare"].filter(Boolean).join(" and ") }
+        : { status: effStatus(r.d), hours: r.billable || 0, rev: r.revenue == null ? null : r2(r.revenue), cost: r2(r.cost) }) })).sort((a, b) => a.date - b.date || String(a.oid).localeCompare(String(b.oid), "en", { numeric: true }));
+    rows.forEach(x => { if (!medical) x.margin = x.rev == null ? null : r2(x.rev - x.cost); const [top, base] = medical ? [x.net, x.gross] : [x.margin, x.rev]; x.pct = base ? top / base : null; });
+    const last = prevMonthRevenue(mk), now = xlTotals([{ k: medical ? "net" : "rev", sum: true }], rows)[medical ? "net" : "rev"], [y, m] = mk.split("-").map(Number), was = invMonth(dateKey(new Date(Date.UTC(y, m - 2, 1))).slice(0, 7));
+    const more = last.any && last.rev ? [[(medical ? "Net revenue in " : "Revenue in ") + was, "m", r2(last.rev)], ["Change", "p", (now - r2(last.rev)) / Math.abs(r2(last.rev)), (rng, w, r) => `(${w[medical ? "net" : "rev"]}-B${r - 1})/ABS(B${r - 1})`]] : [];
+    const id = [{ k: "date", t: "Date", w: 14, y: "d" }, { k: "oid", t: "Child order ID", w: 17, y: "o" }], count = (k, v) => rng => `COUNTIF(${rng(k)},"${v}")`, tally = (k, v) => rows.filter(x => x[k] === v).length;
+    return xlExport({ title: "Profit & loss", line: X.line, ref: X.ref("PNL"), file: X.file("PnL"), id: "oid", rows, notes: xlRevNotes(X.rows, medical), ...(medical ? { name: "Orders", units: ["order", "orders"],
+        cols: [...id, { k: "client", t: "Client", w: 24, wrap: 1 }, { k: "svc", t: "Service", w: 16, wrap: 1 }, { k: "pkg", t: "Package / test", w: 34, wrap: 1 }, { k: "partner", t: "Homecare partner", w: 22, wrap: 1 }, { k: "lab", t: "Lab", w: 16, wrap: 1 }, XL_MED_MONEY[0], XL_MED_MONEY[1], { k: "from", t: "Lab cost from", w: 14 }, ...XL_MED_MONEY.slice(2), xlPct("net", "gross"), { k: "miss", t: "Missing cost", w: 14, bad: () => true, wrap: 1 }],
+        summary: { big: "net", sort: "gross", more: [["Missing a cost", "c", rows.filter(x => x.miss).length, rng => `COUNTA(${rng("miss")})`], ...more], by: [{ name: "By service", key: "svc", heading: "Service" }, { name: "By homecare partner", key: "partner", heading: "Partner" }, { name: "By lab", key: "lab", heading: "Lab" }] } }
+      : { name: "Visits", units: ["visit", "visits"],
+        cols: [...id, { k: "nurse", t: "Babysitter", w: 26, wrap: 1 }, { k: "client", t: "Client", w: 24, wrap: 1 }, { k: "pkg", t: "Package", w: 32, wrap: 1 }, { k: "partner", t: "Partner", w: 18, wrap: 1 }, { k: "city", t: "City", w: 13 }, { k: "status", t: "Status", w: 13, bad: x => x.status !== "Attended" }, { k: "hours", t: "Billable hours", w: 12, y: "n", sum: true },
+          { k: "rev", t: "Revenue (SAR)", w: 18, y: "m", sum: true, hot: x => x.rev == null }, { k: "cost", t: "Cost (SAR)", w: 16, y: "m", sum: true }, XL_MARGIN, xlPct("margin", "rev"), { k: "flag", t: "Needs review", w: 12, bad: () => true }],
+        summary: { big: "margin", sort: "rev", top: [["Attended", "c", tally("status", "Attended"), count("status", "Attended")]], more: [["Needs review", "c", tally("flag", "Yes"), count("flag", "Yes")], ...more], by: [{ name: "By partner", key: "partner", heading: "Partner" }, { name: "By babysitter", key: "nurse", heading: "Babysitter", own: true }] } }) });
+  }
+  function exportTimesheet() {
+    const X = xlRevenue(); if (!X) return; const { medical } = X, G = new Map();
+    X.rows.forEach(r => { const nurse = invTxt(r.nurse) || (medical ? "No nurse assigned" : "Unassigned"), why = String((r.edit && r.edit.why) || (!medical && r.penaltyReason) || "").trim(), extra = r.extra ? "Extra cost" : "", pen = !medical && r.penaltyHours ? `Penalty ${r.penaltyHours}h` : medical && r.deduct ? "Penalty" : "", adj = [pen, extra].filter(Boolean).join(" + ");
+      const x = { date: xlDay(r.date), oid: invOid(r.oid), client: invTxt(r.client), nurse, pkg: medical ? xlTests(r.pkg) : invTxt(r.pkg), city: invTxt(r.city), partner: invPartnerOf(r), flag: r.review ? "Yes" : "", status: medical ? INV_DONE[effStatus(r.d)] || effStatus(r.d) : r.status,
+        note: [!medical && r.isException ? r.status : "", adj + (adj && why ? ": " + why : "")].filter(Boolean).join(" · "),
+        ...(medical ? { ...xlMedical(r), svc: xlService(r.d), lab: r.isLab ? invLabOf(r) : "" } : { pkgH: r.pkgH, logH: r.logH, penH: r.penaltyHours || 0, hours: r.billable || 0, rate: r.edit && r.edit.cost != null ? null : r.rate, cost: r2(r.cost), list: r.list == null ? null : r2(r.list), rev: r.revenue == null ? null : r2(r.revenue), perH: r.revPerHour, margin: r.margin }) };
+      if (!G.has(nurse)) G.set(nurse, []); G.get(nurse).push(x); });
+    const groups = [...G].map(([g, rows]) => ({ rows, label: `${g}   ·   ${xlCount(rows.length, medical ? ["order", "orders"] : ["visit", "visits"])}${medical ? "" : `   ·   ${rows.filter(x => x.status === "Attended").length} attended`}` }));
+    const head = [{ k: "date", t: "Date", w: 14, y: "d" }, { k: "oid", t: "Child order ID", w: 17, y: "o" }, { k: "client", t: "Client", w: 22, wrap: 1 }, { k: "nurse", t: medical ? "Nurse" : "Babysitter", w: 24, wrap: 1 }], notes = { k: "note", t: "Exceptions and notes", w: 24, wrap: 1 }, tail = [{ k: "flag", t: "Needs review", w: 10, bad: () => true }, { k: "partner", t: "Partner", w: 18, wrap: 1 }, { k: "city", t: "City", w: 13 }];
+    return xlExport({ title: "Invoicing timesheet", name: "Timesheet", line: X.line, ref: X.ref("TIMESHEET"), file: X.file("Timesheet"), id: "oid", units: medical ? ["order", "orders"] : ["visit", "visits"], groups, notes: xlRevNotes(X.rows, medical), headHeight: medical ? 32 : 46,
+      cols: (medical ? [...head, { k: "svc", t: "Service", w: 16, wrap: 1 }, { k: "pkg", t: "Package / test", w: 32, wrap: 1 }, { k: "lab", t: "Lab", w: 16, wrap: 1 }, { k: "status", t: "Status", w: 15, bad: x => x.status !== "Completed" }, notes, ...XL_MED_MONEY, ...tail]
+        : [...head, { k: "pkg", t: "Package", w: 28, wrap: 1 }, { k: "pkgH", t: "Package hours", w: 10, y: "n" }, { k: "logH", t: "Logged hours", w: 10, y: "n" }, { k: "status", t: "Attendance", w: 13, bad: x => x.status !== "Attended" }, notes, { k: "penH", t: "Penalty hours", w: 10, y: "n", sum: true }, { k: "hours", t: "Billable hours", w: 10, y: "n", sum: true }, { k: "rate", t: "Agreed rate (SAR/h)", w: 10, y: "n" },
+          { k: "cost", t: "Cost (SAR)", w: 14, y: "m", sum: true, f: (a, x) => x.rate != null && x.hours && r2(x.hours * x.rate) === x.cost ? `ROUND(${a("hours")}*${a("rate")},2)` : null }, { k: "list", t: "List price (SAR)", w: 17, y: "m" }, { k: "rev", t: "Final price paid (SAR)", w: 14, y: "m", sum: true, hot: x => x.rev == null },
+          { k: "perH", t: "Revenue per hour (SAR)", w: 12, y: "m" }, { ...XL_MARGIN, w: 14 }, ...tail]) });
+  }
+
+  // ---- Incentives: the month open in that tab ----
+  function exportIncentives() {
+    if (incFor !== incMonth) { alert("Still calculating this month. Try again in a moment."); return; }
+    if (!incResults.length) { alert(`Nothing in ${invMonth(incMonth)} to export yet.`); return; }
+    const tag = (c, v) => `${c.label} (${v}${c.documented ? "" : ", needs documentation"})`, lines = l => l.join("\n");
+    const rows = incResults.map(r => { const s = r.stats || {};
+      return { name: r.name, partner: agencyDisplay(r.agency) || "", visits: s.orders || 0, att: s.attended || 0, abs: s.absent || 0, no: s.noshow || 0, sick: s.sick || 0, past: s.pendingPast || 0, on: s.onTime || 0, late: s.delayed || 0, hours: Math.round((s.hours || 0) * 10) / 10,
+        conv: lines(r.conv.filter(c => c.earned).map(c => tag(c, c.sar))), wait: lines(r.conv.filter(c => !c.earned).map(c => tag(c, c.sar))), perf: lines(r.perf.map(p => tag(p, p.blocked ? "0, " + p.blocked : p.sar))), excl: lines((r.exclusions || []).map(x => x.award + ": " + x.reason)),
+        earned: r.earnedSar, pend: r.pendingSar, pay: r.capped, undoc: r.undoc || 0 }; });
+    const num = (k, t, w) => ({ k, t, w, y: "n", sum: true }), long = (k, t, w) => ({ k, t, w, wrap: 1 });
+    return xlExport({ title: "Babysitter incentives", name: "Incentives", line: invMonth(incMonth), ref: `KSA-${incMonth}-INCENTIVES`, file: `Valeo_Incentives_${incMonth}`, id: "name", units: ["babysitter", "babysitters"], rows, headHeight: 46,
+      notes: [`Payable is capped at ${fmtSAR(INCENTIVE_CAP)} per babysitter: earned conversions plus performance bonuses. Pending conversions aren't included.`, !incMonthOver && "The month isn't over yet, so the automatic bonuses can still change."],
+      cols: [long("name", "Babysitter", 26), long("partner", "Partner", 18), num("visits", "Visits", 11), num("att", "Attended", 14), num("abs", "Absent", 12), num("no", "No show", 10), num("sick", "Sick leave", 10), num("past", "Past visits still pending", 14), num("on", "On time", 12), num("late", "Late", 10), num("hours", "Attended hours", 13),
+        long("conv", "Conversions earned", 34), long("wait", "Conversions pending", 34), long("perf", "Performance", 46), long("excl", "Excluded", 26), { k: "earned", t: "Earned (SAR)", w: 16, y: "m", sum: true }, { k: "pend", t: "Pending (SAR)", w: 17, y: "m", sum: true }, { k: "pay", t: "Payable, capped (SAR)", w: 18, y: "m", sum: true }, { ...num("undoc", "Needs documentation", 19), bad: x => x.undoc > 0 }] });
+  }
+
+  // Plain CSV: the compliance report, and the fallback above.
   function toCSV(rows) {
     if (!rows.length) return "";
     const cols = Object.keys(rows[0]); const esc = v => { v = String(v ?? ""); return /[",\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
@@ -9416,45 +9629,6 @@ function setTabLoading(containerId, on) {
     const blob = new Blob([text], { type:"text/csv;charset=utf-8;" }); const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-  function exportViewCSV() {
-    const bk = scopeNonStatus().filter(passStatus).sort((a,b) => (parseSlotDateTime(a.data)||0) - (parseSlotDateTime(b.data)||0));
-    if (!bk.length) { alert("Nothing to export for the current view."); return; }
-    const tag = viewMode === "day" ? datePicker.value : (viewMode === "week" ? "week_"+currentDayKeys()[0] : "range_"+rangeFrom.value+"_to_"+rangeTo.value);
-    downloadFile("bookings_"+tag+".csv", toCSV(rowsFor(bk)));
-  }
-
-  // Exceptions / invoicing export: every Sick Leave / No Show / Absent in the current
-  // date scope, with who marked it and when — the ledger finance needs for billing.
-  const EXCEPTION_STATUSES = new Set(["Sick Leave", "No Show", "Absent"]);
-  function exportExceptionsCSV() {
-    const scope = scopeNonStatus()
-      .filter(b => EXCEPTION_STATUSES.has(effStatus(b.data)))
-      .sort((a,b) => (parseSlotDateTime(a.data)||0) - (parseSlotDateTime(b.data)||0));
-    if (!scope.length) { alert("No Sick Leave / No Show / Absent records in the current date range.\n\nTip: switch to Range view and widen the dates to cover the invoicing period."); return; }
-    const rows = scope.map(b => {
-      const d = b.data, start = parseSlotDateTime(d), dur = durationMin(d);
-      const nurse = fieldVal(d, FIELD.nurseName) || "";
-      // Pull the last dashboard-marked history entry for who/when.
-      const hist = Array.isArray(d.statusHistory) ? d.statusHistory : [];
-      const last = [...hist].reverse().find(h => h && EXCEPTION_STATUSES.has(h.status)) || {};
-      return {
-        "Date": start ? dateKey(start) : "",
-        "Slot Time": fieldVal(d, FIELD.slotTime) || "",
-        "Hours": Math.round(dur/60*100)/100,
-        "Nurse": nurse ? displayName(nurse) : "",
-        "Status": effStatus(d),
-        "Home Care / Agency": fieldVal(d, FIELD.homecare) || homeCareOf(nurse) || "",
-        "B2B Partner": fieldVal(d, FIELD.b2bPartner) || "",
-        "City": fieldVal(d, FIELD.city) || "",
-        "Package": fieldVal(d, FIELD.pkg) || "",
-        "Marked By": d.adminStatusBy || last.by || "",
-        "Marked At": d.adminStatusAt ? fmtStamp(d.adminStatusAt) : (last.at ? fmtStamp(last.at) : (d.statusUpdatedAt ? fmtStamp(d.statusUpdatedAt) : "")),
-        "Order ID": b.id
-      };
-    });
-    const tag = viewMode === "day" ? datePicker.value : (viewMode === "week" ? "week_"+currentDayKeys()[0] : rangeFrom.value+"_to_"+rangeTo.value);
-    downloadFile("exceptions_"+tag+".csv", toCSV(rows));
   }
 
   // Compliance report: every booking in the current date scope with the full
@@ -9494,8 +9668,6 @@ function setTabLoading(containerId, on) {
     downloadFile("compliance_"+tag+".csv", toCSV(rows));
   }
 
-  // Invoicing timesheet: one row per visit for the selected month, with agency cost,
-  // client revenue, margin, exceptions, penalties and notes — subtotaled per babysitter.
   // Missing-cost diagnostic: aggregate exactly which combos are unresolved this month.
   function showMissingCosts() {
     const rows = revenueRows().filter(r => r.medical && (r.missingLab || r.missingHc));
@@ -9546,117 +9718,9 @@ function setTabLoading(containerId, on) {
   { const b=document.getElementById("rev-missing-btn"); if(b) b.addEventListener("click", showMissingCosts); }
   { const c=document.getElementById("missing-close"); if(c) c.addEventListener("click", ()=>document.getElementById("missing-modal").classList.add("hidden")); }
 
-  function exportPnlCSV() {
-    if (!isAdmin) return;   // cost, revenue and margin
-    const rows = revenueRows();
-    if (!rows.length) { alert("No orders in the selected month to export."); return; }
-    const mk = document.getElementById("rev-month").value;
-    const medMode = (catMajor === "medical");
-    let out, fname;
-    if (medMode) {
-      out = rows.map(r => ({
-        "Date": r.date, "Order ID": String(fieldVal(r.d, FIELD.orderId) || r.id),
-        "Client": r.client, "Package": r.pkg, "Sub-category": subcategoryOf(r.d),
-        "Homecare Partner": r.homecare, "Lab": r.lab || "",
-        "Gross (Final Price)": r.price == null ? "" : Math.round(r.price*100)/100,
-        "Lab Cost": Math.round((r.labCost||0)*100)/100, "Lab Cost From": ({ order: "Order", sheet: "Cost sheet", typed: "Typed in" })[r.missingLab ? "" : r.labSrc] || "",
-        "Homecare Charge": Math.round((r.hcCharge||0)*100)/100,
-        "Total Cost": Math.round(((r.labCost||0)+(r.hcCharge||0))*100)/100,
-        "Net Revenue": r.revenue == null ? "" : Math.round(r.revenue*100)/100,
-        "Margin %": (r.price ? Math.round((r.revenue/r.price)*1000)/10 : "") ,
-        "Missing Lab Cost": r.missingLab ? "YES" : "",
-        "Missing HC Cost": r.missingHc ? "YES" : ""
-      }));
-      // totals row
-      const T = (f) => Math.round(rows.reduce((s,x)=>s+(x[f]||0),0)*100)/100;
-      const gross=T("price"), lab=T("labCost"), hc=T("hcCharge"), net=rows.reduce((s,x)=>s+(x.revenue||0),0);
-      out.push({ "Date":"", "Order ID":"TOTAL", "Client":"", "Package":"", "Sub-category":"", "Homecare Partner":"", "Lab":"",
-        "Gross (Final Price)":Math.round(gross*100)/100, "Lab Cost":lab, "Lab Cost From":"", "Homecare Charge":hc, "Total Cost":Math.round((lab+hc)*100)/100,
-        "Net Revenue":Math.round(net*100)/100, "Margin %": gross?Math.round((net/gross)*1000)/10:"", "Missing Lab Cost":"", "Missing HC Cost":"" });
-      fname = "medical_PnL_" + mk + (labFilter && labFilterOn() ? "_" + (labFilter === "*" ? "all-labs" : labFilter.replace(/[^A-Za-z0-9]+/g, "-")) : "") + ".csv";
-    } else {
-      out = rows.map(r => ({
-        "Date": r.date, "Order ID": String(fieldVal(r.d, FIELD.orderId) || r.id),
-        "Babysitter": r.nurse, "Client": r.client, "Package": r.pkg, "Partner": r.homecare, "City": r.city,
-        "Status": effStatus(r.d),
-        "Billable Hours": r.billable == null ? "" : r.billable,
-        "Cost (agency)": Math.round((r.cost||0)*100)/100,
-        "Revenue (Final Price)": r.revenue == null ? "" : Math.round(r.revenue*100)/100,
-        "Margin": (r.revenue == null) ? "" : Math.round(((r.revenue||0)-(r.cost||0))*100)/100,
-        "Needs Review": r.review ? "YES" : ""
-      }));
-      const cost=rows.reduce((s,x)=>s+(x.cost||0),0), rev=rows.reduce((s,x)=>s+(x.revenue||0),0);
-      out.push({ "Date":"", "Order ID":"TOTAL", "Babysitter":"", "Client":"", "Package":"", "Partner":"", "City":"", "Status":"",
-        "Billable Hours": Math.round(rows.reduce((s,x)=>s+(x.billable||0),0)*10)/10,
-        "Cost (agency)": Math.round(cost*100)/100, "Revenue (Final Price)": Math.round(rev*100)/100,
-        "Margin": Math.round((rev-cost)*100)/100, "Needs Review":"" });
-      fname = "babysitting_PnL_" + mk + ".csv";
-    }
-    downloadFile(fname, toCSV(out));
-  }
-
-  function exportInvoicingCSV() {
-    if (!isAdmin) return;   // cost, revenue and margin
-    const mEl = document.getElementById("rev-month");
-    if (!mEl.value) mEl.value = monthKeyOf(nowR());
-    const rows = revenueRows();
-    if (!rows.length) { alert("No visits in " + mEl.value + " to export. Pick another month in the Revenue tab."); return; }
-    const out = [];
-    let curNurse = null, nBill=0, nCost=0, nRev=0, nCount=0;
-    const pushSubtotal = () => {
-      if (curNurse == null) return;
-      out.push({
-        "Date":"", "Child Order ID":"", "Client Name":"", "Babysitter": curNurse + " — SUBTOTAL",
-        "Package Name":"", "Package Hours":"", "Logged Hours":"", "Attendance Status": nCount+" visits",
-        "Exception/Notes":"", "Penalty Hours":"", "Billable Hours": Math.round(nBill*100)/100,
-        "Agency Rate": "", "Cost (SAR)": Math.round(nCost*100)/100,
-        "List Price (SAR)":"", "Final Price / Paid (SAR)": Math.round(nRev*100)/100,
-        "Revenue (SAR)": Math.round(nRev*100)/100, "Revenue/Hour":"", "Margin (SAR)": Math.round((nRev-nCost)*100)/100,
-        "Needs Review":"", "Home care":"", "City":""
-      });
-    };
-    rows.forEach(r => {
-      if (curNurse !== null && r.nurse !== curNurse) { pushSubtotal(); nBill=0; nCost=0; nRev=0; nCount=0; }
-      curNurse = r.nurse; nBill+=r.billable; nCost+=r.cost; nRev+=(r.revenue||0); nCount++;
-      out.push({
-        "Date": r.date,
-        "Child Order ID": r.oid,
-        "Client Name": r.client,
-        "Babysitter": r.nurse,
-        "Package Name": r.pkg,
-        "Package Hours": r.pkgH == null ? "" : r.pkgH,
-        "Logged Hours": r.logH == null ? "" : r.logH,
-        "Attendance Status": r.status,
-        "Exception/Notes": r.isException ? r.status : (r.penaltyReason || ""),
-        "Penalty Hours": r.penaltyHours || 0,
-        "Billable Hours": r.billable,
-        "Agency Rate": r.rate,
-        "Cost (SAR)": r.cost,
-        "List Price (SAR)": r.list == null ? "" : r.list,
-        "Final Price / Paid (SAR)": r.revenue == null ? "" : r.revenue,
-        "Revenue (SAR)": r.revenue == null ? "" : r.revenue,
-        "Revenue/Hour": r.revPerHour == null ? "" : r.revPerHour,
-        "Margin (SAR)": r.margin == null ? "" : r.margin,
-        "Needs Review": r.review ? "YES" : "",
-        "Home care": r.homecare,
-        "City": r.city
-      });
-    });
-    pushSubtotal();
-    // Grand total row
-    const g = rows.reduce((a,r)=>{a.bill+=r.billable;a.cost+=r.cost;a.rev+=(r.revenue||0);return a;},{bill:0,cost:0,rev:0});
-    out.push({ "Date":"", "Child Order ID":"", "Client Name":"", "Babysitter":"GRAND TOTAL",
-      "Package Name":"", "Package Hours":"", "Logged Hours":"", "Attendance Status": rows.length+" visits",
-      "Exception/Notes":"", "Penalty Hours":"", "Billable Hours": Math.round(g.bill*100)/100,
-      "Agency Rate":"", "Cost (SAR)": Math.round(g.cost*100)/100, "List Price (SAR)":"",
-      "Final Price / Paid (SAR)": Math.round(g.rev*100)/100, "Revenue (SAR)": Math.round(g.rev*100)/100,
-      "Revenue/Hour":"", "Margin (SAR)": Math.round((g.rev-g.cost)*100)/100, "Needs Review":"", "Home care":"", "City":"" });
-    downloadFile("invoicing_timesheet_" + mEl.value + ".csv", toCSV(out));
-  }
-
   // ---------- SUMMARY ----------
   function openSummary() {
-    const dk = datePicker.value; const keys = new Set(currentDayKeys());
+    const days = currentDayKeys(), keys = new Set(days);
     const bk = allBookings.filter(b => passNonStatus(b) && keys.has(bDateKey(b)) && passStatus(b));
     const counts = { Pending:0, Attended:0, Absent:0, "Sick Leave":0, "No Show":0 };
     bk.forEach(b => counts[effStatus(b.data)]++);
@@ -9665,29 +9729,33 @@ function setTabLoading(containerId, on) {
     const byNurse = {}; bk.forEach(b => { const n = fieldVal(b.data,FIELD.nurseName)||"Unassigned"; (byNurse[n]=byNurse[n]||[]).push(b); });
 
     const tile = (l,v,c) => `<div class="rounded-xl border brd px-3 py-2"><div class="text-[10px] uppercase tracking-wide muted2">${l}</div><div class="text-xl font-bold" style="${c?`color:${c}`:""}">${v}</div></div>`;
-    let rows = "";
+    let rows = "", allHours = 0;
     Object.keys(byNurse).sort().forEach(n => {
       const items = byNurse[n]; const hours = Math.round(items.reduce((s,b)=>s+durationMin(b.data)/60,0)*10)/10;
-      const c = { Attended:0, Absent:0, "Sick Leave":0, "No Show":0, Pending:0 }; items.forEach(b => c[effStatus(b.data)]++);
-      rows += `<tr class="border-t brd"><td class="py-1.5 pr-2 font-medium">${escapeHtml(n)} ${engBadge(n)}</td>
+      const c = { Attended:0, Absent:0, "Sick Leave":0, "No Show":0, Pending:0 }; items.forEach(b => c[effStatus(b.data)]++); allHours += hours;
+      rows += `<tr class="border-t brd"><td class="py-1.5 pr-2 font-medium">${escapeHtml(n)} <span class="no-print">${engBadge(n)}</span><span class="sum-print">${escapeHtml(engagementOf(n))}</span></td>
         <td class="py-1.5 px-2 text-center">${items.length}</td><td class="py-1.5 px-2 text-center">${hours}</td>
         <td class="py-1.5 px-2 text-center text-emerald-600">${c.Attended}</td><td class="py-1.5 px-2 text-center text-rose-600">${c.Absent}</td>
         <td class="py-1.5 px-2 text-center text-amber-600">${c["Sick Leave"]}</td><td class="py-1.5 px-2 text-center text-orange-600">${c["No Show"]}</td>
         <td class="py-1.5 px-2 text-center muted2">${c.Pending}</td></tr>`;
     });
-    const scopeLabel = viewMode === "day" ? fmtLong(dk) : document.getElementById("subtitle").textContent;
+    if (bk.length) rows += `<tr class="sum-print"><td>Total</td>${[bk.length, Math.round(allHours * 10) / 10, counts.Attended, counts.Absent, counts["Sick Leave"], counts["No Show"], counts.Pending].map(v => `<td class="text-center">${v}</td>`).join("")}</tr>`;
+    const scopeLabel = days.length === 1 ? fmtLong(days[0]) : document.getElementById("subtitle").textContent;   // on other tabs it covers the calendar's day, so it says that day
+    const logo = (document.querySelector('img[src^="data:image/png;base64,"]') || {}).src, last = days[days.length - 1] || "";
     document.getElementById("summary-content").innerHTML =
-      `<div class="flex items-start justify-between mb-4"><div><h3 class="text-lg font-bold">Operations summary</h3><p class="text-sm muted">${scopeLabel}</p></div>
+      `<div class="sum-print sum-top">${logo ? `<img src="${logo}" alt="">` : ""}<div><h1>${days.length === 1 ? "End-of-day summary" : "Operations summary"}</h1><p>${escapeHtml(xlLine(xlSpan(days[0], last), true))}</p></div>
+        <div class="r">Valeo Health · KSA Home Care<br>Ref KSA-${escapeHtml(days[0] || "")}${days.length > 1 ? "-TO-" + escapeHtml(last.slice(5)) : ""}-SUMMARY<br>${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Riyadh" })}</div></div>
+      <div class="no-print flex items-start justify-between mb-4"><div><h3 class="text-lg font-bold">Operations summary</h3><p class="text-sm muted">${scopeLabel}</p></div>
         <button id="summary-close" class="no-print muted2 hover:opacity-70 text-xl leading-none">&times;</button></div>
-      <div class="grid grid-cols-3 md:grid-cols-6 gap-2 mb-5">${tile("Total",bk.length)}${tile("Attended",counts.Attended,"#10b981")}${tile("Absent",counts.Absent,"#f43f5e")}${tile("Sick leave",counts["Sick Leave"],"#f59e0b")}${tile("No show",counts["No Show"],"#fb923c")}${tile("Attendance",attRate+"%")}</div>
-      <table class="w-full text-sm"><thead><tr class="text-[11px] uppercase tracking-wide muted2 text-center"><th class="text-left pb-1">Nurse</th><th>Bookings</th><th>Hours</th><th>Att.</th><th>Abs.</th><th>Sick</th><th>No-show</th><th>Pend.</th></tr></thead>
+      <div class="sum-kp grid grid-cols-3 md:grid-cols-6 gap-2 mb-5">${tile("Total",bk.length)}${tile("Attended",counts.Attended,"#10b981")}${tile("Absent",counts.Absent,"#f43f5e")}${tile("Sick leave",counts["Sick Leave"],"#f59e0b")}${tile("No show",counts["No Show"],"#fb923c")}${tile("Attendance",attRate+"%")}</div>
+      <table class="sum-tb w-full text-sm"><thead><tr class="text-[11px] uppercase tracking-wide muted2 text-center"><th class="text-left pb-1">Nurse</th><th>Bookings</th><th>Hours</th><th>Att.</th><th>Abs.</th><th>Sick</th><th>No-show</th><th>Pend.</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="8" class="py-4 text-center muted2">No bookings.</td></tr>'}</tbody></table>
       <div class="no-print flex justify-end gap-2 mt-6"><button id="summary-print" class="px-4 py-2 rounded-lg text-sm font-semibold text-white" style="background:var(--gold-dark)">Print / Save PDF</button></div>`;
-    document.getElementById("summary-modal").classList.remove("hidden");
+    document.getElementById("summary-modal").classList.remove("hidden"); document.body.classList.add("sum-open");
     document.getElementById("summary-close").addEventListener("click", closeSummary);
     document.getElementById("summary-print").addEventListener("click", () => window.print());
   }
-  function closeSummary() { document.getElementById("summary-modal").classList.add("hidden"); }
+  function closeSummary() { document.getElementById("summary-modal").classList.add("hidden"); document.body.classList.remove("sum-open"); }
 
   // ---------- CONNECTION BANNER ----------
   function showBanner(msg, level) {
