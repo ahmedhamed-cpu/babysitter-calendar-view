@@ -54,6 +54,9 @@
   .who .eyebrow{ font-size:10px; font-weight:800; letter-spacing:.1em; color:var(--gold-dark); text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   @media (max-width:480px){ .top .logo{ display:none; } .top{ gap:9px; padding-inline:12px; } .icon-btn{ width:34px; height:34px; } .lang{ padding:0 8px; } }
   body.dark .who .eyebrow{ color:var(--gold); }
+  .who .short{ display:none; }
+  @media (max-width:480px){ .who .eyebrow{ font-size:9px; letter-spacing:.02em; } .who :is(.vs, .long){ display:none; } .who .short{ display:inline; } .top .who > span{ font-size:11px; line-height:1.25; white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; } }
+  @media (max-width:380px){ .top{ gap:7px; } .top .avatar{ width:40px; height:40px; font-size:13px; } .top .icon-btn{ width:30px; height:32px; } .top .lang{ width:auto; font-size:11px; padding:0 6px; } .top .eyebrow{ letter-spacing:0; } .top .who b{ font-size:14px; -webkit-line-clamp:3; } .top .who > span{ font-size:10.5px; -webkit-line-clamp:3; } }
   .who b{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; font-size:15px; font-weight:700; overflow:hidden; line-height:1.22; overflow-wrap:anywhere; }
   .who b .x-sep{ color:var(--gold-dark); font-weight:800; padding:0 2px; } body.dark .who b .x-sep{ color:var(--gold); }
   .who > span{ display:block; font-size:11.5px; color:var(--text-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -186,6 +189,13 @@
   .rec .rwave i{ width:3px; flex-shrink:0; border-radius:2px; background:currentColor; }
   .rec .rcancel{ width:40px; height:40px; border-radius:50%; color:var(--danger); display:flex; align-items:center; justify-content:center; background:var(--danger-soft); flex-shrink:0; }
   .rec .rhint{ font-size:11px; color:var(--text-3); }
+
+  /* Phone keyboard open: header in one line, and the rest makes room for the conversation */
+  body.kb{ position:fixed; inset-inline:0; top:var(--app-top,0px); height:var(--app-h,100dvh); }
+  body.kb :is(.fbar, .tags, .promo, .top .eyebrow, .top .who > span, .top .icon-btn){ display:none; }
+  .kb .top{ padding-top:7px; padding-bottom:7px; } .kb .top .avatar{ width:34px; height:34px; font-size:12px; } .kb .avatar .badge{ display:none; } .kb .top .who b{ -webkit-line-clamp:1; }
+  .kb .composer{ padding-bottom:8px; }
+  .kb.kb-low .toolbar{ display:none; }   /* very small phones: only the reply box */
 
   /* Pop-ups (emoji + location) */
   .pop{ position:absolute; bottom:calc(100% + 8px); inset-inline-start:10px; width:min(360px, calc(100vw - 20px)); background:var(--card); border:1px solid var(--border); border-radius:16px; box-shadow:var(--pop-shadow); z-index:20; overflow:hidden; animation:popin .16s var(--spring); }
@@ -448,7 +458,7 @@
       pinTitle:"Enter your access code", pinBody:"For your security, enter the 4-digit code for this chat. Unless Valeo gave you a different code, it's the last 4 digits of your phone number registered with Valeo.",
       pinGo:"Open chat", pinBad:"That code didn't work. Check it and try again. If it keeps failing, the link may already be open on two devices: ask Valeo support to reset it.", pinWait:"Too many attempts. Please wait a minute and try again.",
       withSitter:"Your babysitter", withFamily:"The family", mainOrder:"Main order", childOrder:"Child order", lock:"🔒 Private · Valeo support can see this chat",
-      subClient:"👶 Tap her photo to view her profile", subSitter:"👪 Family chat · Valeo Care",
+      subClient:"👶 Tap her photo to view her profile", tapPhoto:"tap her photo", subSitter:"👪 Family chat · Valeo Care",
       placeholder:"Type a message", empty:"No messages yet. Say hello 👋", reactTip:"Tip: press and hold a message to react ❤️",
       support:"Valeo Support", seen:"Seen", sending:"Sending…", failed:"Not sent. Check your connection and try again.",
       today:"Today", yesterday:"Yesterday", removed:"This message was removed by Valeo", edited:"edited", you:"You",
@@ -533,7 +543,7 @@
       pinTitle:"أدخل رمز الدخول", pinBody:"حفاظاً على أمانك، أدخل الرمز المكوّن من 4 أرقام لهذه المحادثة. ما لم تعطك فاليو رمزاً آخر، فهو آخر 4 أرقام من رقم جوالك المسجّل لدى فاليو.",
       pinGo:"افتح المحادثة", pinBad:"الرمز غير صحيح. تحقق منه وحاول مرة أخرى. إذا استمر الخطأ، فقد يكون الرابط مفتوحاً على جهازين: اطلب من دعم فاليو إعادة تعيينه.", pinWait:"محاولات كثيرة. يرجى الانتظار دقيقة ثم المحاولة مجدداً.",
       withSitter:"جليسة الأطفال", withFamily:"العائلة", mainOrder:"الطلب الرئيسي", childOrder:"الطلب الفرعي", lock:"🔒 خاصة · يمكن لدعم فاليو الاطلاع عليها",
-      subClient:"👶 اضغط على صورتها لعرض ملفها", subSitter:"👪 محادثة العائلة · فاليو كير",
+      subClient:"👶 اضغط على صورتها لعرض ملفها", tapPhoto:"اضغط على صورتها", subSitter:"👪 محادثة العائلة · فاليو كير",
       placeholder:"اكتب رسالة", empty:"لا توجد رسائل بعد. ابدأ بالتحية 👋", reactTip:"نصيحة: اضغط مطولاً على أي رسالة للتفاعل ❤️",
       support:"دعم فاليو", seen:"تمت القراءة", sending:"جارٍ الإرسال…", failed:"لم تُرسل. تحقق من الاتصال وحاول مجدداً.",
       today:"اليوم", yesterday:"أمس", removed:"تمت إزالة هذه الرسالة بواسطة فاليو", edited:"معدّلة", you:"أنت",
@@ -741,8 +751,8 @@
   function setHeader(){
     const c = state.chat || {};
     const fam = famName(), sit = sitName();
-    $("who-name").innerHTML = `${esc(fam)} <span class="x-sep">×</span> ${esc(t("valeoSitter"))} ${esc(sit)}`;
-    $("who-sub").textContent = ROLE === "client" ? t("subClient") : t("subSitter");
+    $("who-name").innerHTML = `${esc(fam)} <span class="x-sep">×</span> <span class="vs">${esc(t("valeoSitter"))}</span> ${esc(sit)}`;
+    $("who-sub").innerHTML = ROLE === "client" ? `<span class="long">${esc(t("subClient"))}</span><span class="short">👶 ${esc(t("valeoSitter"))} · ${esc(t("tapPhoto"))}</span>` : esc(t("subSitter"));
     const photo = ROLE === "client" ? sitterPhoto() : "";
     const av = $("avatar");
     av.innerHTML = (photo ? `<img src="${esc(photo)}" alt="${esc(sit)}">` : esc(initials(ROLE === "client" ? sit : fam))) + `<span class="badge">${ROLE === "client" ? "👶" : "👪"}</span>`;
@@ -1330,6 +1340,16 @@
     if (!e.target.closest("#react-bar") && !e.target.closest('[data-act="react-open"]')) hideReact();
   });
 
+  // The phone's back button closes an open photo, form or pop-up first, and only then leaves the chat (Chrome on Android).
+  if ("CloseWatcher" in window && matchMedia("(pointer:coarse)").matches) {
+    const layers = ["lightbox", "sheet-bg", "emoji-pop", "loc-pop", "react-bar"].map($), isOpen = () => layers.some(e => !e.classList.contains("hidden")); let w = null;
+    const watch = () => {
+      if (isOpen() && !w) { w = new CloseWatcher(); w.onclose = () => { w = null; if (!$("lightbox").classList.contains("hidden")) $("lightbox").classList.add("hidden"); else { closePops(); hideReact(); closeSheet(); } setTimeout(watch); }; }
+      else if (!isOpen() && w) { w.destroy(); w = null; }
+    };
+    const mo = new MutationObserver(watch); layers.forEach(e => mo.observe(e, { attributes: true, attributeFilter: ["class"] }));
+  }
+
   // ---------- Emoji pop-up ----------
   const EMOJI = [
     ["😊", "😀 😁 😂 🤣 😊 🙂 😉 😍 🥰 😘 😅 😇 🤗 🤔 😴 😌 😢 😭 😮 😬 😎 🥳 😷 🤒"],
@@ -1359,6 +1379,21 @@
 
   // ---------- Composer: input, formatting, contact warning; the round button is a mic until you type ----------
   const input = $("input"), sendBtn = $("send");
+  // The part of the screen you can see gets shorter when the phone's keyboard opens: the page follows it, and the last message stays in view.
+  {
+    const vv = window.visualViewport, root = document.documentElement.style, list = $("list"); let tall = 0, wide = 0, end = true;
+    const fit = () => {
+      if (vv && vv.scale > 1.02) return;   // zoomed in with two fingers
+      const h = Math.round(vv ? vv.height : innerHeight); if (innerWidth !== wide) { wide = innerWidth; tall = 0; } tall = Math.max(tall, h);
+      const kb = wide <= 820 && document.activeElement === input && h < tall - 120;
+      root.setProperty("--app-h", h + "px"); root.setProperty("--app-top", Math.round(vv ? vv.offsetTop : 0) + "px");
+      document.body.classList.toggle("kb", kb); document.body.classList.toggle("kb-low", kb && h < 340);
+    };
+    addEventListener("resize", fit); if (vv) ["resize", "scroll"].forEach(k => vv.addEventListener(k, fit)); ["focus", "blur"].forEach(k => input.addEventListener(k, () => setTimeout(fit, 60))); fit();
+    sendBtn.addEventListener("mousedown", e => { if (sendBtn.dataset.mode !== "mic") e.preventDefault(); });   // sending keeps the keyboard open for the next message
+    list.addEventListener("scroll", () => { end = list.scrollHeight - list.scrollTop - list.clientHeight < 80; }, { passive:true });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (end) list.scrollTop = list.scrollHeight; }).observe(list);
+  }
   function autosize(){ input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 132) + "px"; }
   function refreshSend(){
     const has = !!(input.value.trim() || pendingAtt);
