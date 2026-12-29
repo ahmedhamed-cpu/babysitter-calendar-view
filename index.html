@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>KSA - Ops Dashboard</title>
@@ -329,12 +329,7 @@
   @keyframes chatBlink { 50% { opacity:.25; } }
   #chat-mic:disabled { opacity:.4; }
   .chat-dev { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; padding:5px 8px; border-radius:8px; background:var(--card); border:1px solid var(--border-2); margin-bottom:4px; }
-  @media (max-width:768px) {
-    .chat-shell { grid-template-columns:minmax(0,1fr); height:calc(100vh - 190px); }
-    .chat-shell.has-sel .chat-side { display:none; }
-    .chat-shell:not(.has-sel) .chat-main { display:none; }
-    .chat-back { display:inline-block; }
-  }
+  @media (max-width:768px) { .chat-shell { grid-template-columns:minmax(0,1fr); } .chat-shell:not(.has-sel) .chat-main { display:none; } }
   .tkt-item { padding:10px 12px; border-bottom:1px solid var(--border); cursor:pointer; transition:background .12s; }
   .tkt-item:hover { background:var(--surface); }
   .tkt-item[data-active="true"] { background:var(--surface); border-left:3px solid var(--btn-active-bg); }
@@ -414,7 +409,6 @@
     /* Give KPI tiles and summary tiles room to wrap two-up */
     .kpi { flex: 1 1 44%; }
     /* Modal is near full-width and scrolls within the viewport */
-    .modal-backdrop { padding: 10px; align-items: flex-start; padding-top: 24px; }
     .modal-tab { font-size: 12px; padding: 6px 6px; }
     /* Bigger, easier tap targets on phones */
     .view-btn { padding: 8px 12px; font-size: 13px; }
@@ -427,8 +421,6 @@
     .toolbar-wrap { flex-wrap: wrap; gap: 6px; }
     /* Inputs are easier to tap and don't trigger iOS zoom (16px min) */
     input, select, textarea { font-size: 16px !important; }
-    /* Ticket chat takes more of the screen on mobile */
-    #tkt-chat { height: 78vh !important; }
     /* Bottom padding so the last row clears the phone's home bar */
     /* Bottom clearance handled via #app-root below */
   }
@@ -492,66 +484,73 @@
   #kpi-bar, #rev-summary, #av-summary, #inc-summary, #un-summary { flex-wrap:wrap; }
   .grid-scroll { max-width:100%; }
 
-  /* ===== PHONE LAYOUT (update 17): one clean header, filters behind one button, lists instead of wide grids. Desktop is untouched. ===== */
-  .hdr-extra, #date-wrap, #date-nav, #tb-filters, .ph-zoom { display:contents; }
-  .ph-only, #date-label, #m-filter-btn, #m-filter-clear, #ph-list, .ph-back { display:none; }
+  /* ===== PHONE LAYOUT (update 22): works like an app. A slim top bar, all tabs in one row that slides sideways, filters as sliding buttons,
+     and chats, tickets, orders and pop-up windows on a screen of their own, always above the keyboard. Desktop is untouched. ===== */
+  .hdr-extra, #date-wrap, #date-nav, #tb-filters, .ph-zoom, .ph-roll { display:contents; }
+  .ph-only, .ph-txt, #date-label, #m-filter-btn, #m-filter-clear, #ph-list, .ph-back, #m-tabs, #ph-ctl, .ph-chips { display:none; }
   .sync-stamp .st-dot { display:none; }
   .lab-sub { margin-left:8px; }
-  @media (max-width: 768px) {
-    #app-root { padding:12px 12px calc(84px + env(safe-area-inset-bottom,0px)) !important; }
-    /* header */
-    #app-header { margin-bottom:12px; border-radius:16px; }
-    #hdr-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; padding:12px; align-items:center; }
-    #hdr-ctl, #hdr-sync { display:contents; }
-    .hdr-extra { display:none; }
-    #m-hamburger { display:none !important; }            /* "More" in the bottom bar opens the same menu */
-    #hdr-brand { grid-column:1; grid-row:1; gap:10px; min-width:0; }
-    #hdr-brand img { height:40px; width:auto; } #hdr-brand > .w-px { display:none; }
-    #hdr-brand h1 { font-size:16px; line-height:1.2; }
-    #subtitle { display:none; }
-    #sync-btn { grid-column:2; grid-row:1; height:40px; padding:0 14px 0 12px; }
-    .sync-label { display:inline; }
-    #sync-stamp { grid-column:1; grid-row:2; margin:0; max-width:none; text-align:left; font-size:11.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    #sync-stamp { grid-column:1/-1; min-height:16px; } :is(body[data-view="day"], body[data-view="week"], body[data-view="range"]) #sync-stamp { padding-right:84px; }
+  @media screen and (max-width: 768px) {
+    @supports (overflow:clip) { html, body { overflow-x:clip; } }   /* lets the tabs stay at the top while the page scrolls */
+    html.sheet-open { overflow:hidden !important; overscroll-behavior:none; }
+    #app-root { padding:0 12px calc(84px + env(safe-area-inset-bottom,0px)) !important; }
+    .ph-hide { display:none !important; } .ph-txt { display:inline; }
+    /* anything that slides sideways: one line, edge to edge, no scroll bar */
+    .ph-roll, .ph-chips:not([hidden]), #m-tabs, #kpi-bar, :is(#no-filter, #rq-filter, #av-filter, #un-filter, #an-quick, .ch-acts, .ch-tags) { display:flex; flex-wrap:nowrap !important; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; }
+    :is(.ph-roll, .ph-chips, #m-tabs, #kpi-bar, #no-filter, #rq-filter, #av-filter, #un-filter, #an-quick, .ch-acts, .ch-tags)::-webkit-scrollbar { display:none; }
+    :is(.ph-chips, #m-tabs, #kpi-bar, #no-filter, #rq-filter, #av-filter, #un-filter, #an-quick, .ch-acts, .ch-tags) > *, .ph-roll button { flex:0 0 auto; white-space:nowrap; }
+    :is(.ph-roll, .ph-chips, #no-filter, #rq-filter, #av-filter, #un-filter, #an-quick) { gap:6px; margin:0 -12px; padding:0 12px; box-sizing:border-box; }
+    .ph-chips button, .ph-roll button, :is(#no-filter, #rq-filter, #av-filter, #un-filter, #an-gran, #an-quick) button { height:36px; min-height:36px; padding:0 13px; border-radius:18px; border:1px solid var(--border); background:var(--card); color:var(--text-2); font-size:13px; font-weight:600; }
+    .ph-chips button[aria-pressed="true"], :is(.ph-roll, #no-filter, #rq-filter, #av-filter, #un-filter, #an-gran, #an-quick) button[data-active="true"] { background:var(--gold-soft); border-color:var(--gold); color:var(--text); font-weight:700; }
+
+    /* top bar: logo, name + last sync, Sync */
+    #app-header { margin:0 -12px; border-width:0; border-radius:0; box-shadow:none; } #app-header > .gold-underline { display:none; }
+    #hdr-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:0 9px; padding:8px 12px 6px; align-items:center; }
+    #hdr-brand, #hdr-ctl, #hdr-sync { display:contents; } .hdr-extra, #m-hamburger { display:none !important; }
+    #hdr-brand > img { grid-column:1; grid-row:1 / 3; height:36px; width:auto; } #hdr-brand > .w-px, #subtitle, #order-count { display:none; }
+    #hdr-brand > div:last-child { grid-column:2; grid-row:1; min-width:0; } #hdr-brand h1 { font-size:15px; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    body:is(.role-homecare, .role-b2b, .role-viewer) #hdr-brand > div:last-child { grid-row:1 / 3; }
+    #sync-stamp { grid-column:2; grid-row:2; margin:0; max-width:none; min-height:15px; text-align:left; font-size:11.5px; line-height:1.3; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }   /* its longer messages take a second line */
     #sync-stamp br { display:none; } .sync-stamp .st-dot { display:inline; }
-    #order-count { display:none; grid-column:2; grid-row:2; height:26px; min-height:0; padding:0 10px; font-size:12px; justify-self:end; }
-    body.role-homecare #order-count, body.role-b2b #order-count, body.role-viewer #order-count { grid-row:1; }
-    #date-nav { display:none; grid-column:1/-1; grid-template-columns:44px minmax(0,1fr) 44px auto; gap:8px; }
-    #date-nav > * { height:44px; width:100%; min-width:0; }
+    #sync-btn { grid-column:3; grid-row:1 / 3; gap:5px; height:40px; padding:0 11px 0 10px; font-size:13px; } .sync-icon { display:none; } .sync-label { display:inline; }
+    /* all tabs, sliding; they stay at the top while the page scrolls */
+    #m-tabs { position:sticky; top:0; z-index:45; gap:6px; margin:0 -12px 10px; padding:6px 24px 8px 12px; background:var(--card); border-bottom:3px solid var(--gold); }
+    .m-tab { display:flex; align-items:center; gap:6px; height:36px; min-height:36px; padding:0 14px; border-radius:18px; border:1px solid var(--border); background:var(--btn-bg); color:var(--text-2); font-size:13.5px; font-weight:600; }
+    .m-tab[data-active="true"] { background:var(--btn-active-bg); border-color:var(--btn-active-bg); color:var(--btn-active-text); }
+    .m-tab .m-badge { min-width:18px; height:18px; padding:0 5px; border-radius:9px; background:#ef4444; color:#fff; font-size:10.5px; font-weight:700; line-height:18px; text-align:center; }
+    /* date, Babysitting / Medical, and under Medical the type and the lab */
+    #ph-ctl { display:block; } #ph-ctl > * { margin-bottom:10px; }
+    #date-nav { display:none; grid-template-columns:44px minmax(0,1fr) 44px auto; gap:8px; } #date-nav > * { height:42px; width:100%; min-width:0; }
     #date-wrap { display:block; position:relative; } #date-label { display:flex; align-items:center; justify-content:center; position:absolute; inset:0; pointer-events:none; font-size:15px; font-weight:700; white-space:nowrap; }
-    #date-nav #date-picker { width:100%; height:44px; min-width:0; color:transparent; -webkit-text-fill-color:transparent; padding:0; } #date-picker::-webkit-calendar-picker-indicator { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; } #date-nav #today-btn { width:auto; padding:0 14px; }
+    #date-nav #date-picker { width:100%; height:42px; min-width:0; color:transparent; -webkit-text-fill-color:transparent; padding:0; } #date-picker::-webkit-calendar-picker-indicator { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; } #date-nav #today-btn { width:auto; padding:0 14px; }
     #date-nav #prev-day, #date-nav #next-day { font-size:22px; }
     :is(body[data-view="day"], body[data-view="week"]) #date-nav { display:grid; }
-    :is(body[data-view="day"], body[data-view="week"], body[data-view="range"]) #order-count { display:flex; }
-    #new-ticket-btn { display:none; grid-column:1/-1; height:44px; justify-content:center; font-weight:700; }
-    body[data-view="tickets"] #new-ticket-btn { display:block; }
-    /* Babysitting / Medical */
-    #cat-row { display:none; padding:0 12px 12px; gap:8px; }
+    #cat-row { display:none; flex-flow:column nowrap; align-items:stretch; gap:8px; padding:0; }
     :is(body[data-view="day"], body[data-view="week"], body[data-view="range"], body[data-view="utilisation"], body[data-view="compliance"], body[data-view="revenue"]) #cat-row { display:flex; }
-    #cat-row .view-tabs { display:flex; width:100%; } #cat-row .view-btn { flex:1; height:38px; justify-content:center; text-align:center; }
-    #cat-sub, #lab-filter { flex:1 1 40%; min-width:0; height:44px; text-overflow:ellipsis; }
-    #revenue-container .lab-x { display:none; } :is(#rev-lab-host, #rev-panels) table :is(th, td) { padding-left:3px; padding-right:3px; } #rev-panels table { font-size:11.5px; } :is(#rev-lab-host, #rev-panels) td:first-child { overflow-wrap:anywhere; } #rev-labs .lab-sub { display:block; margin:0; } #rev-labs [data-lab] { min-height:32px; }
-    /* tiles: three across for the day's counts, two across for money */
+    #cat-row .view-tabs { display:flex; padding:4px; border-radius:14px; } #cat-row .view-btn { flex:1; height:36px; min-height:36px; justify-content:center; text-align:center; }
+    #cat-sub, #lab-filter, #chat-filter { display:none !important; }   /* shown as sliding buttons instead */
+    /* the day's numbers in one sliding line; money tiles two across */
     .kpi { flex:1 1 40%; min-width:0; }
-    #kpi-bar { gap:8px !important; margin-bottom:12px; } #kpi-bar { gap:6px !important; } #kpi-bar .kpi { flex:1 1 calc(20% - 5px); max-width:calc(20% - 4.8px); padding:7px 2px 6px; text-align:center; display:flex; flex-direction:column-reverse; justify-content:flex-end; border-radius:12px; }
-    #kpi-bar .k-label { font-size:10px; letter-spacing:0; line-height:1.15; text-transform:none; white-space:normal; min-height:23px; display:flex; align-items:center; justify-content:center; } #kpi-bar .k-val { font-size:17px; line-height:1.3; } #kpi-bar .k-val[style*="font-size"] { font-size:11px !important; line-height:22px; white-space:nowrap; }
+    #kpi-bar { gap:6px !important; margin:0 -12px 10px; padding:2px 12px; } #kpi-bar .kpi { min-width:74px; padding:7px 11px 6px; text-align:center; display:flex; flex-direction:column-reverse; justify-content:flex-end; border-radius:12px; }
+    #kpi-bar .k-label { font-size:10.5px; letter-spacing:0; line-height:1.3; text-transform:none; } #kpi-bar .k-val { font-size:17px; line-height:1.35; } #kpi-bar .k-val[style*="font-size"] { font-size:13.5px !important; line-height:23px; white-space:nowrap; }
     #profiles-summary .kpi { flex:1 1 30%; padding:8px 10px; } #profiles-summary .k-label { font-size:10px; letter-spacing:0; text-transform:none; white-space:normal; }
-    /* filters: search + one button */
-    #main-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-bottom:12px; }
+
+    /* search, filters and list / timeline in one row */
+    #main-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-bottom:10px; }
+    :is(body[data-view="day"], body[data-view="week"], body[data-view="range"]) #main-toolbar { grid-template-columns:minmax(0,1fr) auto auto; }
     #main-toolbar > .hidden, #tb-filters { display:none; }
-    #search-input { width:100%; height:44px; }
-    #m-filter-btn { display:flex; align-items:center; gap:6px; height:44px; padding:0 14px; border-radius:10px; font-size:14px; font-weight:700; background:var(--card); border:1px solid var(--border); }
+    #search-input { width:100%; height:42px; }
+    #m-filter-btn { display:flex; align-items:center; gap:6px; height:42px; padding:0 14px; border-radius:10px; font-size:14px; font-weight:700; background:var(--card); border:1px solid var(--border); }
     #m-filter-btn[aria-expanded="true"] { background:var(--gold-soft); border-color:var(--gold); }
     #m-filter-n { min-width:18px; height:18px; border-radius:9px; font-size:11px; line-height:18px; text-align:center; padding:0 5px; background:#ef4444; color:#fff; } #m-filter-n:empty { display:none; }
     body.mf-open #tb-filters { display:grid; grid-column:1/-1; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px; padding:10px; border-radius:14px; background:var(--card); border:1px solid var(--border); }
     #tb-filters > select { width:100%; height:44px; min-width:0; text-overflow:ellipsis; }
     #tb-filters #export-menu { width:100%; } #tb-filters #export-menu summary { height:44px; justify-content:center; width:100%; }
-    #m-filter-clear { display:block; height:44px; border-radius:10px; font-size:14px; font-weight:600; color:var(--text-2); border:1px dashed var(--border); }
+    #m-filter-clear { display:block; grid-column:1/-1; height:44px; border-radius:10px; font-size:14px; font-weight:600; color:var(--text-2); border:1px dashed var(--border); }
     #tb-filters #export-menu > div { width:min(300px, calc(100vw - 48px)); left:auto; right:0; } #export-menu button { min-height:44px; }
-    /* tabs without these filters don't show them */
-    body:is([data-view="tickets"], [data-view="neworders"], [data-view="requests"], [data-view="chats"], [data-view="unassigned"], [data-view="activity"], [data-view="analytics"], [data-view="incentives"]) #main-toolbar { display:none; }
+    body:is([data-view="tickets"], [data-view="neworders"], [data-view="requests"], [data-view="chats"], [data-view="unassigned"], [data-view="activity"], [data-view="analytics"], [data-view="incentives"]) #main-toolbar { display:none; }   /* tabs without these filters */
     body[data-view="available"] #search-input, body:is([data-view="available"], [data-view="profiles"]) :is(#pkg-filter, #b2b-filter, #export-menu), body[data-view="available"] #eng-filter { display:none; }
-    body[data-view="available"] #m-filter-btn { grid-column:1/-1; justify-content:center; }
+    body[data-view="available"] :is(#m-filter-btn, #m-filter-clear) { display:none; } body[data-view="available"] #tb-filters { display:grid; grid-column:1/-1; grid-template-columns:repeat(auto-fit, minmax(0,1fr)); grid-auto-flow:column; gap:8px; padding:0; border:0; background:none; }
     /* From / To and the Revenue controls: label above, full-size box under it */
     #range-inputs:not(.hidden), #revenue-controls:not(.hidden) { display:grid !important; grid-column:1/-1; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4px 8px; }
     :is(#range-inputs, #revenue-controls) > * { margin:0 !important; } :is(#range-inputs, #revenue-controls) > span { font-size:12px; font-weight:600; }
@@ -561,13 +560,13 @@
     #revenue-controls > span:nth-of-type(1) { order:1; } #revenue-controls > span:nth-of-type(2) { order:2; } #rev-month { order:3; }
     #revenue-controls > div { order:4; position:relative; } #revenue-controls > div input { padding-right:52px; text-align:left; } #revenue-controls > div > span { position:absolute; right:10px; font-size:11px; } #revenue-controls > div .rv-long { display:none; }
     #rev-invoice-btn { order:5; height:44px; margin-top:4px !important; } #rev-missing-btn { order:6; height:44px; margin-top:4px !important; } #revenue-controls:has(#rev-missing-btn.hidden) #rev-invoice-btn { grid-column:1/-1; }
+
     /* calendar: a list by default, the wide timeline one tap away */
-    .cal-zoom-bar { display:none !important; }
-    :is(body[data-view="day"], body[data-view="week"], body[data-view="range"]) .cal-zoom-bar { display:flex !important; }
-    #ph-mode { display:inline-flex !important; } #ph-mode .view-btn { height:36px; min-height:36px; }
-    body.ph-list .ph-zoom, .ph-zoom .ph-hint { display:none; }
+    :is(body[data-view="day"], body[data-view="week"], body[data-view="range"]) #ph-mode { display:flex; padding:3px; height:42px; border-radius:11px; } #ph-mode .view-btn { display:flex; align-items:center; justify-content:center; width:36px; height:34px; min-height:34px; padding:0; border-radius:8px; }
+    .cal-zoom-bar { display:none !important; } body:not(.ph-list):is([data-view="day"], [data-view="week"], [data-view="range"]) .cal-zoom-bar { display:flex !important; } .ph-zoom { display:contents; } .ph-zoom .ph-hint { display:none; }
     body.ph-list:is([data-view="day"], [data-view="week"], [data-view="range"]) :is(#day-container, #span-container) { display:none; }
     body.ph-list:is([data-view="day"], [data-view="week"], [data-view="range"]) #ph-list { display:block; }
+    :is(#day-container, #span-container) .w-\[224px\] { width:124px; padding-left:8px; padding-right:6px; } :is(#day-container, #span-container) .eng-tag-select { display:none; } :is(#day-container, #span-container) .w-\[224px\] .truncate { white-space:normal; font-size:12.5px; line-height:1.2; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }   /* timeline: narrow names, so the hours get the room */
     .ph-day { display:flex; align-items:center; justify-content:space-between; width:100%; padding:14px 2px 8px; font-size:14px; font-weight:700; text-align:left; background:none; }
     .ph-day small { font-weight:600; color:var(--text-3); font-size:12px; }
     .ph-card { display:block; width:100%; text-align:left; background:var(--card); border:1px solid var(--border); border-left:4px solid; border-radius:14px; padding:12px; margin-bottom:8px; box-shadow:var(--shadow); }
@@ -575,28 +574,61 @@
     .ph-st { flex-shrink:0; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; }
     .ph-time { font-size:14px; font-weight:600; margin-top:8px; } .ph-line { font-size:13px; color:var(--text-2); margin-top:3px; overflow-wrap:anywhere; }
     .ph-more { width:100%; height:44px; border-radius:12px; font-weight:700; font-size:14px; border:1px solid var(--border); background:var(--card); }
-    /* Tickets + New Orders: list first, then the opened one full screen with a way back */
-    #tkt-shell, #no-shell { grid-template-columns:minmax(0,1fr) !important; }
-    #tkt-shell > *, #no-shell > * { max-height:none !important; }
-    :is(#tkt-shell, #no-shell):not(.has-sel) > :last-child, :is(#tkt-shell, #no-shell).has-sel > :first-child { display:none; }
-    .ph-back { display:flex; align-items:center; gap:6px; width:100%; height:44px; padding:0 12px; font-weight:700; font-size:14px; border-bottom:1px solid var(--border); background:none; text-align:left; }
-    #tkt-chat { height:calc(100dvh - 24px - 44px - 74px - env(safe-area-inset-bottom,0px)) !important; }
-    body[data-view="tickets"]:has(#tkt-shell.has-sel) :is(#app-header, #tkt-bar), body[data-view="neworders"]:has(#no-shell.has-sel) :is(#app-header, #no-bar), body[data-view="chats"]:has(#chat-shell.has-sel) #app-header { display:none; }
-    .chat-shell { height:calc(100dvh - 190px - env(safe-area-inset-bottom,0px)); } .chat-shell.has-sel { height:calc(100dvh - 24px - 74px - env(safe-area-inset-bottom,0px)); }
-    /* rows of small filters: swipe sideways instead of being cut off */
-    #tkt-bar, #no-bar, #rq-bar, #av-bar, #un-bar, #act-bar { flex-wrap:wrap; }
-    #tkt-filter, #tkt-cat-filter, #no-filter, #rq-filter, #av-filter, #un-filter { flex-wrap:nowrap !important; overflow-x:auto; max-width:100%; scrollbar-width:none; }
-    :is(#tkt-filter, #tkt-cat-filter, #no-filter, #rq-filter, #av-filter, #un-filter)::-webkit-scrollbar { display:none; }
-    :is(#tkt-filter, #tkt-cat-filter, #no-filter, #rq-filter, #av-filter, #un-filter) > * { flex-shrink:0; white-space:nowrap; }
-    #tkt-search, #no-search, #rq-search, #av-search, #un-search { width:100%; height:44px; min-width:0 !important; }
-    /* Incentives, Profiles, Analytics, Activity */
+
+    /* Chats, Tickets, New Orders: the list is the page; tapping one opens it on its own full screen, with a way back */
+    :is(#tkt-shell, #no-shell) { grid-template-columns:minmax(0,1fr) !important; } :is(#tkt-shell, #no-shell) > * { max-height:none !important; } :is(#tkt-shell, #no-shell):not(.has-sel) > :last-child { display:none; }
+    .chat-shell { display:block; height:auto; min-height:0; } .chat-items { overflow:visible; } #chat-shell.has-sel > .chat-side { display:flex; }
+    :is(#tkt-shell, #no-shell).has-sel > :last-child, #chat-shell.has-sel > .chat-main { position:fixed; left:0; right:0; top:var(--app-top,0px); height:var(--app-h,100dvh); z-index:66; display:flex; flex-direction:column; border:0; border-radius:0; box-shadow:none; background:var(--card); overflow:hidden; animation:phIn .18s ease-out; }
+    @keyframes phIn { from { transform:translateX(28px); opacity:.4; } to { transform:none; opacity:1; } }
+    .ph-back { display:flex; align-items:center; gap:4px; height:52px; padding:0 14px 0 4px; font-weight:700; font-size:15px; text-align:left; background:none; color:var(--text); flex-shrink:0; } .ph-arrow { display:inline-flex; align-items:center; justify-content:center; width:40px; height:44px; font-size:32px; font-weight:400; line-height:1; padding-bottom:4px; }
+    body.kb-open #m-bottomnav, body.kb-open #new-ticket-btn { display:none !important; }   /* the keyboard is open: that space is for typing */
+    .chat-side > .p-3 { flex-wrap:wrap; } #chat-search { order:1; flex:1 1 0 !important; height:42px; } .chat-side > .p-3 > button { order:2; width:44px; height:42px; } .chat-side .ph-chips { order:3; flex:1 0 calc(100% + 24px); }
+    /* family chat */
+    .chat-head { padding:6px 10px 8px 2px; flex-shrink:0; } .ch-top { align-items:center !important; gap:6px !important; } .ch-kick { display:none; } .ch-title { display:flex; align-items:center; gap:6px; font-size:15.5px !important; line-height:1.35; } .ch-title > .ph-txt { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; } .ch-title > :not(.ph-txt) { flex-shrink:0; } .ch-title .chat-pill { font-size:10.5px; padding:2px 7px; } .ch-tags { margin-top:2px !important; } .ch-read { margin-top:2px !important; }
+    .chat-back { display:inline-flex; align-items:center; justify-content:center; width:40px; height:48px; min-height:48px; padding:0 0 4px; font-size:32px; flex-shrink:0; }
+    .ch-acts { gap:6px; margin:6px -10px 0 -2px !important; padding:0 12px; } .chat-act { display:inline-flex; align-items:center; min-height:36px; padding:0 12px; font-size:12.5px; border-radius:10px; }
+    .chat-live, .chat-inbox { flex-shrink:0; } #chat-inbox { padding:0; gap:0; max-height:none; } .chat-inbox-h { min-height:40px; padding:4px 6px 4px 14px; flex-wrap:nowrap; cursor:pointer; } .ib-n { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    #chat-inbox:not(.unfold) > :not(.chat-inbox-h), #chat-inbox:not(.unfold) .chat-inbox-h > .chat-act { display:none; } #chat-inbox.unfold { max-height:55%; gap:6px; padding:0 10px 10px; } #chat-inbox.unfold .chat-inbox-h { padding:4px 0 4px 4px; position:sticky; top:0; z-index:1; background:inherit; }
+    .ib-fold { display:inline-flex; align-items:center; height:32px; padding:0 10px; border-radius:8px; font-size:12px; font-weight:700; color:#1d4ed8; background:rgba(59,130,246,.12); } body.dark .ib-fold { color:#93c5fd; } .ib-fold::before { content:"Show"; } #chat-inbox.unfold .ib-fold::before { content:"Hide"; }
+    .chat-msgs { padding:10px 12px; overscroll-behavior:contain; } .chat-row { max-width:86%; } .chat-row.staff { max-width:92%; } .chat-bubble { font-size:15px; } .chat-media img { width:min(240px, 62vw); } .chat-voice audio { max-width:62vw; }
+    .chat-acts { display:none; } .chat-row.acts-open .chat-acts { display:flex; flex-basis:100%; gap:6px; margin:4px 0 2px; opacity:1; } .chat-acts .chat-mact { min-height:34px; padding:0 11px; font-size:12px; border-radius:9px; border:1px solid var(--border); background:var(--card); }
+    .chat-compose { gap:6px; padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px)); align-items:flex-end; background:var(--card); }
+    .chat-compose textarea, #tkt-reply { min-height:44px; max-height:120px; padding:10px 14px; border-radius:22px; line-height:1.4; font-size:16px !important; }
+    .chat-compose textarea:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 3px var(--ring); }
+    :is(#chat-qr, #chat-mic, #tkt-qr, #tkt-fmt-btn) { display:inline-flex; align-items:center; justify-content:center; width:42px !important; height:44px !important; min-height:44px; padding:0; border-radius:14px; flex-shrink:0; }
+    :is(#chat-send, #tkt-send) { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; min-height:44px; padding:0; border-radius:50%; font-size:0; flex-shrink:0; }
+    :is(#chat-send, #tkt-send)::before { content:""; width:22px; height:22px; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.4 20.4 21 12 3.4 3.6 3.4 10.1 15 12 3.4 13.9z'/%3E%3C/svg%3E") center/contain no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3.4 20.4 21 12 3.4 3.6 3.4 10.1 15 12 3.4 13.9z'/%3E%3C/svg%3E") center/contain no-repeat; }
+    #chat-input:placeholder-shown ~ #chat-send, #chat-input:not(:placeholder-shown) ~ #chat-mic { display:none; } .chat-rec:not(.hidden) + .chat-compose #chat-mic { display:inline-flex; }   /* microphone while empty, arrow once you type */
+    .chat-qr { left:8px; right:8px; max-height:min(340px, calc(var(--app-h,100dvh) - 130px)); }
+    body.kb-open :is(.ch-tags, .ch-read, .ch-acts, #chat-live, #chat-inbox, .tk-meta) { display:none !important; }   /* typing: only the name, the messages and the reply box */
+    body.kb-open :is(.chat-compose, #tkt-chat-input) { padding-bottom:8px; }
+    /* ticket */
+    #tkt-back { position:absolute; left:2px; top:4px; z-index:3; width:44px; height:48px; padding:0; } #tkt-back .ph-back-t { display:none; }
+    #tkt-chat { flex:1; min-height:0; height:auto !important; } #tkt-chat-head { min-height:56px; padding:9px 12px 8px 46px; } #tkt-chat-head .tk-title { font-size:15.5px; line-height:1.35; } .tk-main { min-width:0; } .tk-meta { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #tkt-resolve { position:absolute; right:12px; top:9px; min-height:36px; white-space:nowrap; } #tkt-chat-head { position:relative; } .staff-tk .tk-title { padding-right:116px; }
+    #tkt-chat-body { padding:10px 12px; background:var(--surface); overscroll-behavior:contain; } .tkt-bubble { max-width:86%; font-size:15px; } .tkt-bubble.homecare { background:var(--card); } .tkt-acts button { min-height:34px; padding:0 11px; font-size:12px; } .tkt-edit { width:92%; }
+    #tkt-chat-input { padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px)); background:var(--card); } #tkt-chat-input > .flex:last-child { gap:6px; } #tkt-fmt-row { display:none; } #tkt-chat-input.fmt-open #tkt-fmt-row { display:flex; } #tkt-chat-input.fmt-open #tkt-fmt-btn { background:var(--gold-soft); border-color:var(--gold); }
+    /* new order */
+    #no-shell.has-sel > :last-child { overflow-y:auto !important; padding:0 16px calc(20px + env(safe-area-inset-bottom,0px)); overscroll-behavior:contain; } #no-back { position:sticky; top:0; z-index:2; width:calc(100% + 32px); margin:0 -16px 12px !important; background:var(--card); border-bottom:1px solid var(--border); }
+    /* + Ticket floats above the bottom bar */
+    #new-ticket-btn { display:none; } body[data-view="tickets"] #new-ticket-btn { display:flex; align-items:center; position:fixed; right:14px; bottom:calc(74px + env(safe-area-inset-bottom,0px)); z-index:58; height:50px; padding:0 20px; border:0; border-radius:25px; font-size:15px; font-weight:700; background:var(--gold); color:#12151C; box-shadow:0 8px 22px rgba(0,0,0,.28); }
+    /* the bar on top of each list: search first, then the sliding buttons */
+    :is(#tkt-bar, #no-bar, #rq-bar, #av-bar, #un-bar) { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; } :is(#tkt-count, #no-count, #rq-count, #av-count, #un-count) { display:none; }
+    :is(#tkt-search, #no-search, #rq-search, #av-search, #un-search) { order:1; flex:1 1 0; width:auto; height:42px; min-width:0 !important; } :is(#tkt-bar, #no-bar, #av-bar) > button { order:2; height:42px; margin:0; } #tkt-bar > button { width:44px; padding:0; font-size:17px; }
+    :is(#tkt-bar > .ph-roll, #no-filter, #rq-filter, #av-filter, #un-filter) { order:3; flex:1 0 calc(100% + 24px); max-width:none; } .ph-roll > div { display:contents; } .ph-roll > div + div::before { content:""; flex:0 0 1px; align-self:stretch; margin:6px 2px; background:var(--border); }
+
+    /* Unassigned, Utilisation, Incentives, Profiles, Analytics, Activity */
+    [data-un-id] { flex-wrap:wrap; gap:6px 10px; padding:12px; border-radius:14px; } [data-un-id] > :first-child { width:auto !important; flex:1 1 100%; display:flex; align-items:center; justify-content:space-between; gap:8px; } [data-un-id] > :first-child > div { font-size:14.5px; } [data-un-id] > :first-child > span { font-size:11px; padding:3px 9px; } [data-un-id] > .min-w-0 { flex:1 1 100%; } [data-un-id] .truncate { white-space:normal; overflow:visible; font-size:13px; } [data-un-id] .un-dismiss { margin-left:auto; height:38px; padding:0 14px; font-size:13px; }
+    #util-grid { min-width:0 !important; } .ph-ut { padding:11px 12px; border-top:1px solid var(--border-2); } .ph-ut:first-child { border-top:0; } .ph-ut-top { display:flex; align-items:center; gap:10px; } .ph-ut-top > b { flex:1; min-width:0; font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .ph-ut-top > i { font-style:normal; font-weight:700; font-size:14px; } .ph-ut .util-track { margin:8px 0 5px; }
     #inc-list, #rq-list, #av-list, #neworders-list { grid-template-columns:minmax(0,1fr) !important; } #inc-list > * { min-width:0; padding:14px; }
-    #inc-bar > *, #inc-bar input:not(#inc-min) { min-width:0 !important; } #inc-bar { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); } #inc-bar > span { font-size:14px; font-weight:600; } #inc-bar button, #inc-bar > input { height:44px; width:100%; } #inc-bar > label, #inc-bar > #inc-search { grid-column:1/-1; } #inc-bar > label { justify-content:space-between; }
+    #inc-bar > *, #inc-bar input:not(#inc-min) { min-width:0 !important; } #inc-bar { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); } #inc-bar > span { font-size:14px; font-weight:600; } #inc-bar button, #inc-bar > input { height:44px; width:100%; } #inc-bar > :is(label, #inc-search, #inc-export) { grid-column:1/-1; } #inc-bar > label { justify-content:space-between; }
     #profiles-container label:has(#prof-window) { width:100%; } #prof-window { flex:1; min-width:0; height:44px; }
     .prof-row { flex-wrap:wrap; gap:8px 10px; padding:12px; } .prof-row > .min-w-0 { flex:1 1 calc(100% - 150px); } .prof-row > .switch { order:1; } .prof-row > .min-w-0 ~ :not(.switch) { order:2; } .prof-row button { min-height:36px; padding:0 12px; }
-    #an-body > .grid:first-child { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px !important; } #analytics-container input[type="date"] { width:132px; padding:0 6px; height:40px; }
+    #an-body > .grid:first-child { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px !important; } #analytics-container input[type="date"] { width:100%; padding:0 6px; height:42px; margin-top:3px; }
+    #analytics-container > div:first-child { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); } #analytics-container #an-gran { gap:6px; } #analytics-container #an-gran > button { flex:1; } #an-quick { grid-column:1/-1; } #an-reload { height:36px; min-height:36px; border-radius:18px; order:1; } #an-gran { order:1; } #an-range-note { grid-column:1/-1; order:2; }
     #inc-list .whitespace-nowrap { white-space:normal; } #inc-list > .card > div:first-child > div:first-child { flex-wrap:wrap; row-gap:2px; } #inc-list > .card > div:first-child > div:first-child > .truncate { white-space:normal; flex:1 1 110px; }
+    #activity-search { height:42px; } #activity-list .truncate { white-space:normal; } #rq-list .grid > div { min-width:0; overflow-wrap:anywhere; } #rq-list .rq-act { min-height:38px; padding:0 14px; border-radius:10px; }
     /* Revenue: one block per babysitter (or partner, for medical), tap to open her visits */
+    #revenue-container .lab-x { display:none; } :is(#rev-lab-host, #rev-panels) table :is(th, td) { padding-left:3px; padding-right:3px; } #rev-panels table { font-size:11.5px; } :is(#rev-lab-host, #rev-panels) td:first-child { overflow-wrap:anywhere; } #rev-labs .lab-sub { display:block; margin:0; } #rev-labs [data-lab] { min-height:32px; }
     #rev-grid { min-width:0 !important; }
     .ph-rg { border-bottom:1px solid var(--border); } .ph-rg:last-of-type { border-bottom:0; }
     .ph-rg > summary { list-style:none; cursor:pointer; padding:12px; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:2px 10px; align-items:center; } .ph-rg > summary::-webkit-details-marker { display:none; }
@@ -605,14 +637,29 @@
     .ph-rv { padding:12px; border-top:1px solid var(--border-2); cursor:pointer; } .ph-rv-top { display:flex; align-items:center; gap:4px; font-size:13px; font-weight:700; } .ph-rv-top > span:first-child { flex:1; min-width:0; overflow-wrap:anywhere; }
     .ph-rv-top button { width:44px; height:40px; border-radius:10px; font-size:16px; border:1px solid var(--border); background:var(--card); } .ph-rv-nums { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:8px; font-size:13px; font-weight:700; } .ph-rv-nums i { display:block; font-style:normal; font-weight:500; font-size:11px; color:var(--text-3); }
     .ph-rt { padding:12px; background:var(--surface); font-size:13px; font-weight:700; border-top:2px solid var(--border); }
-    #tickets-container:has(#tkt-shell.has-sel) > p, #chats-container:has(#chat-shell.has-sel) > p { display:none; }
-    .modal-card button.leading-none { width:44px; height:44px; font-size:24px; margin:-8px -8px -8px 0; flex-shrink:0; }
-    /* pop-up windows: full width, thumb-size close button, nothing under the bottom bar */
-    .modal-backdrop { padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px)) !important; z-index:75; } .modal-card { padding:16px !important; }
+
+    /* pop-up windows: they come up from the bottom, full width, the title and the close button stay in view */
+    .modal-backdrop { top:var(--app-top,0px); bottom:auto; height:var(--app-h,100dvh); align-items:flex-end !important; padding:0 !important; z-index:75; }
+    .modal-backdrop > :is(.card, .modal-card) { width:100% !important; max-width:none !important; max-height:calc(100% - 18px) !important; margin:0 !important; overflow-y:auto !important; overscroll-behavior:contain; border-width:0 !important; border-radius:20px 20px 0 0 !important; padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px)) !important; animation:phUp .2s ease-out; }
+    @keyframes phUp { from { transform:translateY(40px); opacity:.4; } to { transform:none; opacity:1; } }
+    .modal-backdrop > :is(.card, .modal-card) > div:first-child:has(> button) { position:sticky; top:-16px; z-index:6; margin:-16px -16px 10px !important; padding:10px 16px 8px; background:var(--card); border-bottom:1px solid var(--border-2); }
+    .modal-backdrop button.leading-none { width:44px; height:44px; font-size:26px; margin:-6px -10px -6px 0; flex-shrink:0; }
+    #chatlink-body { grid-template-columns:minmax(0,1fr); } #chatlink-body > .chat-linkbox > .flex-wrap > .flex-1 { flex:1 0 100%; }   /* links and access */
+    .dir-add > :first-child, .dir-row > .dir-name, .dir-row > [data-f="agency"] { grid-column:1/-1; } .dir-row .dir-name { font-size:14px; } .dir-row > :last-child { justify-content:center; }
+    #an-detail-modal .modal-card > .flex-wrap { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); } #an-detail-gran { order:1; } #an-detail-modal .modal-card > .flex-wrap > .ml-auto { order:2; justify-content:flex-end; } #an-detail-modal .modal-card > .flex-wrap > label { order:3; } #an-detail-modal input[type="date"] { width:100%; height:42px; margin-top:3px; } #an-detail-cat { order:4; grid-column:1/-1; } #an-detail-body .truncate { width:112px !important; }
+    body.dark input:is([type="date"], [type="month"], [type="time"]) { color-scheme:dark; }   /* a calendar icon you can see */
+    #login-overlay img { margin:0 auto 8px; }
+    .modal-backdrop.ph-photo { z-index:90; background:#0b0e14; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:64px 10px calc(20px + env(safe-area-inset-bottom,0px)) !important; }   /* a photo from a chat */
+    .ph-photo img { max-width:100%; min-height:0; flex:0 1 auto; object-fit:contain; border-radius:8px; } .ph-photo button { position:absolute; top:calc(10px + env(safe-area-inset-top,0px)); right:10px; width:44px; height:44px; border-radius:22px; font-size:24px; line-height:1; color:#fff; background:rgba(255,255,255,.16); } .ph-photo a { flex:none; padding:11px 20px; border-radius:12px; font-size:14px; font-weight:700; background:var(--gold); color:#12151C; }
+    input:placeholder-shown { text-overflow:ellipsis; }
     /* menu + bottom bar */
     #m-drawer { visibility:visible; transition:transform .25s ease, visibility 0s; } #m-drawer.hidden { visibility:hidden; box-shadow:none; transition:transform .25s ease, visibility 0s .25s; }
-    .m-nav-item { min-width:0; } .m-nav-item > span:nth-child(2) { white-space:nowrap; }
+    .m-nav-item { min-width:0; } .m-nav-item > span:nth-child(2) { white-space:nowrap; } .m-ver { padding:8px 14px 12px; font-size:11.5px; color:var(--text-3); }
     .m-nav-item .m-badge { position:absolute; top:4px; left:calc(50% + 6px); min-width:17px; height:17px; padding:0 4px; border-radius:9px; font-size:10px; line-height:17px; font-weight:700; background:#ef4444; color:#fff; }
+  }
+  @media screen and (max-width: 345px) {   /* the narrowest phones */
+    #hdr-brand h1 { font-size:13px !important; letter-spacing:-.02em; } #sync-btn { padding:0 9px 0 8px !important; font-size:12px !important; } #date-label { font-size:13px !important; }
+    #app-root input:is([type="month"], [type="date"]) { font-size:14px !important; padding-left:8px !important; padding-right:6px !important; }
   }
 
   .sum-print { display:none; }
@@ -737,6 +784,10 @@
     <div class="gold-underline"></div>
   </div>
 
+  <!-- PHONE: every tab in one sliding row, and under it the date and Babysitting / Medical (moved here from the header) -->
+  <nav id="m-tabs" aria-label="All tabs"></nav>
+  <div id="ph-ctl"></div>
+
   <!-- CONNECTION BANNER -->
   <div id="conn-banner" class="hidden"></div>
 
@@ -755,6 +806,7 @@
       <button id="m-whoami" class="m-drawer-link">👤 My role</button>
       <button id="m-password" class="m-drawer-link pw-link">🔑 Change password</button>
       <button id="m-signout" class="m-drawer-link" style="color:#ef4444">Sign out</button>
+      <div class="m-ver" id="m-ver"></div>
     </div>
   </nav>
 
@@ -814,6 +866,7 @@
     </div>
     <input id="search-input" type="text" placeholder="Search customer, nurse or order ID&hellip;" class="icon-input h-9 px-3 rounded-lg border brd text-sm w-56" />
     <button id="m-filter-btn" type="button" aria-expanded="false" aria-controls="tb-filters">Filters <span id="m-filter-n"></span></button>
+    <div id="ph-mode" class="view-tabs ph-only items-center gap-1" role="group" aria-label="Calendar layout"><button type="button" class="view-btn" data-ph="list" data-active="true" aria-label="List" title="List"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button type="button" class="view-btn" data-ph="grid" data-active="false" aria-label="Timeline" title="Timeline"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h8M9 12h8M13 18h7"/></svg></button></div>
     <div id="tb-filters">
     <select id="pkg-filter" class="icon-input h-9 px-3 rounded-lg border brd text-sm"><option value="">All packages</option></select>
     <select id="b2b-filter" class="icon-input h-9 px-3 rounded-lg border brd text-sm"><option value="">All B2B partners</option></select>
@@ -843,7 +896,6 @@
 
   <!-- DAY GRID -->
   <div class="cal-zoom-bar" style="display:none;align-items:center;gap:8px;margin-bottom:8px">
-    <div id="ph-mode" class="view-tabs ph-only items-center gap-1" role="group" aria-label="Calendar layout"><button type="button" class="view-btn" data-ph="list" data-active="true">List</button><button type="button" class="view-btn" data-ph="grid" data-active="false">Timeline</button></div>
     <span class="ph-zoom">
     <button id="cal-zoom-out" class="nav-btn h-9 w-9 rounded-lg border brd flex items-center justify-center" style="font-size:18px" aria-label="Zoom out">−</button>
     <button id="cal-zoom-in" class="nav-btn h-9 w-9 rounded-lg border brd flex items-center justify-center" style="font-size:18px" aria-label="Zoom in">+</button>
@@ -917,7 +969,7 @@
       </div>
       <div id="no-shell" class="grid gap-3" style="grid-template-columns: minmax(280px, 380px) 1fr;">
         <div class="card rounded-2xl overflow-hidden" style="max-height:72vh;overflow-y:auto"><div id="no-list"></div></div>
-        <div class="card rounded-2xl p-4" style="max-height:72vh;overflow-y:auto"><button id="no-back" type="button" class="ph-back" style="margin:-8px 0 10px">&lsaquo; All orders</button><div id="no-detail"><div class="p-6 text-center muted2 text-sm">Select a request to view details and candidates.</div></div></div>
+        <div class="card rounded-2xl p-4" style="max-height:72vh;overflow-y:auto"><button id="no-back" type="button" class="ph-back"><span class="ph-arrow">&lsaquo;</span>All orders</button><div id="no-detail"><div class="p-6 text-center muted2 text-sm">Select a request to view details and candidates.</div></div></div>
       </div>
     </div>
 
@@ -1090,7 +1142,7 @@
         </div>
         <input id="av-search" type="text" placeholder="Search name, agency, city…" class="icon-input h-9 px-3 rounded-lg border brd text-sm" style="min-width:220px" />
         <span id="av-count" class="text-xs muted2"></span>
-        <button id="av-add-btn" type="button" class="avail-post ml-auto h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">&#65291; Post a babysitter</button>
+        <button id="av-add-btn" type="button" class="avail-post ml-auto h-9 px-3 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">&#65291; Post<span class="ph-hide"> a babysitter</span></button>
       </div>
       <div id="av-summary" class="flex flex-wrap gap-2 mb-4"></div>
       <div id="av-list" class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))"></div>
@@ -1134,9 +1186,9 @@
           <div class="chat-compose">
             <div id="chat-qr-pop" class="chat-qr hidden"></div>
             <button id="chat-qr" type="button" class="h-10 w-10 rounded-lg text-base border brd shrink-0" title="Quick replies">⚡</button>
-            <textarea id="chat-input" rows="1" maxlength="2000" placeholder="Reply as Valeo Support…"></textarea>
+            <textarea id="chat-input" rows="1" maxlength="2000" enterkeyhint="send" placeholder="Reply as Valeo Support…"></textarea>
             <button id="chat-mic" type="button" class="h-10 w-10 rounded-lg text-base border brd" title="Record a voice note">🎤</button>
-            <button id="chat-send" class="h-10 px-4 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">Send</button>
+            <button id="chat-send" aria-label="Send" class="h-10 px-4 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C">Send</button>
           </div>
         </div>
       </section>
@@ -1306,6 +1358,7 @@
     </div>
     <div id="tickets-container" class="hidden">
     <div class="flex gap-2 mb-3 items-center" id="tkt-bar">
+      <div class="ph-roll">
       <div id="tkt-filter" class="flex gap-1">
         <button data-tf="open" class="tkt-filter-btn" data-active="true">Open</button>
         <button data-tf="resolved" class="tkt-filter-btn" data-active="false">Resolved</button>
@@ -1316,15 +1369,16 @@
         <button data-tc="babysitting" class="tkt-filter-btn" data-active="false">Babysitting</button>
         <button data-tc="medical" class="tkt-filter-btn" data-active="false">Medical</button>
       </div>
+      </div>
       <input id="tkt-search" type="text" placeholder="Search ticket #, order ID, name…" class="icon-input h-9 px-3 rounded-lg border brd text-sm" style="min-width:200px" />
       <span id="tkt-count" class="text-xs muted2"></span>
-      <button id="tkt-bulk-btn" type="button" class="staff-only h-9 px-3 rounded-lg border brd text-sm font-semibold" title="Select several tickets">☑ Select</button>
-      <button id="tkt-alerts-btn" type="button" class="h-9 px-3 rounded-lg border brd text-sm font-semibold" title="Ticket alerts: sound, pop-ups and phone notifications">🔔 Alerts</button>
+      <button id="tkt-bulk-btn" type="button" class="staff-only h-9 px-3 rounded-lg border brd text-sm font-semibold" title="Select several tickets">☑<span class="ph-hide"> Select</span></button>
+      <button id="tkt-alerts-btn" type="button" class="h-9 px-3 rounded-lg border brd text-sm font-semibold" title="Ticket alerts: sound, pop-ups and phone notifications">🔔<span class="ph-hide"> Alerts</span></button>
     </div>
     <div id="tkt-shell" class="grid gap-3" style="grid-template-columns: minmax(260px, 340px) 1fr;">
       <div class="card rounded-2xl overflow-hidden" style="max-height:70vh;overflow-y:auto"><div id="tkt-bulkbar" class="bulkbar hidden" style="position:sticky;top:0;z-index:2"></div><div id="tkt-list"></div></div>
       <div class="card rounded-2xl overflow-hidden flex flex-col" style="max-height:70vh">
-        <button id="tkt-back" type="button" class="ph-back">&lsaquo; All tickets</button>
+        <button id="tkt-back" type="button" class="ph-back" aria-label="Back to all tickets"><span class="ph-arrow">&lsaquo;</span><span class="ph-back-t">All tickets</span></button>
         <div id="tkt-chat-empty" class="flex-1 flex items-center justify-center muted2 text-sm p-8 text-center">Select a ticket to view the conversation.</div>
         <div id="tkt-chat" class="hidden flex flex-col" style="height:70vh">
           <div id="tkt-chat-head" class="px-4 py-3 border-b brd shrink-0"></div>
@@ -1332,7 +1386,7 @@
           <div id="tkt-chat-input" class="border-t brd p-3 shrink-0" style="position:relative">
             <div id="tkt-qr-pop" class="chat-qr hidden"></div>
             <div id="tkt-replybar" class="hidden items-center gap-2 mb-2 px-2 py-1.5 rounded-lg text-xs" style="background:var(--surface);border-left:3px solid var(--gold)"></div>
-            <div class="flex items-center gap-1 mb-2">
+            <div class="flex items-center gap-1 mb-2" id="tkt-fmt-row">
               <button type="button" class="tkt-fmt" data-fmt="bold" title="Bold" style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-weight:800;font-size:13px">B</button>
               <button type="button" class="tkt-fmt" data-fmt="italic" title="Italic" style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-style:italic;font-size:13px">i</button>
               <button type="button" class="tkt-fmt" data-fmt="strike" title="Strikethrough" style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--surface);text-decoration:line-through;font-size:12px">S</button>
@@ -1345,8 +1399,9 @@
             </div>
             <div class="flex gap-2 items-end">
               <button type="button" id="tkt-qr" class="staff-only shrink-0 rounded-lg border brd text-base" style="width:38px;height:38px" title="Quick replies">⚡</button>
-              <textarea id="tkt-reply" rows="1" placeholder="Type a reply… (Shift+Enter for a new line)" class="icon-input flex-1 px-3 py-2 rounded-lg border brd text-sm resize-none"></textarea>
-              <button id="tkt-send" class="px-4 py-2 rounded-lg text-sm font-semibold shrink-0" style="background:var(--btn-active-bg);color:var(--btn-active-text)">Send</button>
+              <button type="button" id="tkt-fmt-btn" class="ph-only border brd text-sm font-bold" aria-label="Bold, italic, emoji" title="Bold, italic, emoji">Aa</button>
+              <textarea id="tkt-reply" rows="1" enterkeyhint="send" placeholder="Type a reply… (Shift+Enter for a new line)" class="icon-input flex-1 px-3 py-2 rounded-lg border brd text-sm resize-none"></textarea>
+              <button id="tkt-send" aria-label="Send" class="px-4 py-2 rounded-lg text-sm font-semibold shrink-0" style="background:var(--btn-active-bg);color:var(--btn-active-text)">Send</button>
             </div>
           </div>
         </div>
@@ -2652,8 +2707,8 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
   let activeModalBooking = null;
   let viewMode = "day";
   let searchText = "", pkgFilter = "", engFilter = "", hcFilter = "", cityFilter = "", b2bFilter = "";
-  let labFilter = "";   // Revenue > Medical only: "" = everything, "*" = any lab, otherwise one lab
-  const labFilterOn = () => isAdmin && viewMode === "revenue" && catMajor === "medical" && ["", "Lab Package", "Custom Order"].includes(catSub);
+  let labFilter = "";   // Medical in Revenue, Day, Week and Range: "" = everything, "*" = any lab, otherwise one lab
+  const labFilterOn = () => isAdmin && ["revenue", "day", "week", "range"].includes(viewMode) && catMajor === "medical" && ["", "Lab Package", "Custom Order"].includes(catSub);
   const labPass = d => !labFilter || !labFilterOn() || (labOrderOf(d) && (labFilter === "*" || (canonLab(fieldVal(d, FIELD.lab)) || LAB_NONE) === labFilter));
    let catMajor = "babysitting", catSub = "";   // staff category filter; homecare forced to babysitting
   let bucketFilter = "all";                     // Utilisation/Revenue: "all" | "babysitting" | "medical"
@@ -2815,9 +2870,9 @@ function setTabLoading(containerId, on) {
     return [datePicker.value];
   }
   // Scope ignoring status filter (so KPI tiles show full counts), within current date scope.
-  function scopeNonStatus() {
+  function scopeNonStatus(o) {
     const keys = new Set(currentDayKeys());
-    return allBookings.filter(b => passNonStatus(b) && keys.has(bDateKey(b)));
+    return allBookings.filter(b => passNonStatus(b, o) && keys.has(bDateKey(b)));
   }
 
   // ---------- KPI BAR ----------
@@ -3121,6 +3176,7 @@ function setTabLoading(containerId, on) {
     if (viewMode === "chats") { show("chats-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Family ↔ babysitter chats"; renderChats(); return; }
     if (viewMode === "tickets") { show("tickets-container"); document.getElementById("empty-state").classList.add("hidden"); renderTickets(); return; }
 
+    if (labFilterOn()) fillLabFilter(scopeNonStatus({ anyLab: true }).map(b => ({ isLab: labOrderOf(b.data), lab: canonLab(fieldVal(b.data, FIELD.lab)) })));
     const scope = scopeNonStatus();
     renderKPI(scope, viewMode === "day" ? "day" : "span");
     const visible = scope.filter(passStatus);
@@ -3371,6 +3427,9 @@ function setTabLoading(containerId, on) {
           <div class="util-track flex-1"><div class="util-fill" style="width:${Math.min(100,r.util)}%;background:${utilColor(r.util)}"></div></div>
           <span class="text-xs font-semibold" style="color:${utilColor(r.util)}">${r.util}%</span></div></div></div>`;
     });
+    if (PHONE.matches) html = rows.map(r => `<div class="ph-ut"><div class="ph-ut-top">${bsAvatar(r.name, 30) || `<span class="h-3 w-3 rounded-full shrink-0" style="background:${colorFor(r.name)}"></span>`}<b>${escapeHtml(r.name)}</b><i style="color:${utilColor(r.util)}">${r.util}%</i></div>
+      <div class="util-track"><div class="util-fill" style="width:${Math.min(100, r.util)}%;background:${utilColor(r.util)}"></div></div>
+      <div class="ph-line">${[agencyDisplay(r.agency), r.city].filter(Boolean).map(v => escapeHtml(String(v)) + " &middot; ").join("")}${r.bookings ? `<b>${r.hours}h</b>, ${r.bookings} booking${r.bookings === 1 ? "" : "s"} on ${r.daysWorked} day${r.daysWorked === 1 ? "" : "s"}` : "no bookings"}</div></div>`).join("");
     document.getElementById("util-grid").innerHTML = html;
     document.getElementById("util-grid").style.minWidth = "900px";
     document.getElementById("util-note").innerHTML = `Utilisation = booked hours ÷ (capacity <b>${CAPACITY_HOURS_PER_DAY}h/day</b> × ${days} days) — a 12-hour day reads 100%. <b>No-Show and Absent shifts are excluded</b> (those hours weren't worked). Cancelled bookings are already filtered out. Includes all <b>active</b> babysitters, so idle (0-booking) staff show too. Note "Idle" here means 0 bookings <b>in this date window</b> — for who's free to take new work, use the <b>Available</b> tab. Period = the From/To dates above.`;
@@ -4211,7 +4270,7 @@ function setTabLoading(containerId, on) {
   const revAmt = v => (Number(v) || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });   // "1,234.50", for tables with (SAR) in the heading
   // One line under the table: how many lab costs come from the order itself, the cost sheet, or were typed here.
   function labSources(rows) {
-    if (labRecState === "ready" && !labRec.size) return "Lab cost: your cost sheet, for every order. No prices recorded on the orders have come in yet: run the lab prices workflow once in n8n.";
+    if (labRecState === "ready" && !labRec.size) return "Lab cost: your cost sheet, for every order. No prices recorded on the orders have come in yet: run the KSA orders sync once in n8n.";
     const n = { order: 0, sheet: 0, typed: 0, none: 0 }; rows.forEach(r => { n[r.missingLab ? "none" : r.labSrc || "none"]++; });
     const l = [[n.order, "the price recorded on the order"], [n.sheet, "your cost sheet"], [n.typed, "typed in here"], [n.none, "missing"]].filter(x => x[0]);
     return l.length ? "Lab cost: " + l.map(([c, t]) => `${t} (${c})`).join(", ") + "." : "";
@@ -4567,6 +4626,14 @@ function setTabLoading(containerId, on) {
     return "";
   }
   let activeTicketId = null;
+  // A half-typed reply waits in its own conversation and never shows up in another family's or partner's box.
+  const replyFor = {}, replyDrafts = {};
+  function replyBox(box, id) {
+    const ta = document.getElementById(box); if (!ta || replyFor[box] === id) return;
+    if (replyFor[box]) replyDrafts[box + replyFor[box]] = ta.value;
+    replyFor[box] = id; ta.value = (id && replyDrafts[box + id]) || ""; if (box === "tkt-reply") tktAutoGrow();
+  }
+  const replyBack = (box, id, text) => { if (replyFor[box] === id) document.getElementById(box).value = text; else replyDrafts[box + id] = text; };   // couldn't be sent: back into its own box
   const tktMs = t => _tsMs(t && (t.updatedAt || t.createdAt));
 
   function startTicketsListener() {
@@ -4831,6 +4898,7 @@ function setTabLoading(containerId, on) {
   const chatAgo = ms => { const s = Math.max(0, Math.round((Date.now() - ms) / 1000)); return s < 45 ? "just now" : s < 3600 ? Math.round(s/60) + " min ago" : Math.round(s/3600) + " h ago"; };
   const chatById = id => chatsList.find(c => c.id === id) || null;
   const chatTitle = c => (c.familyName || "Family") + " × Valeo Babysitter " + (c.sitterName || "");
+  const chatTitleHTML = c => `<span class="ph-hide">${escapeHtml(chatTitle(c))}</span><span class="ph-txt">${escapeHtml((c.familyName || "Family") + " × " + (c.sitterName || "Babysitter"))}</span>`;   // shorter on a phone, so both names show
   const chatStatusPill = c => c.status === "paused" ? '<span class="chat-pill paused">⏸ Paused</span>' : c.status === "archived" ? '<span class="chat-pill closed">Closed</span>' : "";
   const chatOrderChip = (c, small) => c.orderId ? `<span class="chat-tag order" title="${escapeHtml(c.orderIdType || "")}${c.mainOrderMissing ? " (main order ID isn't synced yet, showing the child order)" : ""}">#${escapeHtml(c.orderId)}${small ? "" : ` <small>${escapeHtml(c.orderIdType || "")}</small>`}</span>` : "";
 
@@ -5054,7 +5122,7 @@ function setTabLoading(containerId, on) {
   function chatWaitPill(c, long) {
     const w = chatWaitInfo(c); if (!w) return "";
     const m = chatWaitMins(w), lv = chatWaitLevel(w);
-    return `<span class="chat-pill wait ${lv}" title="The family sent the last message ${chatWaitFmt(m)} ago and is waiting for a reply">⏳ ${long ? "Family waiting " : ""}${chatWaitFmt(m)}</span>`;
+    return `<span class="chat-pill wait ${lv}" title="The family sent the last message ${chatWaitFmt(m)} ago and is waiting for a reply">⏳ ${long ? '<span class="ph-hide">Family waiting </span>' : ""}${chatWaitFmt(m)}</span>`;
   }
   function chatWaitCls(c) { const w = chatWaitInfo(c); if (!w) return ""; const lv = chatWaitLevel(w); return lv ? " waiting" + (lv === "late" ? " late" : "") : ""; }
   function chatWaitFilterLabel() {
@@ -5373,7 +5441,7 @@ function setTabLoading(containerId, on) {
       const who = c.lastSender === "client" ? (c.familyName || "Family") : c.lastSender === "sitter" ? (c.sitterName || "Babysitter") : c.lastSender === "staff" ? "Valeo" : "";
       const prev = c.lastMessagePreview ? `${who ? escapeHtml(who) + ": " : ""}${escapeHtml(c.lastMessagePreview)}` : `<i>No messages yet</i>`;
       return `<button type="button" class="chat-item${c.id === chatSel && !chatBulk ? " sel" : ""}${chatWaitCls(c)}${chatBulk && chatPicked.has(c.id) ? " picked" : ""}" data-chat="${escapeHtml(c.id)}">
-        <div class="flex items-center gap-2">${chatBulk ? '<span class="chat-pick">✓</span>' : ""}${bsAvatar(c.sitterName || "", 28, { slug: c.sitterSlug, url: c.sitterPhoto })}<span class="font-semibold text-sm truncate flex-1">${escapeHtml(chatTitle(c))}</span><span class="text-[10px] muted2 shrink-0">${chatWhen(c.lastMessageAt)}</span></div>
+        <div class="flex items-center gap-2">${chatBulk ? '<span class="chat-pick">✓</span>' : ""}${bsAvatar(c.sitterName || "", 28, { slug: c.sitterSlug, url: c.sitterPhoto })}<span class="font-semibold text-sm truncate flex-1">${chatTitleHTML(c)}</span><span class="text-[10px] muted2 shrink-0">${chatWhen(c.lastMessageAt)}</span></div>
         <div class="flex items-center gap-1.5 mt-1 flex-wrap">${chatOrderChip(c, true)}${c.plan ? `<span class="chat-tag">${escapeHtml(c.plan)}</span>` : ""}${chatStatusPill(c)}<span class="chat-wait-slot">${chatWaitPill(c)}</span></div>
         <div class="flex items-center gap-2 mt-1"><span class="text-xs muted truncate flex-1">${prev}</span>${chatInbox.some(x => x.chatId === c.id && x.type === "callback") ? '<span title="The family asked Valeo to contact them">📞</span>' : ""}${chatInbox.some(x => x.chatId === c.id && x.type === "feedback") ? '<span title="New feedback for Valeo">📝</span>' : ""}${c.flaggedAt ? '<span class="chat-flag" title="Contact details were shared">⚑</span>' : ""}${(c.unreadStaff && c.status !== "archived") ? '<span class="chat-dot" title="Unread"></span>' : ""}</div>
       </button>`;
@@ -5388,8 +5456,8 @@ function setTabLoading(containerId, on) {
   }
 
   async function selectChat(cid) {
-    chatSel = cid; chatSelKeys = null; chatMsgs = []; chatLive = {}; chatScrollEnd = true; chatEditing = null; chatSelInbox = []; chatMembers = {}; chatShowDone = false;
-    try { history.replaceState(null, "", "#chats=" + cid); } catch (e) {}
+    replyBox("chat-input", cid); chatSel = cid; chatSelKeys = null; chatMsgs = []; chatLive = {}; chatScrollEnd = true; chatEditing = null; chatSelInbox = []; chatMembers = {}; chatShowDone = false; document.getElementById("chat-inbox").classList.remove("unfold");
+    try { history.replaceState(history.state, "", "#chats=" + cid); } catch (e) {}
     document.getElementById("chat-shell").classList.add("has-sel");
     document.getElementById("chat-empty").classList.add("hidden");
     document.getElementById("chat-pane").classList.remove("hidden");
@@ -5425,12 +5493,12 @@ function setTabLoading(containerId, on) {
     if (chatMsgsUnsub) { chatMsgsUnsub(); chatMsgsUnsub = null; }
     if (chatLiveUnsub) { chatLiveUnsub(); chatLiveUnsub = null; }
     if (chatSelInboxUnsub) { chatSelInboxUnsub(); chatSelInboxUnsub = null; }
-    staffRecCancel(); chatStopAudio();
+    staffRecCancel(); chatStopAudio(); replyBox("chat-input", null);
     chatSel = null; chatSelKeys = null; chatMsgs = []; chatLive = {}; chatSelInbox = []; chatEditing = null;
     const sh = document.getElementById("chat-shell"); if (sh) sh.classList.remove("has-sel");
     const pane = document.getElementById("chat-pane"); if (pane) pane.classList.add("hidden");
     const em = document.getElementById("chat-empty"); if (em) em.classList.remove("hidden");
-    try { history.replaceState(null, "", "#chats"); } catch (e) {}
+    try { history.replaceState(history.state, "", "#chats"); } catch (e) {}
     renderChatList();
   }
 
@@ -5443,16 +5511,17 @@ function setTabLoading(containerId, on) {
     const exp = k && k.expiresAt ? chatTs(k.expiresAt) : 0;
     const waC = k && !closed ? waSend(k.clientPhone, chatNotifyText("client", c, chatLinkFor(c.id, "client", k.clientKey))) : "";
     const waS = k && !closed ? waSend(k.sitterPhone, chatNotifyText("sitter", c, chatLinkFor(c.id, "sitter", k.sitterKey))) : "";
-    h.innerHTML = `<div class="flex items-start gap-2">
-        <button type="button" id="chat-back" class="chat-back" title="Back to chats">‹</button>
+    const slid = [".ch-acts", ".ch-tags"].map(q => (h.querySelector(q) || {}).scrollLeft || 0);   // keep the sliding rows where they were
+    h.innerHTML = `<div class="flex items-start gap-2 ch-top">
+        <button type="button" id="chat-back" class="chat-back" title="Back to chats" aria-label="Back to chats">‹</button>
         ${bsAvatar(c.sitterName || "Babysitter", 42, { slug: c.sitterSlug, url: c.sitterPhoto || chatSitterPhoto(c.sitterSlug), edit: true })}
         <div class="min-w-0 flex-1">
-          <div class="text-[10px] font-extrabold tracking-widest" style="color:var(--gold-dark)">🍼 VALEO FAMILY CHAT</div>
-          <div class="font-bold text-base truncate">${escapeHtml(chatTitle(c))} ${chatStatusPill(c)} <span id="chat-wait-head">${chatWaitPill(c, true)}</span></div>
-          <div class="flex flex-wrap gap-1.5 mt-1">${chatOrderChip(c)}${c.plan ? `<span class="chat-tag">${escapeHtml(c.plan)}</span>` : ""}${c.package ? `<span class="chat-tag">${escapeHtml(c.package)}</span>` : ""}${ag}${c.b2bPartner ? `<span class="chat-tag">B2B · ${escapeHtml(c.b2bPartner)}</span>` : ""}${c.city ? `<span class="chat-tag">${escapeHtml(c.city)}</span>` : ""}</div>
-          <div class="text-[11px] muted2 mt-1 truncate">${seen("Family", c.clientReadAt)}${off("client")} · ${seen("Babysitter", c.sitterReadAt)}${off("sitter")}${exp ? ` · links ${exp > Date.now() ? "expire" : "expired"} ${new Date(exp).toLocaleDateString("en-GB", { day:"numeric", month:"short" })}` : ""}${(c.orderRefs || []).length > 1 ? ` · ${(c.orderRefs || []).length} orders linked` : ""}</div>
+          <div class="text-[10px] font-extrabold tracking-widest ch-kick" style="color:var(--gold-dark)">🍼 VALEO FAMILY CHAT</div>
+          <div class="font-bold text-base truncate ch-title">${chatTitleHTML(c)} ${chatStatusPill(c)} <span id="chat-wait-head">${chatWaitPill(c, true)}</span></div>
+          <div class="flex flex-wrap gap-1.5 mt-1 ch-tags">${chatOrderChip(c)}${c.plan ? `<span class="chat-tag">${escapeHtml(c.plan)}</span>` : ""}${c.package ? `<span class="chat-tag">${escapeHtml(c.package)}</span>` : ""}${ag}${c.b2bPartner ? `<span class="chat-tag">B2B · ${escapeHtml(c.b2bPartner)}</span>` : ""}${c.city ? `<span class="chat-tag">${escapeHtml(c.city)}</span>` : ""}</div>
+          <div class="text-[11px] muted2 mt-1 truncate ch-read">${seen("Family", c.clientReadAt)}${off("client")} · ${seen("Babysitter", c.sitterReadAt)}${off("sitter")}${exp ? ` · links ${exp > Date.now() ? "expire" : "expired"} ${new Date(exp).toLocaleDateString("en-GB", { day:"numeric", month:"short" })}` : ""}${(c.orderRefs || []).length > 1 ? ` · ${(c.orderRefs || []).length} orders linked` : ""}</div>
         </div></div>
-      <div class="flex flex-wrap gap-1.5 mt-2">
+      <div class="flex flex-wrap gap-1.5 mt-2 ch-acts">
         <a class="chat-act" id="chat-wa-client" target="_blank" rel="noopener noreferrer" ${waC ? `href="${escapeHtml(waC)}"` : 'aria-disabled="true"'} title="${k && !k.clientPhone ? "No family number saved. Add it under Links & access." : "Opens WhatsApp with the message ready to send"}">📲 Notify family</a>
         <a class="chat-act" id="chat-wa-sitter" target="_blank" rel="noopener noreferrer" ${waS ? `href="${escapeHtml(waS)}"` : 'aria-disabled="true"'} title="${k && !k.sitterPhone ? "No babysitter number saved. Add it under Links & access." : "Opens WhatsApp with the message ready to send"}">📲 Notify babysitter</a>
         <button type="button" class="chat-act" id="chat-links">${canManage ? "🔐 Links &amp; access" : "🔗 Links"}</button>
@@ -5461,6 +5530,7 @@ function setTabLoading(containerId, on) {
         <button type="button" class="chat-act" id="chat-export">⬇ Export</button>
         ${isAdmin ? '<button type="button" class="chat-act danger" id="chat-delete">🗑 Delete</button>' : ""}
       </div>`;
+    [".ch-acts", ".ch-tags"].forEach((q, i) => { const e = h.querySelector(q); if (e && slid[i]) e.scrollLeft = slid[i]; });
     { const ac = chatAutoCloseNote(c); if (ac) { const meta = h.querySelector(".min-w-0.flex-1"); if (meta) meta.insertAdjacentHTML("beforeend", ac); } }
     document.getElementById("chat-back").addEventListener("click", closeChatPane);
     document.getElementById("chat-links").addEventListener("click", () => openChatLinks(c.id, false));
@@ -5673,7 +5743,7 @@ function setTabLoading(containerId, on) {
         const f = await chatGetFile(fb.dataset.file, fb.dataset.parts);
         if (!f) { alert("This file is no longer available."); return; }
         const url = chatDataUrlToBlobUrl(f.data, fb.dataset.file);
-        if (f.kind === "image") window.open(url, "_blank", "noopener");
+        if (f.kind === "image") { if (PHONE.matches) phPhoto(url, f.name); else window.open(url, "_blank", "noopener"); }
         else { const a = document.createElement("a"); a.href = url; a.download = f.name || "file"; document.body.appendChild(a); a.click(); a.remove(); }
       } catch (err) { console.warn("open chat file:", err); alert("Couldn't open the file."); }
     }
@@ -5722,13 +5792,14 @@ function setTabLoading(containerId, on) {
         : `<span class="muted2">Done${x.handledBy ? " by " + escapeHtml(String(x.handledBy).split("@")[0]) : ""}</span><button type="button" class="chat-act" data-inbox-reopen="${escapeHtml(x.id)}">Reopen</button>`;
       return `<div class="chat-inbox-row${x.status === "open" ? " open" : ""}"><div class="flex flex-wrap items-center gap-1.5">${head}<span class="muted2">· ${when}</span></div>${x.text ? `<div class="chat-inbox-text" dir="auto">${escapeHtml(x.text)}</div>` : ""}${x.type === "callback" ? `<div class="text-[11px] muted2">Number: ${escapeHtml(phone || "not saved (add it under Links & access)")}${x.phone ? " (given by the family)" : ""}</div>` : ""}<div class="flex flex-wrap gap-1.5 mt-1.5 items-center text-[11px]">${btns}</div></div>`;
     };
-    el.innerHTML = `<div class="chat-inbox-h">🔒 Family requests to Valeo <span class="muted2">(the babysitter can't see these)</span>${done.length ? ` <button type="button" class="chat-act" data-inbox-toggle="1">${chatShowDone ? "Hide" : "Show"} handled (${done.length})</button>` : ""}</div>${open.map(row).join("")}${chatShowDone ? done.map(row).join("") : ""}`;
+    el.innerHTML = `<div class="chat-inbox-h"><span class="ph-hide ib-t">🔒 Family requests to Valeo <span class="muted2">(the babysitter can't see these)</span></span><span class="ph-txt ib-n">${open.length ? `🔒 ${open.length} request${open.length === 1 ? "" : "s"} from the family` : "🔒 Family requests, all handled"}</span>${done.length ? ` <button type="button" class="chat-act" data-inbox-toggle="1">${chatShowDone ? "Hide" : "Show"} handled (${done.length})</button>` : ""}<span class="ph-txt ib-fold"></span></div>${open.map(row).join("")}${chatShowDone ? done.map(row).join("") : ""}`;
     el.classList.toggle("hidden", !open.length && !chatShowDone && !done.length);
   }
   { const el = document.getElementById("chat-inbox"); if (el) el.addEventListener("click", async e => {
     const rw = e.target.closest("[data-inbox-renew]"); if (rw) { await confirmRenewal(rw.dataset.inboxRenew); return; }
     const d = e.target.closest("[data-inbox-done]"), r = e.target.closest("[data-inbox-reopen]"), tg = e.target.closest("[data-inbox-toggle]");
     if (tg) { chatShowDone = !chatShowDone; renderChatInbox(); return; }
+    if (PHONE.matches && e.target.closest(".chat-inbox-h")) { el.classList.toggle("unfold"); return; }
     const id = d ? d.dataset.inboxDone : r ? r.dataset.inboxReopen : null; if (!id) return;
     try {
       await updateDoc(doc(db, "chatInbox", id), d ? { status: "done", handledBy: currentUserEmail || "staff", handledAt: serverTimestamp() } : { status: "open" });
@@ -5793,7 +5864,7 @@ function setTabLoading(containerId, on) {
         name: "Valeo Support", by: currentUserEmail || "", expireAt: Timestamp.fromMillis(Date.now() + CHAT_RETENTION_DAYS * 86400000) });
       await updateDoc(doc(db, "chats", c.id), { lastMessageAt: serverTimestamp(), lastMessagePreview: text.slice(0, 120), lastSender: "staff", unreadStaff: false });
       pushChatFromStaff(c, "message");
-    } catch (e) { ta.value = text; console.error("staff chat send:", e); alert("Couldn't send (" + (e.code || e.message) + ")."); }
+    } catch (e) { replyBack("chat-input", c.id, text); console.error("staff chat send:", e); alert("Couldn't send (" + (e.code || e.message) + ")."); }
   }
 
   // ---- create (or reopen) the ongoing chat for a booking's family + babysitter ----
@@ -7525,7 +7596,7 @@ function setTabLoading(containerId, on) {
       const p = fieldVal(d, FIELD.homecare) || d.homecare || "—"; partners[p]=(partners[p]||0)+1;
     });
     const keys = Object.keys(buckets).sort();
-    const baseW = 820 * anDetailZoom, H = 360, PAD = 46;
+    const phone = PHONE.matches, PAD = phone ? 24 : 46, baseW = (phone ? Math.max(innerWidth - 32, keys.length * 28 + 2 * PAD) : 820) * anDetailZoom, H = 360;
     const body = document.getElementById("an-detail-body");
     if (anDetailType === "partners") {
       const top = Object.entries(partners).sort((a,b)=>b[1]-a[1]).slice(0,15);
@@ -7882,7 +7953,7 @@ function setTabLoading(containerId, on) {
   }
   { const as = document.getElementById("activity-search"); if (as) as.addEventListener("input", e => { activitySearch = e.target.value; renderActivity(); }); }
 
-  function openTicketThread(id) { activeTicketId = id; renderTickets(); renderTicketChat(id); }
+  function openTicketThread(id) { activeTicketId = id; replyBox("tkt-reply", id); renderTickets(); renderTicketChat(id); }
   function renderTicketChat(id) {
     const t = allTickets.find(x => x.id === id);
     if (!t) return;
@@ -7893,13 +7964,13 @@ function setTabLoading(containerId, on) {
       ? `<button id="tkt-resolve" class="text-xs font-semibold px-3 py-1.5 rounded-lg border brd hover:opacity-80" style="color:${t.status==='resolved'?'#f59e0b':'#10b981'}">${t.status==='resolved'?'Reopen':'Mark resolved'}</button>`
       : "";
     document.getElementById("tkt-chat-head").innerHTML = `
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <div class="font-bold" style="color:var(--text)">${escapeHtml(t.category||"Ticket")} · <span style="font-weight:500">${escapeHtml(t.priority||"Normal")}</span></div>
-          <div class="text-[11px] font-mono muted2 mt-0.5">Ticket #${escapeHtml(String(t.ticketId||t.id))}</div>
-          <div class="text-xs muted2">Order ${escapeHtml(String(t.orderId||""))} · ${escapeHtml(t.nurse||"")} · ${escapeHtml(String(t.client||""))} · ${escapeHtml(t.date||"")} ${escapeHtml(t.time||"")}</div>
-          <div class="text-xs muted2">${escapeHtml(t.homecare||"")}${t.city?" · "+escapeHtml(t.city):""}</div>
-          ${t.statusChangedBy ? `<div class="text-xs muted2">${t.status==='resolved'?'Resolved':'Reopened'} by ${escapeHtml(t.statusChangedBy)} · ${escapeHtml(fmtRelative(_tsMs(t.statusChangedAt)))}</div>` : ""}
+      <div class="flex items-start justify-between gap-2${canResolve ? " staff-tk" : ""}">
+        <div class="tk-main">
+          <div class="font-bold tk-title" style="color:var(--text)">${escapeHtml(t.category||"Ticket")} · <span style="font-weight:500">${escapeHtml(t.priority||"Normal")}</span></div>
+          <div class="text-[11px] font-mono muted2 mt-0.5 tk-meta">Ticket #${escapeHtml(String(t.ticketId||t.id))}</div>
+          <div class="text-xs muted2 tk-meta">Order ${escapeHtml(String(t.orderId||""))} · ${escapeHtml(t.nurse||"")} · ${escapeHtml(String(t.client||""))} · ${escapeHtml(t.date||"")} ${escapeHtml(t.time||"")}</div>
+          <div class="text-xs muted2 tk-meta">${escapeHtml(t.homecare||"")}${t.city?" · "+escapeHtml(t.city):""}</div>
+          ${t.statusChangedBy ? `<div class="text-xs muted2 tk-meta">${t.status==='resolved'?'Resolved':'Reopened'} by ${escapeHtml(t.statusChangedBy)} · ${escapeHtml(fmtRelative(_tsMs(t.statusChangedAt)))}</div>` : ""}
         </div>
         ${resolveBtn}
       </div>`;
@@ -8231,15 +8302,15 @@ function setTabLoading(containerId, on) {
     const text = ta.value.trim();
     if (!text) return;
     const msg = { id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), by: currentUserEmail || "unknown", role: isStaff ? "ops" : "homecare", text, at: new Date().toISOString() };
-    if (tktReplyTo && tktReplyTo.tid === activeTicketId) msg.replyTo = { by: tktReplyTo.by, text: tktReplyTo.text, at: tktReplyTo.at || "" };
+    const tid = activeTicketId; if (tktReplyTo && tktReplyTo.tid === tid) msg.replyTo = { by: tktReplyTo.by, text: tktReplyTo.text, at: tktReplyTo.at || "" };
     ta.value = ""; tktSetReplyTo(null); tktAutoGrow();
     try {
       const upd = { messages: arrayUnion(msg), updatedAt: new Date().toISOString() };
       if (isStaff) { upd.status = "open"; }                                  // staff may reopen on reply
       else if (currentAgency) { upd.homecare = currentAgency; }              // homecare: normalize agency, no status change
-      await updateDoc(doc(db, "tickets", activeTicketId), upd);
-      pushTicket(activeTicketId, "reply");
-    } catch (e) { console.error(e); alert("Couldn't send reply. If 'permission-denied', publish the tickets rules."); ta.value = text; }
+      await updateDoc(doc(db, "tickets", tid), upd);
+      pushTicket(tid, "reply");
+    } catch (e) { console.error(e); alert("Couldn't send reply. If 'permission-denied', publish the tickets rules."); replyBack("tkt-reply", tid, text); }
   }
   document.getElementById("tkt-send").addEventListener("click", sendTicketReply);
 
@@ -9041,14 +9112,14 @@ function setTabLoading(containerId, on) {
     if (isViewer && !["day","week","range","span","available"].includes(mode)) mode = "day";   // CX account: calendar + Available only
     if (!isAdmin && !isOps && mode === "incentives") mode = "day";
     if (!isStaff && mode === "chats") mode = "day";                                                 // chats: Valeo staff only, never partners
-    if (mode !== "chats" && viewMode === "chats") { if (chatMsgsUnsub) { chatMsgsUnsub(); chatMsgsUnsub = null; } try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+    if (mode !== "chats" && viewMode === "chats") { if (chatMsgsUnsub) { chatMsgsUnsub(); chatMsgsUnsub = null; } try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {} }
     // Tickets + New Orders are for admins and homecare partners only — never support.
     if (currentRole === "support" && mode === "tickets") mode = "day";                             // support: tickets stay admin/homecare only
     if (mode !== "revenue") revAfter.clear();   // left before it loaded: don't surprise anyone with a file later
-    viewMode = mode; document.querySelectorAll(".view-btn[data-view]").forEach(b => b.setAttribute("data-active", b.getAttribute("data-view")===mode?"true":"false")); renderGrid(); scheduleFitTabs();
+    const moved = viewMode !== mode; viewMode = mode; document.querySelectorAll(".view-btn[data-view]").forEach(b => b.setAttribute("data-active", b.getAttribute("data-view")===mode?"true":"false")); renderGrid(); scheduleFitTabs();
     // keep mobile drawer + bottom nav in sync, and close the drawer after choosing
-    document.querySelectorAll("#m-drawer-links .m-drawer-link[data-view], #m-bottomnav .m-nav-item[data-view]").forEach(b => b.setAttribute("data-active", b.getAttribute("data-view")===mode?"true":"false"));
-    closeMobileDrawer();
+    document.querySelectorAll("#m-drawer-links .m-drawer-link[data-view], #m-bottomnav .m-nav-item[data-view], #m-tabs .m-tab").forEach(b => b.setAttribute("data-active", b.getAttribute("data-view")===mode?"true":"false"));
+    closeMobileDrawer(); phTabInView(); if (PHONE.matches && moved) scrollTo(0, 0);
     // Reset calendar zoom to Fit when changing views, then apply to the new view's grid.
     if (typeof calZoom !== "undefined") { calZoom = 1; setTimeout(() => { try { applyCalZoom(); } catch(e){} }, 50); }
   }
@@ -9114,12 +9185,20 @@ function setTabLoading(containerId, on) {
     wrap.innerHTML = html;
     wrap.querySelectorAll(".m-drawer-link[data-view]").forEach(b => b.addEventListener("click", () => setView(b.getAttribute("data-view"))));
 
+    // Every tab this login can open, in one row that slides sideways.
+    const strip = document.getElementById("m-tabs");
+    if (strip) {
+      strip.innerHTML = M_MENU.filter(m => m.view && canOpen(m.view)).map(m => `<button type="button" class="m-tab" data-view="${m.view}" data-active="${viewMode === m.view}">${m.label}${m.badge ? `<span class="m-badge hidden" data-badge-for="${m.badge}"></span>` : ""}</button>`).join("");
+      strip.querySelectorAll(".m-tab").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+      phTabInView();
+    }
+
     // Bottom nav: up to 5 core views the role can open.
     const coreOrder = isB2B ? ["day","week","range"] : isViewer ? ["day","week","range","available"] : isOps ? ["day","chats","tickets","available","neworders"] : isHomecare
       ? ["day","week","neworders","tickets"]
       : (currentRole === "support"
-          ? ["day","neworders","available","requests","utilisation"]
-          : ["day","neworders","available","tickets","revenue"]);
+          ? ["day","chats","neworders","available","requests"]
+          : ["day","chats","tickets","available","revenue"]);
     const core = coreOrder.filter(canOpen).slice(0,5);
     const icoOf = v => (M_MENU.find(m => m.view===v)||{}).ico || "•";
     const labOf = v => v === "neworders" ? "Orders" : v === "requests" ? "Requests" : (M_MENU.find(m => m.view===v)||{}).label || v;
@@ -9134,7 +9213,7 @@ function setTabLoading(containerId, on) {
   }
   // Mirror the tab badges (tickets/new orders/etc.) into the mobile menu.
   function syncMobileBadges() {
-    document.querySelectorAll("#m-drawer-links .m-badge[data-badge-for], #m-bottomnav .m-badge[data-badge-for]").forEach(mb => {
+    document.querySelectorAll("#m-drawer-links .m-badge[data-badge-for], #m-bottomnav .m-badge[data-badge-for], #m-tabs .m-badge[data-badge-for]").forEach(mb => {
       const src = document.getElementById(mb.getAttribute("data-badge-for"));
       if (src && !src.classList.contains("hidden") && src.textContent) { mb.textContent = src.textContent; mb.classList.remove("hidden"); }
       else mb.classList.add("hidden");
@@ -9142,8 +9221,49 @@ function setTabLoading(containerId, on) {
   }
   function openMobileDrawer(){ syncMobileBadges(); document.getElementById("m-drawer").classList.remove("hidden"); document.getElementById("m-drawer-backdrop").classList.remove("hidden"); }
   function closeMobileDrawer(){ const d=document.getElementById("m-drawer"); const b=document.getElementById("m-drawer-backdrop"); if(d) d.classList.add("hidden"); if(b) b.classList.add("hidden"); }
-  // ===================== PHONE LAYOUT (update 17) =====================
+  // ===================== PHONE LAYOUT =====================
   const PHONE = matchMedia("(max-width: 768px)");
+  // The picked tab slides into the middle of the row.
+  function phTabInView() { const row = document.getElementById("m-tabs"), t = row && row.querySelector('[data-active="true"]'); if (t && row.clientWidth) row.scrollTo({ left: t.offsetLeft - (row.clientWidth - t.offsetWidth) / 2, behavior: "smooth" }); }
+  // The date row and Babysitting / Medical sit under the tabs on a phone, and go back into the header on a wide screen.
+  const phHome = {};
+  function phPlace() {
+    const box = document.getElementById("ph-ctl");
+    ["date-nav", "cat-row"].forEach(id => {
+      const el = document.getElementById(id); if (!phHome[id]) { phHome[id] = document.createComment(id); el.before(phHome[id]); }
+      if (PHONE.matches) { if (el.parentNode !== box) box.appendChild(el); } else if (el.parentNode === box) phHome[id].after(el);
+    });
+  }
+  // The part of the screen you can really see: it gets shorter when the keyboard opens. Full-screen windows follow it, so the reply box is always above the keyboard.
+  let phTall = 0, phWide = 0;
+  function phFit() {
+    const st = document.documentElement.style, v = window.visualViewport;
+    if (!PHONE.matches) { st.removeProperty("--app-h"); st.removeProperty("--app-top"); document.body.classList.remove("kb-open"); return; }
+    if (v && v.scale > 1.02) return;   // zoomed in with two fingers: leave everything where it is
+    const h = Math.round(v ? v.height : innerHeight), a = document.activeElement;
+    if (innerWidth !== phWide) { phWide = innerWidth; phTall = 0; } phTall = Math.max(phTall, h);
+    const typing = !!a && (a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/^(date|month|time|checkbox|radio|file|button|submit|range|color)$/.test(a.type)));
+    st.setProperty("--app-h", h + "px"); st.setProperty("--app-top", Math.round(v ? v.offsetTop : 0) + "px");
+    document.body.classList.toggle("kb-open", typing && h < phTall - 120);
+  }
+  // A chat, ticket or order open on its own screen: the page behind it stays still.
+  const PH_TALK = { tickets: ["tkt-shell", "tkt-back"], neworders: ["no-shell", "no-back"], chats: ["chat-shell", "chat-back"] };
+  const phTalk = () => !!PH_TALK[viewMode] && document.getElementById(PH_TALK[viewMode][0]).classList.contains("has-sel");
+  function phSheet() { document.documentElement.classList.toggle("sheet-open", PHONE.matches && phTalk()); }
+  // A drop-down shown as buttons you slide with your thumb. The drop-down stays the source, and is what a computer shows.
+  const phChipRows = [];
+  function phChips(id, label) {
+    const sel = document.getElementById(id), row = document.createElement("div"); let made = "";
+    row.className = "ph-chips" + (sel.classList.contains("admin-only") ? " admin-only" : ""); row.setAttribute("role", "group"); row.setAttribute("aria-label", label); sel.after(row);
+    const draw = () => {
+      row.hidden = sel.classList.contains("hidden");
+      const html = [...sel.options].map(o => `<button type="button" data-v="${escapeHtml(o.value)}" aria-pressed="${o.value === sel.value}">${escapeHtml(o.textContent)}</button>`).join("");
+      if (html === made) return; const x = row.scrollLeft; row.innerHTML = html; made = html; row.scrollLeft = x;
+    };
+    row.addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.v === sel.value) return; sel.value = b.dataset.v; sel.dispatchEvent(new Event("change", { bubbles: true })); draw(); });
+    sel.addEventListener("change", draw); new MutationObserver(draw).observe(sel, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class", "data-sig"] });
+    phChipRows.push(draw); draw();
+  }
   let phListOn = true; try { phListOn = localStorage.getItem("ph-cal") !== "grid"; } catch (e) {}
   let phShown = 100;
   function phSetMode(list) {
@@ -9196,6 +9316,7 @@ function setTabLoading(containerId, on) {
   document.getElementById("rev-grid").addEventListener("toggle", e => { const g = e.target.dataset && e.target.dataset.g; if (g) { if (e.target.open) phRevOpen.add(g); else phRevOpen.delete(g); } }, true);
   // Runs on every redraw: which tab we're on, and how many filters are set.
   function phSync() {
+    phSheet(); setTimeout(() => phChipRows.forEach(f => f()));
     if (document.body.dataset.view !== viewMode) { document.body.dataset.view = viewMode; document.body.classList.remove("mf-open"); phShown = 100; const fb = document.getElementById("m-filter-btn"); if (fb) fb.setAttribute("aria-expanded", "false"); }
     const n = [pkgFilter, b2bFilter, engFilter, hcFilter, cityFilter].filter(Boolean).length, el = document.getElementById("m-filter-n"); if (el) el.textContent = n || "";
     const dl = document.getElementById("date-label"), f = (d, o) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC", ...o });
@@ -9207,31 +9328,72 @@ function setTabLoading(containerId, on) {
     pkgFilter = b2bFilter = engFilter = hcFilter = cityFilter = searchText = "";
     ["pkg-filter", "b2b-filter", "eng-filter", "hc-filter", "city-filter", "search-input"].forEach(id => { document.getElementById(id).value = ""; }); renderGrid();
   });
-  document.getElementById("tkt-back").addEventListener("click", () => { activeTicketId = null; renderTickets(); });
+  document.getElementById("tkt-back").addEventListener("click", () => { activeTicketId = null; replyBox("tkt-reply", null); renderTickets(); });
   document.getElementById("no-back").addEventListener("click", () => { activeNoId = null; renderNewOrders(); renderNoDetail(); });
   document.getElementById("m-ticket").addEventListener("click", () => { closeMobileDrawer(); document.getElementById("new-ticket-btn").click(); });
   // Unread counts on the bottom bar follow the tab badges.
   new MutationObserver(() => syncMobileBadges()).observe(document.querySelector(".desktop-tabs"), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class"] });
-  PHONE.addEventListener("change", () => { try { renderGrid(); } catch (e) {} });
-  // The phone's back button closes what's open (window, menu, conversation), then goes to Day, and only then leaves the app.
-  let phArmed = false;
-  function phArm() { if (phArmed || !PHONE.matches) return; phArmed = true; try { history.pushState({ ph: 1 }, "", location.href); } catch (e) {} }
+  phPlace(); phChips("cat-sub", "Type"); phChips("lab-filter", "Lab"); phChips("chat-filter", "Show"); phFit();
+  PHONE.addEventListener("change", () => { phPlace(); phFit(); phSheet(); try { renderGrid(); } catch (e) {} });
+  addEventListener("resize", phFit); if (window.visualViewport) ["resize", "scroll"].forEach(k => visualViewport.addEventListener(k, phFit));
+  ["focusin", "focusout"].forEach(k => document.addEventListener(k, () => setTimeout(phFit, 60)));
+  // The last message stays in view when the keyboard opens or the reply box grows.
+  ["chat-msgs", "tkt-chat-body"].forEach(id => { const el = document.getElementById(id); let end = true;
+    el.addEventListener("scroll", () => { end = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (end && PHONE.matches) el.scrollTop = el.scrollHeight; }).observe(el); });
+  // Sending, or picking a format, doesn't close the keyboard.
+  document.addEventListener("mousedown", e => { if (PHONE.matches && e.target.closest("#chat-send, #tkt-send, #tkt-fmt-btn, #tkt-fmt-row button")) e.preventDefault(); });
+  document.getElementById("tkt-fmt-btn").addEventListener("click", () => document.getElementById("tkt-chat-input").classList.toggle("fmt-open"));
+  // Tapping the tab you're already on goes back to its top.
+  document.addEventListener("click", e => { const b = e.target.closest("#m-tabs .m-tab, #m-bottomnav [data-view]"); if (b && b.dataset.view === viewMode) scrollTo({ top: 0, behavior: "smooth" }); }, true);
+  // Tap a message to react, edit or remove it; they no longer stand under every message.
+  document.getElementById("chat-msgs").addEventListener("click", e => {
+    if (!PHONE.matches || !e.target.closest(".chat-bubble") || e.target.closest("a, button, audio, img, textarea")) return;
+    const row = e.target.closest(".chat-row"); document.querySelectorAll("#chat-msgs .acts-open").forEach(r => { if (r !== row) r.classList.remove("acts-open"); }); row.classList.toggle("acts-open");
+  });
+  // The phone's back button closes what's on top (window, menu, conversation), then goes back to Day, and only then leaves the app.
+  const phWins = () => [...document.querySelectorAll(".modal-backdrop")].filter(m => m.offsetWidth && getComputedStyle(m).display !== "none");
+  const phMenu = () => !document.getElementById("m-drawer").classList.contains("hidden");
   function phCloseTop() {
-    const open = [...document.querySelectorAll(".modal-backdrop")].filter(m => m.offsetWidth && getComputedStyle(m).display !== "none").pop();
-    if (open) { const x = [...open.querySelectorAll("button")].find(b => b.textContent.trim() === "\u00d7" || b.textContent.trim() === "\u2715"); if (x) x.click(); else open.classList.add("hidden"); return true; }
-    if (!document.getElementById("m-drawer").classList.contains("hidden")) { closeMobileDrawer(); return true; }
-    const back = { tickets: "tkt-back", neworders: "no-back", chats: "chat-back" }[viewMode], b = back && document.getElementById(back), sel = { tickets: "tkt-shell", neworders: "no-shell", chats: "chat-shell" }[viewMode];
-    if (b && document.getElementById(sel).classList.contains("has-sel")) { b.click(); return true; }
+    const win = phWins().pop();
+    if (win) { const x = [...win.querySelectorAll("button")].find(b => /^[\u00d7\u2715]$/.test(b.textContent.trim())); if (x) x.click(); else win.classList.add("hidden"); return true; }
+    if (phMenu()) { closeMobileDrawer(); return true; }
+    if (phTalk()) { document.getElementById(PH_TALK[viewMode][1]).click(); return true; }
     if (viewMode !== "day") { setView("day"); return true; }
     return false;
   }
-  addEventListener("popstate", () => { if (!PHONE.matches || !phArmed || location.hash) return; phArmed = false; if (phCloseTop()) phArm(); });
-  addEventListener("pointerdown", phArm, true);
-  // Opening a conversation starts at the top of the screen.
-  new MutationObserver(ms => { if (PHONE.matches && ms.some(m => m.target.classList.contains("has-sel") && !(m.oldValue || "").includes("has-sel"))) scrollTo(0, 0); }).observe(document.getElementById("app-root"), { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
-  { const ph = { "tkt-reply": "Type a reply\u2026", "chat-input": "Reply\u2026" }; Object.keys(ph).forEach(id => { const el = document.getElementById(id), full = el.placeholder, set = () => { el.placeholder = PHONE.matches ? ph[id] : full; }; set(); PHONE.addEventListener("change", set); }); }
+  function phPhoto(url, name) {
+    const m = document.createElement("div"); m.className = "modal-backdrop ph-photo"; m.innerHTML = `<button type="button" aria-label="Close">&times;</button><img alt="Photo"><a>Save photo</a>`;
+    const a = m.querySelector("a"); m.querySelector("img").src = a.href = url; a.download = name || "photo.jpg";
+    m.addEventListener("click", e => { if (!e.target.closest("a, img")) m.remove(); }); document.body.appendChild(m);
+  }
+  if ("CloseWatcher" in window) {   // one watcher per open layer
+    const W = []; let due = 0;
+    const count = () => {
+      due = 0; const want = PHONE.matches ? phWins().length + phMenu() + phTalk() + (viewMode !== "day") : 0;
+      while (W.length > want) W.pop().destroy();
+      while (W.length < want) { const w = new CloseWatcher(); W.push(w); w.onclose = () => { const i = W.indexOf(w); if (i < 0) return; W.splice(i, 1); phCloseTop(); soon(); }; }
+    };
+    const soon = () => { if (!due) due = setTimeout(count); };
+    const mo = new MutationObserver(soon), watch = el => mo.observe(el, { attributes: true, attributeFilter: ["class", "style", "data-view"] });
+    new MutationObserver(ms => { ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList && n.classList.contains("modal-backdrop")) watch(n); })); soon(); }).observe(document.body, { childList: true });
+    [document.body, document.getElementById("m-drawer"), ...Object.values(PH_TALK).map(x => document.getElementById(x[0])), ...document.querySelectorAll(".modal-backdrop")].forEach(watch);
+    PHONE.addEventListener("change", soon); soon();
+  } else {
+    let armed = false;
+    const arm = () => { if (armed || !PHONE.matches) return; armed = true; try { history.replaceState({ ph: 0 }, "", location.href); history.pushState({ ph: 1 }, "", location.href); } catch (e) {} };
+    addEventListener("popstate", e => {
+      if (!PHONE.matches) return;
+      if (!e.state) { armed = false; return; }   // a tapped notification opened something on top
+      if (e.state.ph === 1) { armed = true; if (!phCloseTop()) history.back(); return; }
+      if (e.state.ph === 0 && armed) { armed = false; if (phCloseTop()) arm(); }
+    });
+    addEventListener("click", arm, true);
+  }
+  { const mo = new MutationObserver(phSheet); ["tkt-shell", "no-shell", "chat-shell"].forEach(id => mo.observe(document.getElementById(id), { attributes: true, attributeFilter: ["class"] })); }
+  { const ph = { "tkt-reply": "Type a reply\u2026", "chat-input": "Reply\u2026", "tkt-search": "Ticket or order", "no-search": "Order ID or city", "chat-search": "Family, babysitter", "av-search": "Name, agency or city", "un-search": "Order, client, package or city", "rq-search": "Customer, caregiver or email", "activity-search": "Order, user or action", "dir-search": "Name or agency", "dir-new-wa": "WhatsApp" }; Object.keys(ph).forEach(id => { const el = document.getElementById(id), full = el.placeholder, set = () => { el.placeholder = PHONE.matches ? ph[id] : full; }; set(); PHONE.addEventListener("change", set); }); }
   phSetMode(phListOn);
-  { const si = document.getElementById("search-input"), full = si.placeholder, set = () => { si.placeholder = PHONE.matches ? "Name or order ID" : full; }; set(); PHONE.addEventListener("change", set); }
+  { const si = document.getElementById("search-input"), full = si.placeholder, set = () => { si.placeholder = PHONE.matches ? "Name or ID" : full; }; set(); PHONE.addEventListener("change", set); }
 
   { const h=document.getElementById("m-hamburger"); if(h) h.addEventListener("click", openMobileDrawer); }
   { const c=document.getElementById("m-drawer-close"); if(c) c.addEventListener("click", closeMobileDrawer); }
@@ -9239,6 +9401,17 @@ function setTabLoading(containerId, on) {
   { const t=document.getElementById("m-theme"); if(t) t.addEventListener("click", ()=>{ document.getElementById("theme-toggle").click(); }); }
   { const w=document.getElementById("m-whoami"); if(w) w.addEventListener("click", ()=>{ closeMobileDrawer(); document.getElementById("whoami-btn").click(); }); }
   { const s=document.getElementById("m-signout"); if(s) s.addEventListener("click", ()=>{ document.getElementById("signout-btn").click(); }); }
+  // An app left open in the background keeps running the version it started with. When you come back to it, it looks for a newer one.
+  document.getElementById("m-ver").textContent = "Valeo Ops \u00b7 update 22";
+  if (/^https?:$/.test(location.protocol)) {
+    const mark = async () => { try { const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }); return r.ok ? r.headers.get("etag") || r.headers.get("last-modified") || "" : ""; } catch (e) { return ""; } };
+    let first = "", seen = 0; setTimeout(async () => { first = await mark(); }, 10000);
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState !== "visible" || !first || Date.now() - seen < 5 * 60000) return; seen = Date.now();
+      const now = await mark(); if (!now || now === first || now !== await mark()) return;   // asked twice: a server that changes its mark every time doesn't count
+      chatToast({ key: "ver", icon: "✨", title: "A new version is ready", body: "Refresh to get the latest dashboard.", always: true, onOpen: () => location.reload(), openLabel: "Refresh" });
+    });
+  }
   // Refresh badges periodically so the mobile menu stays current.
   setInterval(syncMobileBadges, 5000);
 
@@ -9347,7 +9520,8 @@ function setTabLoading(containerId, on) {
     const d = new Date(lastSyncRunMs);
     const date = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "Asia/Riyadh" });
     const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Riyadh" });
-    el.innerHTML = "Last sync: " + date + ", " + time + '<br><span class="st-dot"> · </span>' + fmtRelative(lastSyncRunMs);
+    const today = date === new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", timeZone: "Asia/Riyadh" });
+    el.innerHTML = `<span class="ph-txt">Synced ${today ? "" : date + ", "}</span><span class="ph-hide">Last sync: ${date}, </span>` + time + '<br><span class="st-dot"> · </span>' + fmtRelative(lastSyncRunMs);
     el.title = "Latest n8n write to Firestore: " + d.toLocaleString("en-US", { timeZone: "Asia/Riyadh" });
     // Signal light: green if fresh (<90 min), amber if going stale. The syncing/error
     // states are set transiently by triggerSync and take priority while active.
