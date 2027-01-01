@@ -356,6 +356,19 @@
   .tkt-react-bar button { font-size:17px; background:none; border:none; padding:1px 3px; cursor:pointer; }
   .tkt-day { text-align:center; font-size:10px; color:var(--text-3); margin:8px 0 4px; }
   .tkt-item.picked { background:var(--gold-soft); }
+  .asg-list { max-height:min(300px, 42vh); overflow-y:auto; border:1px solid var(--border); border-radius:12px; }
+  .asg-row { display:flex; align-items:center; gap:10px; width:100%; text-align:left; padding:8px 12px; border-bottom:1px solid var(--border-2); background:var(--card); color:var(--text); }
+  .asg-row:last-child { border-bottom:0; } .asg-row:hover { background:var(--surface); } .asg-row[aria-checked="true"] { background:var(--gold-soft); }
+  .asg-row small { font-size:11.5px; } .asg-row:focus-visible, .asg-btn:focus-visible, .asg-why:focus-visible { outline:2px solid var(--ring); outline-offset:-2px; }
+  .asg-dot { width:18px; height:18px; border-radius:50%; border:2px solid var(--border); flex-shrink:0; } .asg-row[aria-checked="true"] .asg-dot { border:6px solid var(--btn-active-bg); }
+  .asg-visits { display:flex; flex-direction:column; gap:6px; max-height:160px; overflow-y:auto; padding:10px 12px; border-radius:12px; background:var(--surface); }
+  .asg-box { margin-top:8px; padding:12px; border-radius:12px; background:var(--surface); border:1px solid var(--border); }
+  .asg-btn { height:36px; padding:0 14px; border-radius:9px; font-size:13px; font-weight:700; } .asg-btn:disabled { opacity:.6; }
+  .asg-why { font-size:12px; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:var(--card); color:var(--text-2); }
+  .un-act { height:34px; padding:0 12px; border-radius:9px; font-size:12.5px; font-weight:700; white-space:nowrap; }
+  .asg-foot { position:sticky; bottom:-20px; z-index:5; margin:12px -20px -20px; padding:12px 20px 20px; background:var(--card); border-top:1px solid var(--border-2); }   /* the send button stays in view */
+  body.role-homecare[data-view="unassigned"] :is(#main-toolbar > #search-input, #tb-filters, #order-count) { display:none !important; }   /* the calendar's filters do nothing here */
+  body[data-view]:not([data-view="day"]) #conn-banner:has(#jump-range), body[data-view="unassigned"] #conn-banner:has(#go-un) { display:none; }   /* "none on this day" is about the Day tab */
   .tkt-pickbox { width:18px; height:18px; border-radius:5px; border:2px solid var(--border); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; color:transparent; flex-shrink:0; background:var(--card); }
   @keyframes bs-pulse {
     0%   { box-shadow: 0 0 0 0 rgba(52,199,89,.55); }
@@ -605,6 +618,8 @@
     /* ticket */
     #tkt-back { position:absolute; left:2px; top:4px; z-index:3; width:44px; height:48px; padding:0; } #tkt-back .ph-back-t { display:none; }
     #tkt-chat { flex:1; min-height:0; height:auto !important; } #tkt-chat-head { min-height:56px; padding:9px 12px 8px 46px; } #tkt-chat-head .tk-title { font-size:15.5px; line-height:1.35; } .tk-main { min-width:0; } .tk-meta { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #tkt-resolve { position:absolute; right:12px; top:9px; min-height:36px; white-space:nowrap; } #tkt-chat-head { position:relative; } .staff-tk .tk-title { padding-right:116px; }
+    #tkt-chat-head .asg-box { margin-left:-36px; } body.kb-open .asg-box:not(:has(#asg-no-t)) { display:none; } .un-act { flex:1 1 auto; height:42px; } .asg-btn { flex:1 1 auto; height:42px; }
+    .asg-foot { --sb:env(safe-area-inset-bottom,0px); bottom:calc(-16px - var(--sb)); margin:12px -16px calc(-16px - var(--sb)); padding:10px 16px calc(12px + var(--sb)); }
     #tkt-chat-body { padding:10px 12px; background:var(--surface); overscroll-behavior:contain; } .tkt-bubble { max-width:86%; font-size:15px; } .tkt-bubble.homecare { background:var(--card); } .tkt-acts button { min-height:34px; padding:0 11px; font-size:12px; } .tkt-edit { width:92%; }
     #tkt-chat-input { padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px)); background:var(--card); } #tkt-chat-input > .flex:last-child { gap:6px; } #tkt-fmt-row { display:none; } #tkt-chat-input.fmt-open #tkt-fmt-row { display:flex; } #tkt-chat-input.fmt-open #tkt-fmt-btn { background:var(--gold-soft); border-color:var(--gold); }
     /* new order */
@@ -823,7 +838,7 @@
       <button id="view-week" class="view-btn" data-view="week" data-active="false">Week</button>
       <button id="view-range" class="view-btn" data-view="range" data-active="false">Range</button>
       <button id="view-util" class="view-btn staff-tab-only" data-view="utilisation" data-active="false">Utilisation</button>
-      <button id="view-unassigned" class="view-btn staff-tab-only" data-view="unassigned" data-active="false">Unassigned <span id="unassigned-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#ef4444;color:#fff">0</span></button>
+      <button id="view-unassigned" class="view-btn" data-view="unassigned" data-active="false">Unassigned <span id="unassigned-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#ef4444;color:#fff">0</span></button>
        <button id="view-compliance" class="view-btn admin-tab-only" data-view="compliance" data-active="false">Compliance</button>
       <button id="view-revenue" class="view-btn admin-tab-only" data-view="revenue" data-active="false">Revenue</button>
       <button id="view-tickets" class="view-btn support-hidden-tab" data-view="tickets" data-active="false">Tickets <span id="tickets-badge" class="hidden ml-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:#ef4444;color:#fff">0</span></button>
@@ -1084,6 +1099,7 @@
       <div class="flex items-center gap-2 mt-3">
         <label class="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" id="pub-published" checked /> Published (visible to customers)</label>
       </div>
+      <p id="pub-booked" class="hidden text-xs mt-1.5" style="color:#b45309"></p>
       <p id="pub-err" class="hidden text-xs mt-2" style="color:#ef4444"></p>
       <div id="pub-link-box" class="hidden mt-3 p-3 rounded-lg text-sm" style="background:var(--gold-soft);border:1px solid var(--gold-soft-bd)">
         <div class="text-xs muted2 mb-1">Shareable link</div>
@@ -1361,6 +1377,7 @@
       <div class="ph-roll">
       <div id="tkt-filter" class="flex gap-1">
         <button data-tf="open" class="tkt-filter-btn" data-active="true">Open</button>
+        <button data-tf="approval" id="tkt-f-asg" class="tkt-filter-btn" data-active="false">To approve</button>
         <button data-tf="resolved" class="tkt-filter-btn" data-active="false">Resolved</button>
         <button data-tf="all" class="tkt-filter-btn" data-active="false">All</button>
       </div>
@@ -2293,7 +2310,7 @@ document.getElementById("gticket-submit").addEventListener("click", async () => 
       if (!snap.exists()) return;
       const cur = String(snap.data().photoUrl || "");
       if (!cur || /^data:image\//.test(cur)) await updateDoc(ref, { photoUrl: data });
-    } catch (e) { /* unpublished profiles aren't readable here; they take the photo when published */ }
+    } catch (e) { /* no public profile, or no permission: she takes the photo when published */ }
   }
 
   // ---------- APP: install the dashboard on a phone, staff phone alerts (push), push settings ----------
@@ -3169,7 +3186,7 @@ function setTabLoading(containerId, on) {
     if (viewMode === "analytics") { show("analytics-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Analytics"; loadAnalytics(); return; }
     if (viewMode === "activity") { show("activity-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Activity log"; renderActivity(); return; }
     if (viewMode === "neworders") { show("neworders-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "New order requests"; renderNewOrders(); return; }
-    if (viewMode === "unassigned") { show("unassigned-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Orders waiting for a nurse"; updateUnassignedBadge(); renderUnassigned(); return; }
+    if (viewMode === "unassigned") { show("unassigned-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = isHomecare ? "Orders waiting for a caregiver" : "Orders waiting for a nurse"; updateUnassignedBadge(); renderUnassigned(); return; }
     if (viewMode === "requests") { show("requests-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Caregiver requests"; renderRequests(); return; }
     if (viewMode === "available") { show("available-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Available babysitters"; loadAvailable(); return; }
     if (viewMode === "incentives") { show("incentives-container"); document.getElementById("empty-state").classList.add("hidden"); document.getElementById("subtitle").textContent = "Babysitter incentives"; loadIncentives(); return; }
@@ -4617,6 +4634,7 @@ function setTabLoading(containerId, on) {
   // Look up a ticket's category (babysitting/medical) via its linked booking's subcategory.
   function ticketCategory(t) {
     const oid = String(t.orderId || "");
+    if (isAsg(t)) return BABYSITTING_CATS.has(t.subcategory) ? "babysitting" : MEDICAL_CATS.has(t.subcategory) ? "medical" : "";   // its order has no nurse yet, so it isn't on the calendar
     if (!oid || oid === "GENERAL") return "";
     const b = (allBookings || []).find(x => String(fieldVal(x.data, FIELD.orderId) || x.id) === oid || x.id === oid);
     if (!b) return "";
@@ -4655,12 +4673,14 @@ function setTabLoading(containerId, on) {
       out.sort((a, b) => tktMs(b) - tktMs(a));
       allTickets = out;
       tktAfterSnapshot(out);
-      updateTicketsBadge();
+      updateTicketsBadge(); updateUnassignedBadge(); availAutoRemoveSoon();
       if (viewMode === "tickets") renderTickets();
+      if (viewMode === "unassigned") renderUnassigned();
     }, err => console.warn("tickets listener:", err));
   }
   function updateTicketsBadge() {
     const open = allTickets.filter(t => t.status !== "resolved").length;
+    { const f = document.getElementById("tkt-f-asg"), n = asgWaiting().length; if (f) f.textContent = (isHomecare ? "Waiting for Valeo" : "To approve") + (n ? ` (${n})` : ""); }
     const b = document.getElementById("tickets-badge");
     if (!b) return;
     b.textContent = open;
@@ -4669,11 +4689,11 @@ function setTabLoading(containerId, on) {
   function ticketsForFilter() {
     const q = tktSearch.trim().toLowerCase();
     return allTickets.filter(t => {
-      const statusOk = tktFilter === "all" ? true : (tktFilter === "resolved" ? t.status === "resolved" : t.status !== "resolved");
+      const statusOk = tktFilter === "approval" ? isAsg(t) && asgState(t) === "pending" : tktFilter === "all" ? true : (tktFilter === "resolved" ? t.status === "resolved" : t.status !== "resolved");
       if (!statusOk) return false;
       if (tktCatFilter !== "all") { const c = ticketCategory(t); if (c !== tktCatFilter) return false; }
       if (q) {
-        const hay = `${t.ticketId||t.id} ${t.orderId||""} ${t.nurse||""} ${t.category||""} ${t.client||""} ${t.homecare||""}`.toLowerCase();
+        const hay = `${t.ticketId||t.id} ${t.orderId||""} ${isAsg(t) ? asgIds(t).join(" ") : ""} ${t.nurse||""} ${t.category||""} ${t.client||""} ${t.homecare||""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -4683,9 +4703,9 @@ function setTabLoading(containerId, on) {
     const list = ticketsForFilter();
     document.getElementById("subtitle").textContent = "Tickets";
     document.getElementById("order-count").textContent = list.length + (list.length === 1 ? " ticket" : " tickets");
-    document.getElementById("tkt-count").textContent = list.length + " " + tktFilter;
+    document.getElementById("tkt-count").textContent = list.length + " " + (tktFilter === "approval" ? (isHomecare ? "waiting" : "to approve") : tktFilter);
     const wrap = document.getElementById("tkt-list");
-    if (!list.length) { wrap.innerHTML = `<div class="p-6 text-center muted2 text-sm">No ${tktFilter==="all"?"":tktFilter+" "}tickets.</div>`; }
+    if (!list.length) { wrap.innerHTML = `<div class="p-6 text-center muted2 text-sm">${tktFilter === "approval" ? (isHomecare ? "Nothing is waiting for Valeo." : "Nothing to approve.") : `No ${tktFilter==="all"?"":tktFilter+" "}tickets.`}</div>`; }
     else {
       const priColor = p => p === "Urgent" ? "#ef4444" : (p === "Low" ? "#94a3b8" : "#f59e0b");
       wrap.innerHTML = list.map(t => {
@@ -4695,13 +4715,13 @@ function setTabLoading(containerId, on) {
         return `<div class="tkt-item${tktBulk && tktPicked.has(t.id) ? " picked" : ""}" data-tid="${escapeHtml(t.id)}" data-active="${t.id===activeTicketId && !tktBulk}">
           <div class="flex items-center justify-between gap-2">
             ${tktBulk ? `<span class="tkt-pickbox${tktPicked.has(t.id) ? " on" : ""}">✓</span>` : ""}${t.nurse ? bsAvatar(t.nurse, 24) : ""}<span class="font-semibold text-sm truncate flex-1" style="color:var(--text)">${escapeHtml(t.nurse||"—")}</span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:${hexA(priColor(t.priority),0.16)};color:${priColor(t.priority)}">${escapeHtml(t.priority||"Normal")}</span>
+            ${isAsg(t) ? asgPill(t) : `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style="background:${hexA(priColor(t.priority),0.16)};color:${priColor(t.priority)}">${escapeHtml(t.priority||"Normal")}</span>`}
           </div>
           <div class="text-[10px] font-mono muted2 truncate" title="Ticket number">#${escapeHtml(String(t.ticketId||t.id))}</div>
           <div class="text-xs truncate" style="color:var(--text-2)">${escapeHtml(t.category||"")} · ${escapeHtml(String(t.client||""))}</div>
           <div class="text-xs truncate mt-0.5" style="color:var(--text-2)">${escapeHtml(preview)}</div>
           <div class="flex items-center justify-between mt-1">
-            <span class="text-[10px] muted2">Order ${escapeHtml(String(t.orderId||""))} · ${escapeHtml(when)}</span>
+            <span class="text-[10px] muted2">Order ${escapeHtml(String(t.orderId||""))}${isAsg(t) && asgIds(t).length > 1 ? ` +${asgIds(t).length - 1}` : ""} · ${escapeHtml(when)}</span>
             ${t.status==="resolved" ? '<span class="text-[10px] font-semibold" style="color:#10b981">✓ Resolved</span>' : '<span class="text-[10px] font-semibold" style="color:#f59e0b">Open</span>'}
           </div>
         </div>`;
@@ -6661,17 +6681,18 @@ function setTabLoading(containerId, on) {
     unAll = [...by.values()]; unReady = true; updateUnassignedBadge();
   }
   function unSplit() {
-    const t = nowR().getTime(), lo = dateKey(new Date(t - UN_BACK_DAYS * 86400000)), hi = dateKey(new Date(t + UN_FORWARD_DAYS * 86400000)), out = { now: [], later: [], nodate: [] };
+    const t = nowR().getTime(), lo = dateKey(new Date(t - (isHomecare ? 0 : UN_BACK_DAYS) * 86400000)), hi = dateKey(new Date(t + UN_FORWARD_DAYS * 86400000)), out = { now: [], later: [], nodate: [] };
     unAll.forEach(r => {
       if (unHidden.has(r.id) && !(Number(r.d.syncRun || 0) > unHidden.get(r.id))) return;   // hidden, and no newer sync has said it's still open
-      const dt = parseSlotDateTime(r.d), dk = dt ? dateKey(dt) : "", x = { id: r.id, d: r.d, st: rawOrderStatus(r.d), dt };
+      const dt = parseSlotDateTime(r.d), dk = dt ? dateKey(dt) : "", x = { id: r.id, key: r.key, d: r.d, st: rawOrderStatus(r.d), dt };
       if (!dk) out.nodate.push(x); else if (dk > hi) out.later.push(x); else if (dk >= lo) out.now.push(x);
     });
     Object.values(out).forEach(l => l.sort((a, b) => (a.dt ? a.dt.getTime() : 0) - (b.dt ? b.dt.getTime() : 0)));
     return out;
   }
+  const unTodo = r => { const t = asgOf(r); return !t || ["declined", "closed"].includes(asgState(t)); };   // a partner still has to choose somebody
   function updateUnassignedBadge() {
-    const badge = document.getElementById("unassigned-badge"), n = unSplit().now.length;
+    const badge = document.getElementById("unassigned-badge"), now = unSplit().now, n = isHomecare ? now.filter(unTodo).length : now.length;
     if (badge) { if (n > 0) { badge.textContent = n; badge.classList.remove("hidden"); } else badge.classList.add("hidden"); }
   }
 
@@ -6688,29 +6709,33 @@ function setTabLoading(containerId, on) {
 
   function renderUnassigned() {
     const wrap = document.getElementById("un-list"), note = document.getElementById("un-note"), fWrap = document.getElementById("un-filter");
-    if (!isStaff) return;   // never partners
+    if (!isStaff && !isHomecare) return;   // the team, and a partner for its own orders
     if (!unReady) { wrap.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">Loading orders…</div>'; return; }
     const all = unSplit(), counts = {}; all.now.forEach(r => { counts[r.st] = (counts[r.st] || 0) + 1; });
     const sts = Object.keys(counts).sort((a, b) => counts[b] - counts[a] || a.localeCompare(b));
-    if (unFilter !== "all" && !counts[unFilter] && !(unFilter === "later" && all.later.length) && !(unFilter === "nodate" && all.nodate.length)) unFilter = "all";
-    const chips = [["all", `Next ${UN_FORWARD_DAYS} days (${all.now.length})`], ...sts.map(s => [s, `${titleCaseStatus(s)} (${counts[s]})`]), ...(all.later.length ? [["later", `Later (${all.later.length})`]] : []), ...(all.nodate.length ? [["nodate", `No date yet (${all.nodate.length})`]] : [])];
+    const waiting = [...all.now, ...all.later, ...(isHomecare ? [] : all.nodate)].filter(r => { const t = asgOf(r); return !!t && asgState(t) === "pending"; });
+    if (isHomecare) all.nodate = [];   // nobody can be sent to a visit without a date
+    if (unFilter !== "all" && !counts[unFilter] && !(unFilter === "asg" && waiting.length) && !(unFilter === "later" && all.later.length) && !(unFilter === "nodate" && all.nodate.length)) unFilter = "all";
+    const chips = [["all", `Next ${UN_FORWARD_DAYS} days (${all.now.length})`], ...(waiting.length ? [["asg", `${isHomecare ? "Waiting for Valeo" : "Needs approval"} (${waiting.length})`]] : []), ...(isHomecare ? [] : sts).map(s => [s, `${titleCaseStatus(s)} (${counts[s]})`]), ...(all.later.length ? [["later", `Later (${all.later.length})`]] : []), ...(all.nodate.length ? [["nodate", `No date yet (${all.nodate.length})`]] : [])];
     fWrap.innerHTML = chips.map(([v,l]) => `<button data-un="${escapeHtml(v)}" class="tkt-filter-btn" data-active="${unFilter===v?'true':'false'}">${escapeHtml(l)}</button>`).join("");
     fWrap.querySelectorAll(".tkt-filter-btn").forEach(b => b.addEventListener("click", () => { unFilter=b.getAttribute("data-un"); renderUnassigned(); }));
 
     const q = unSearch.trim().toLowerCase();
-    let list = unFilter === "later" ? all.later : unFilter === "nodate" ? all.nodate : all.now.filter(r => unFilter === "all" || r.st === unFilter);
+    let list = unFilter === "asg" ? waiting : unFilter === "later" ? all.later : unFilter === "nodate" ? all.nodate : all.now.filter(r => unFilter === "all" || r.st === unFilter);
     const partnerOf = d => agencyDisplay(fieldVal(d, FIELD.homecare) || "");
     if (q) list = list.filter(r => `${fieldVal(r.d,FIELD.orderId)||r.id} ${fieldVal(r.d,FIELD.customer)||""} ${fieldVal(r.d,FIELD.pkg)||""} ${fieldVal(r.d,FIELD.city)||""} ${fieldVal(r.d,FIELD.homecare)||""} ${partnerOf(r.d)}`.toLowerCase().includes(q));
 
     document.getElementById("un-count").textContent = list.length + (list.length===1?" order":" orders");
     const tile = (l,v,c) => `<div class="kpi"><div class="k-label">${l}</div><div class="k-val" style="${c?`color:${c}`:""}">${v}</div></div>`, soon = all.now[0];
-    document.getElementById("un-summary").innerHTML =
+    if (isHomecare) document.getElementById("un-summary").innerHTML = tile("To assign", all.now.filter(unTodo).length, all.now.some(unTodo) ? "#ef4444" : "") + tile("Waiting for Valeo", waiting.length, waiting.length ? "#2563eb" : "") + tile("Soonest", soon && soon.dt ? escapeHtml(fmtShortDate(soon.dt)) : "-");
+    else document.getElementById("un-summary").innerHTML =
       tile("Awaiting a nurse", all.now.length, all.now.length?"#ef4444":"") +
       tile("Showing", list.length) +
       tile("Soonest", soon && soon.dt ? escapeHtml(fmtShortDate(soon.dt)) : "-");
-    note.innerHTML = `Every order with <b>no nurse yet</b>, soonest first. The list updates by itself: an order leaves as soon as the sync brings its nurse. Just assigned one? Press <b>Sync now</b>.${isAdmin ? ` <b>✓ Assigned</b> hides an order until then; if the next sync still shows no nurse, it comes back.` : ""}`;
+    if (isHomecare) note.innerHTML = "These are your orders that still need a caregiver. Choose one of yours and Valeo approves her. When her name is on the order, it moves to your calendar.";
+    else note.innerHTML = `Every order with <b>no nurse yet</b>, soonest first. The list updates by itself: an order leaves as soon as the sync brings its nurse. Just assigned one? Press <b>Sync now</b>.${isAdmin ? ` <b>✓ Assigned</b> hides an order until then; if the next sync still shows no nurse, it comes back.` : ""}`;
 
-    if (!list.length){ wrap.innerHTML = `<div class="p-6 text-center muted2 text-sm">${q ? "No order matches your search." : "Every order in this window has a nurse. ✅"}</div>`; return; }
+    if (!list.length){ wrap.innerHTML = `<div class="p-6 text-center muted2 text-sm">${q ? "No order matches your search." : isHomecare ? "No orders are waiting for a caregiver. ✅" : "Every order in this window has a nurse. ✅"}</div>`; return; }
     wrap.innerHTML = list.map(r => {
       const d = r.d;
       const stColor = statusChipColor(r.st);
@@ -6721,6 +6746,11 @@ function setTabLoading(containerId, on) {
       const partner = escapeHtml(partnerOf(d) || "No partner yet");
       const oid = escapeHtml(String(fieldVal(d,FIELD.orderId)||r.id));
       const mapUrl = fieldVal(d, FIELD.clientLocation);
+      const asg = asgOf(r), ast = asg ? asgState(asg) : "", who = asg && ast !== "closed" ? `<div class="flex items-center gap-1.5 flex-wrap mt-1"><span class="text-xs font-semibold" style="color:var(--text)">${escapeHtml(asg.nurse || "")}</span>${asgPill(asg)}</div>` : "";
+      const act = (cls, label, css) => `<button type="button" class="${cls} un-act shrink-0" data-k="${escapeHtml(r.key)}" style="${css}">${label}</button>`, soft = "background:var(--card);color:var(--text);border:1px solid var(--border)";
+      const asgActs = isHomecare
+        ? (!asg || ["declined", "closed"].includes(ast) ? act("un-assign", ast === "declined" ? "Choose another" : "Assign caregiver", "background:var(--gold);color:#12151C") : "") + (who ? act("un-ticket", "Open ticket", soft) : "")
+        : (who && canOpen("tickets") ? act("un-ticket", ast === "pending" ? "Review" : "Open ticket", ast === "pending" ? "background:var(--gold);color:#12151C" : soft) : "");
       return `<div class="card rounded-xl px-3 py-2.5 flex items-center gap-3" data-un-id="${escapeHtml(r.id)}" style="border-left:3px solid ${stColor}">
         <div class="shrink-0" style="width:118px">
           <div class="text-[13px] font-semibold" style="color:var(--text)">${when}</div>
@@ -6728,17 +6758,247 @@ function setTabLoading(containerId, on) {
         </div>
         <div class="min-w-0 flex-1">
           <div class="text-sm font-medium truncate" style="color:var(--text)">${client} <span class="muted2 font-normal">· ${pkg}</span></div>
-          <div class="text-[11px] muted2 truncate">#${oid} · ${city} · ${partner}${mapUrl?` · <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--sage)">📍 map</a>`:""}</div>
+          <div class="text-[11px] muted2 truncate">#${oid} · ${city}${isHomecare ? "" : " · " + partner}${mapUrl?` · <a href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--sage)">📍 map</a>`:""}</div>${who}
         </div>
-        ${isAdmin?`<button class="un-dismiss shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" data-id="${escapeHtml(r.id)}" style="background:rgba(239,68,68,.1);color:#dc2626;border:1px solid rgba(239,68,68,.3)" title="Hide it for now. If the next sync still shows no nurse, it comes back.">✓ Assigned</button>`:""}
+        ${asgActs}${isAdmin?`<button class="un-dismiss shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" data-id="${escapeHtml(r.id)}" style="background:rgba(239,68,68,.1);color:#dc2626;border:1px solid rgba(239,68,68,.3)" title="Hide it for now. If the next sync still shows no nurse, it comes back.">✓ Assigned</button>`:""}
       </div>`;
     }).join("");
+    const rowOf = b => unAll.find(x => x.key === b.getAttribute("data-k"));
+    wrap.querySelectorAll(".un-assign").forEach(b => b.addEventListener("click", () => { const r = rowOf(b); if (r) openAsgPicker(r, asgOf(r)); }));
+    wrap.querySelectorAll(".un-ticket").forEach(b => b.addEventListener("click", () => { const r = rowOf(b), t = r && asgOf(r); if (t) openTicketFromAlert(t.id); }));
     if (isAdmin) wrap.querySelectorAll(".un-dismiss").forEach(b => b.addEventListener("click", () => {
       const r = unAll.find(x => x.id === b.getAttribute("data-id")); if (!r) return;
       unHidden.set(r.id, Number(r.d.syncRun || 0)); updateUnassignedBadge(); renderUnassigned();
     }));
   }
   { const us=document.getElementById("un-search"); if(us) us.addEventListener("input", e=>{ unSearch=e.target.value; renderUnassigned(); }); }
+  // ==================================================================================
+
+  // ======================= A PARTNER ASSIGNS A CAREGIVER, VALEO APPROVES =======================
+  // Unassigned (partner): its orders with the status "HC Assigned" or "HC Accepted" and no nurse yet. The partner picks one of its own
+  // caregivers, and that opens ONE ticket (kind "assignment", also for several visits of the same family) that waits in Tickets.
+  // assignStatus: pending -> approved or declined. A partner can only ever write "pending"; the database rules check it.
+  // Approving doesn't touch nimda: ops put her on the order there, the sync brings her name, and the order leaves Unassigned by itself.
+  const UN_HC = /^hc[\s_-]*(assigned|accepted)$/i;
+  const ASG = {
+    pending:  { staff: "Needs approval",        partner: "Waiting for Valeo",        color: "#2563eb" },
+    approved: { staff: "Approved",              partner: "Approved",                 color: "#0f9d6b" },
+    declined: { staff: "Another one requested", partner: "Choose another caregiver", color: "#c2620c" },
+    closed:   { staff: "Closed",                partner: "Closed",                   color: "#7e8699" }
+  };
+  const isAsg = t => !!t && t.kind === "assignment";
+  const asgState = t => t.status === "resolved" && t.assignStatus !== "approved" ? "closed" : (ASG[t.assignStatus] ? t.assignStatus : "pending");
+  const asgIds = t => (Array.isArray(t.orderIds) && t.orderIds.length ? t.orderIds : [t.orderId]).map(String);
+  const asgPill = t => { const m = ASG[asgState(t)]; return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full whitespace-nowrap" style="background:${hexA(m.color, 0.15)};color:${m.color}">${m[isHomecare ? "partner" : "staff"]}</span>`; };
+  const asgHc = r => canonAgency(fieldVal(r.d, FIELD.homecare) || "");
+  const asgOf = r => allTickets.find(t => isAsg(t) && asgIds(t).includes(r.key) && (isHomecare || canonAgency(t.homecare) === asgHc(r))) || null;
+  const asgRows = t => { const ids = asgIds(t); return unAll.filter(r => ids.includes(r.key)); };   // its visits that still have no nurse
+  const asgWaiting = () => allTickets.filter(t => isAsg(t) && asgState(t) === "pending");
+  // The booked time is often only the half hour she starts in, so the package decides how long the visit is.
+  const asgMin = d => Math.max(rangeMinutes(fieldVal(d, FIELD.slotTime)) || 0, pkgMinutes(fieldVal(d, FIELD.pkg)) || 0) || DEFAULT_DURATION_MIN;
+  const asgDay = dt => ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][dt.getUTCDay()] + " " + dt.getUTCDate() + " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][dt.getUTCMonth()];
+  function asgWhen(rows) {
+    const ds = rows.map(r => parseSlotDateTime(r.d)).filter(Boolean).sort((a, b) => a - b); if (!ds.length) return "";
+    const h = fmtHours(asgMin(rows[0].d)), same = ds.every(x => fmtTime(x) === fmtTime(ds[0]));
+    if (ds.length === 1) return `${asgDay(ds[0])}, ${fmtTime(ds[0])} (${h})`;
+    const show = ds.slice(0, 8).map(x => asgDay(x) + (same ? "" : " " + fmtTime(x)));
+    return `${ds.length} visits: ${show.join(", ")}${ds.length > 8 ? ` and ${ds.length - 8} more` : ""}${same ? `, ${fmtTime(ds[0])}` : ""} (${h})`;
+  }
+  // Who is busy around these visits: bookings, and visits somebody was already chosen for. idKey -> [{ hit, dk, txt }]
+  function asgBusyAt(rows) {
+    const m = new Map(), keys = new Set(rows.map(r => r.key));
+    const want = rows.map(r => { const s = parseSlotDateTime(r.d); return s && { a: s.getTime(), b: s.getTime() + asgMin(r.d) * 60000, dk: dateKey(s) }; }).filter(Boolean);
+    if (!want.length) return m;
+    const lo = Math.min(...want.map(w => w.a)) - 2 * 86400000, hi = Math.max(...want.map(w => w.b)) + 2 * 86400000;
+    const add = (name, key, d) => {
+      if (keys.has(key)) return;
+      const s = parseSlotDateTime(d); if (!s) return; const a = s.getTime(); if (a < lo || a > hi) return;
+      const b = a + asgMin(d) * 60000, k = idKey(name); if (!k) return;
+      want.forEach(w => { const hit = a < w.b && b > w.a; if (!hit && dateKey(s) !== w.dk) return;
+        if (!m.has(k)) m.set(k, []); m.get(k).push({ hit, dk: w.dk, txt: `${asgDay(s)}, ${fmtTime(s)} to ${fmtTime(new Date(b))}` }); });
+    };
+    allBookings.forEach(b => { const n = fieldVal(b.data, FIELD.nurseName); if (n && ["Pending", "Attended"].includes(effStatus(b.data))) add(n, String(b._ok || b.id), b.data); });
+    allTickets.forEach(t => { if (isAsg(t) && t.nurse && ["pending", "approved"].includes(asgState(t))) asgRows(t).forEach(r => add(t.nurse, r.key, r.d)); });
+    m.forEach(l => l.sort((x, y) => y.hit - x.hit));
+    return m;
+  }
+  function asgBusyText(list, n) {
+    const hits = (list || []).filter(x => x.hit);
+    if (hits.length) return { bad: true, color: "#c2410c", text: n > 1 ? `Already booked on ${new Set(hits.map(x => x.dk)).size} of these ${n} days` : `Already booked: ${hits[0].txt}` };
+    if (list && list.length) return { color: "#a16207", text: n > 1 ? "Has other visits on some of these days, at other hours" : `Also works that day: ${list[0].txt}` };
+    return { color: "#0f9d6b", text: n > 1 ? "Free on all of these days" : "Free that day" };
+  }
+  const asgPost = p => fetch(TICKET_WEBHOOK, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(p) }).catch(() => {});
+  const asgMsg = (text, at) => ({ id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), by: currentUserEmail || "unknown", role: isHomecare ? "homecare" : "ops", text, at });
+
+  // ---- Partner: choose a caregiver ----
+  // A monthly or weekly plan arrives as one order per visit, so the same family's other open visits are ticked too.
+  function openAsgPicker(row, t) {
+    if (!isHomecare || !row) return;
+    const fam = r => String(fieldVal(r.d, FIELD.customer) || "").trim().toLowerCase(), today = dateKey(nowR());
+    const rows = unAll.filter(r => { if (r.key === row.key) return true; const dt = parseSlotDateTime(r.d); if (!dt || dateKey(dt) < today || !fam(row) || fam(r) !== fam(row)) return false;
+      const a = asgOf(r); return !a || (t && a.id === t.id) || asgState(a) === "closed"; }).sort((a, b) => (parseSlotDateTime(a.d) || 0) - (parseSlotDateTime(b.d) || 0));
+    const ticked = new Set(rows.filter(r => r.key === row.key || !t || asgIds(t).includes(r.key)).map(r => r.key)), d = row.d;
+    let picked = null, q = "", other = false;
+    const overlay = document.createElement("div"); overlay.className = "modal-backdrop"; overlay.id = "asg-modal";
+    overlay.innerHTML = `<div class="modal-card card rounded-2xl p-5 w-full" style="max-width:520px;max-height:88vh;overflow-y:auto" role="dialog" aria-modal="true" aria-labelledby="asgp-title">
+      <div class="flex items-center justify-between gap-2 mb-1"><h3 id="asgp-title" class="font-bold text-lg">${t && asgState(t) !== "closed" ? "Choose another caregiver" : "Assign a caregiver"}</h3><button id="asgp-x" type="button" class="muted2 text-xl leading-none" aria-label="Close">&times;</button></div>
+      <p class="text-sm mb-3" style="color:var(--text-2)">${escapeHtml([fieldVal(d, FIELD.customer), fieldVal(d, FIELD.pkg), fieldVal(d, FIELD.city)].filter(Boolean).join(" · "))}</p>
+      <div id="asgp-visits" class="mb-3"></div>
+      <input id="asgp-q" type="text" autocomplete="off" placeholder="Search your caregivers…" class="icon-input w-full h-10 px-3 rounded-lg border brd text-sm mb-2" />
+      <div id="asgp-list" class="asg-list" role="radiogroup" aria-label="Your caregivers"></div>
+      <button id="asgp-other" type="button" class="text-xs font-semibold mt-2" style="color:var(--gold-dark)">She isn't in the list</button>
+      <input id="asgp-name" type="text" autocomplete="off" maxlength="80" placeholder="Her full name, as on her ID" class="icon-input hidden w-full h-10 px-3 rounded-lg border brd text-sm mt-2" />
+      <label for="asgp-note" class="text-xs muted2 block mt-3 mb-1">Note for Valeo (optional)</label>
+      <textarea id="asgp-note" rows="2" maxlength="600" class="icon-input w-full px-3 py-2 rounded-lg border brd text-sm"></textarea>
+      <div class="asg-foot"><p id="asgp-err" class="hidden text-xs mb-2" style="color:#dc2626"></p>
+        <button id="asgp-send" type="button" class="w-full py-2.5 rounded-lg text-sm font-semibold" style="background:var(--gold);color:#12151C"></button></div>
+    </div>`;
+    document.body.appendChild(overlay);
+    const g = id => overlay.querySelector("#" + id), close = () => { overlay.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = e => { if (e.key === "Escape") close(); }; document.addEventListener("keydown", onKey);
+    const chosen = () => rows.filter(r => ticked.has(r.key)), name = () => other ? g("asgp-name").value.replace(/\s+/g, " ").trim() : picked ? picked.name : "";
+    const paintSend = () => { const n = chosen().length, b = g("asgp-send"), ok = !!name() && n > 0; b.disabled = !ok; b.style.opacity = ok ? "" : ".5";
+      b.textContent = !n ? "Choose at least one visit" : !name() ? "Choose a caregiver" : `Send ${name()} to Valeo for approval`; };
+    const paintVisits = () => {
+      const line = r => { const dt = parseSlotDateTime(r.d); return `${dt ? asgDay(dt) + ", " + fmtTime(dt) : "No date yet"} (${fmtHours(asgMin(r.d))}) <span class="muted2">#${escapeHtml(r.key)}</span>`; };
+      g("asgp-visits").innerHTML = rows.length < 2 ? `<div class="text-sm font-semibold">${line(rows[0])}</div>`
+        : `<div class="text-xs muted2 mb-1">${rows.length} open visits for this family. Take out any that she can't do.</div><div class="asg-visits">${rows.map(r => `<label class="flex items-center gap-2 text-sm"><input type="checkbox" data-v="${escapeHtml(r.key)}" ${ticked.has(r.key) ? "checked" : ""}/> <span>${line(r)}</span></label>`).join("")}</div>`;
+      g("asgp-visits").querySelectorAll("[data-v]").forEach(c => c.addEventListener("change", () => { if (c.checked) ticked.add(c.dataset.v); else ticked.delete(c.dataset.v); paintList(); }));
+    };
+    const paintList = () => {
+      const vs = chosen(), busy = asgBusyAt(vs), city = String(fieldVal(d, FIELD.city) || "").toLowerCase(), facts = getNurseFacts();
+      const team = Object.values(bsUniverse || {}).filter(u => u.active !== false && canonAgency(u.agency) === canonAgency(currentAgency)).map(u => { const l = busy.get(idKey(u.name)), f = facts.get(u.slug) || facts.get(idKey(u.name)); return { ...u, st: asgBusyText(l, vs.length), last: f ? f.last : 0 }; })
+        .filter(u => babysitterDocs[u.slug] || u.last > nowR().getTime() - 365 * 86400000)   // on the roster, or worked in the last year
+        .filter(u => !q || (u.name + " " + (u.city || "")).toLowerCase().includes(q))
+        .sort((a, b) => (a.st.bad ? 1 : 0) - (b.st.bad ? 1 : 0) || (String(b.city || "").toLowerCase() === city) - (String(a.city || "").toLowerCase() === city) || b.last - a.last || a.name.localeCompare(b.name));
+      g("asgp-list").innerHTML = team.length ? team.map(u => `<button type="button" role="radio" aria-checked="${!!picked && picked.slug === u.slug}" class="asg-row" data-s="${escapeHtml(u.slug)}">${bsAvatar(u.name, 36, { url: u.photoUrl, slug: u.slug })}<span class="min-w-0 flex-1"><b class="block text-sm truncate">${escapeHtml(u.name)}</b><small style="color:var(--text-3)">${escapeHtml(u.city || "City not set")}</small> <small style="color:${u.st.color}">${escapeHtml(u.st.text)}</small></span><span class="asg-dot" aria-hidden="true"></span></button>`).join("")
+        : `<div class="p-4 text-center text-sm muted2">${q ? "Nobody matches your search." : "No caregivers on your list yet. Type her name below."}</div>`;
+      g("asgp-list").querySelectorAll(".asg-row").forEach(b => b.addEventListener("click", () => { const u = bsUniverse[b.dataset.s]; if (!u) return; picked = { slug: u.slug, name: u.name }; other = false; g("asgp-name").classList.add("hidden");
+        g("asgp-list").querySelectorAll(".asg-row").forEach(x => x.setAttribute("aria-checked", x === b ? "true" : "false")); paintSend(); }));
+      paintSend();
+    };
+    g("asgp-x").addEventListener("click", close); overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+    g("asgp-q").addEventListener("input", e => { q = e.target.value.trim().toLowerCase(); paintList(); });
+    g("asgp-other").addEventListener("click", () => { other = true; picked = null; g("asgp-name").classList.remove("hidden"); g("asgp-name").focus(); paintList(); });
+    g("asgp-name").addEventListener("input", paintSend);
+    g("asgp-send").addEventListener("click", async () => {
+      const b = g("asgp-send"), nm = name(), vs = chosen(), err = g("asgp-err"); if (b.disabled || !nm || !vs.length) return;
+      b.disabled = true; b.textContent = "Sending…"; err.classList.add("hidden");
+      try {
+        const known = other ? Object.values(bsUniverse || {}).find(u => idKey(u.name) === idKey(nm) && canonAgency(u.agency) === canonAgency(currentAgency)) : null;
+        const id = await asgSend(vs, known ? known.name : nm, picked ? picked.slug : known ? known.slug : "", g("asgp-note").value.trim(), t); close();
+        chatToast({ key: "asg_" + id, icon: "✅", always: true, title: `${nm} was sent to Valeo`, body: "You'll see the answer here and in Tickets.", openLabel: "Open ticket", onOpen: () => openTicketFromAlert(id) });
+      } catch (e) { console.error("assign:", e); err.textContent = "Couldn't send it (" + (e.code || e.message) + "). Please try again."; err.classList.remove("hidden"); paintSend(); }
+    });
+    paintVisits(); paintList();
+  }
+  async function asgSend(rows, name, slugOf, note, t) {
+    rows = rows.slice().sort((a, b) => (parseSlotDateTime(a.d) || 0) - (parseSlotDateTime(b.d) || 0));
+    const d = rows[0].d, dt = parseSlotDateTime(d), at = new Date().toISOString(), by = currentUserEmail || "partner", ids = rows.map(r => r.key);
+    const prev = t ? String(t.nurse || "") : "", changed = !!prev && idKey(prev) !== idKey(name);
+    let id = t ? t.id : "";
+    if (!id) { const base = ("ASG-" + ids[0] + "-" + slug(agencyDisplay(currentAgency)).replace(/_/g, "-")).replace(/[^A-Za-z0-9_-]+/g, "-").slice(0, 90); id = base; for (let i = 2; allTickets.some(x => x.id === id); i++) id = base + "-" + i; }
+    const visits = asgWhen(rows), pkg = String(fieldVal(d, FIELD.pkg) || ""), city = String(fieldVal(d, FIELD.city) || ""), client = String(fieldVal(d, FIELD.customer) || "");
+    const hits = (asgBusyAt(rows).get(idKey(name)) || []).filter(x => x.hit), clash = hits.length ? "Already booked: " + hits.slice(0, 3).map(x => x.txt).join("; ") : "";
+    const text = [`${changed ? "New caregiver" : "Caregiver"}: ${name}${changed ? ` (instead of ${prev})` : ""}`, visits, [pkg, city].filter(Boolean).join(" · "), clash ? "⚠️ " + clash : "", note].filter(Boolean).join("\n");
+    const core = { assignStatus: "pending", status: "open", nurse: name, caregiverSlug: slugOf || "", orderId: ids[0], orderIds: ids, visits, client, date: dt ? dateKey(dt) : "", time: dt ? fmtTime(dt) : "",
+      package: pkg, city, subcategory: subcategoryOf(d), clash, homecare: currentAgency, assignedBy: by, assignedAt: at, decidedBy: "", decidedAt: "", updatedAt: at };
+    if (t) await updateDoc(doc(db, "tickets", id), { ...core, messages: arrayUnion(asgMsg(text, at)) });
+    else await setDoc(doc(db, "tickets", id), { ticketId: id, kind: "assignment", direction: "to_ops", route: "ops", category: "Caregiver for approval", priority: "Normal", createdBy: by, createdByRole: "homecare", createdAt: at, ...core, messages: [asgMsg(text, at)] });
+    logActivity(changed ? "Caregiver changed by partner" : "Caregiver assigned by partner", ids.join(", ").slice(0, 120), name + " · " + agencyDisplay(currentAgency));
+    pushTicket(id, t ? "reply" : "new");
+    asgPost({ ticketId: id, kind: "assignment", route: "ops", direction: "to_ops", category: "Caregiver for approval", priority: "Normal", nurse: name, previous: changed ? prev : "", orderId: ids[0], orderIds: ids, visits, date: dt ? dateKey(dt) : "", time: dt ? fmtTime(dt) : "",
+      package: pkg, city, client, homecare: currentAgency, partnerName: agencyDisplay(currentAgency), clash, note, message: text, raisedBy: by, raisedByRole: "homecare", raisedAt: at });
+    return id;
+  }
+
+  // ---- Ops and admins: approve, or ask for somebody else ----
+  let asgNo = null;   // { id, text } while the team is writing why
+  async function asgDecide(t, ok, reason) {
+    if (!isStaff) return false;
+    const at = new Date().toISOString(), by = currentUserEmail || "ops", ref = doc(db, "tickets", t.id);
+    const text = (ok ? `Approved: ${t.nurse}` : `Please choose another caregiver instead of ${t.nurse}.`) + (reason ? "\n" + reason : "");
+    let stop = "";
+    try {
+      stop = await runTransaction(db, async tx => {
+        const s = await tx.get(ref); if (!s.exists()) return "This request was deleted.";
+        const x = s.data();
+        if (idKey(x.nurse || "") !== idKey(t.nurse || "") || String(x.assignedAt || "") !== String(t.assignedAt || "")) return `${agencyDisplay(x.homecare)} just changed this request (${x.nurse}). Please look at it again.`;
+        if (x.assignStatus === (ok ? "approved" : "declined")) return `${String(x.decidedBy || "A colleague").split("@")[0]} already answered this.`;
+        tx.update(ref, { assignStatus: ok ? "approved" : "declined", decidedBy: by, decidedAt: at, updatedAt: at, status: ok ? "resolved" : "open",
+          ...(ok ? { statusChangedBy: by, statusChangedAt: at, statusLog: arrayUnion({ status: "resolved", by, at }) } : {}), messages: arrayUnion(asgMsg(text, at)) });
+        return "";
+      });
+    } catch (e) { console.error("assignment:", e); stop = "Couldn't save it (" + (e.code || e.message) + "). Please try again."; }
+    if (stop) { alert(stop); return false; }
+    const ids = asgIds(t);
+    logActivity(ok ? "Caregiver approved" : "Another caregiver requested", ids.join(", ").slice(0, 120), t.nurse + " · " + agencyDisplay(t.homecare) + (reason ? " · " + reason : ""));
+    pushTicket(t.id, "reply");
+    asgPost({ ticketId: t.id, kind: "assignment_decision", approved: ok, route: "homecare", direction: "to_homecare", category: ok ? "Caregiver approved" : "Please choose another caregiver", message: text, homecare: t.homecare, toAgency: t.homecare,
+      orderId: ids[0], orderIds: ids, nurse: t.nurse, visits: t.visits || "", city: t.city || "", raisedBy: by, raisedByRole: currentRole, raisedAt: at, notifyHomecare: true });
+    if (ok) availAutoRemoveSoon();   // she's taken now: off Available and off the caregiver page
+    return true;
+  }
+  function asgBox(t) {
+    const st = asgState(t), rows = asgRows(t), one = asgIds(t).length === 1, u = bsUniverse[t.caregiverSlug] || bsUniverse[idKey(t.nurse || "")] || {}, partner = escapeHtml(agencyDisplay(t.homecare));
+    const cv = safeCvUrl((babysitterDocs[t.caregiverSlug] || {}).cvUrl), who = escapeHtml(String(t.decidedBy || "").split("@")[0]), moved = isStaff && st !== "closed" ? rows.find(r => asgHc(r) !== canonAgency(t.homecare)) : null;
+    const line = (html, color) => `<div class="text-xs mt-1.5"${color ? ` style="color:${color}"` : ` style="color:var(--text-2)"`}>${html}</div>`;
+    let note = "";
+    if (moved) note = line(`${one ? "This order isn't" : "These orders aren't"} with ${partner} any more${asgHc(moved) ? `, but with ${escapeHtml(agencyDisplay(fieldVal(moved.d, FIELD.homecare)))}` : ""}.`, "#c2410c");
+    else if (st === "approved") note = !rows.length ? line(one ? "Her name is on the order." : "Her name is on the orders.") : isStaff ? line(`Approved by ${who || "the team"}. Now put her on ${one ? "the order" : "the orders"} in nimda: ${one ? "it leaves" : "they leave"} Unassigned when the sync brings her name.`) : line(`Valeo is putting her on ${one ? "the order. It moves" : "the orders. They move"} to your calendar after that.`);
+    else if (!rows.length && st !== "closed") note = line(`${one ? "This order isn't" : "These orders aren't"} ${isHomecare ? "on your list" : "in Unassigned"} any more: ${one ? "it has" : "they have"} a caregiver, or ${one ? "it was" : "they were"} ${isHomecare ? "moved or " : ""}cancelled.`, "#c2410c");
+    else if (st === "pending" && isStaff) { const b = asgBusyText(asgBusyAt(rows).get(idKey(t.nurse || "")), rows.length); note = line(escapeHtml(b.text), b.color); }
+    else if (st === "pending") note = line("Valeo is checking this. You'll see the answer here.");
+    else if (st === "declined") note = line(isStaff ? `Waiting for ${partner} to choose somebody else.` : "Valeo asked for another caregiver. The reason is in the messages.");
+    const btn = (id, label, css) => `<button id="${id}" type="button" class="asg-btn" style="${css}">${label}</button>`, soft = "background:var(--card);color:var(--text);border:1px solid var(--border)";
+    let acts = "";
+    if (rows.length && isStaff) acts = (st === "pending" || st === "declined" ? btn("asg-ok", "✓ Approve", "background:#0f8a5f;color:#fff") : "") + (st === "pending" || st === "approved" ? btn("asg-no", "Ask for another caregiver", soft) : "");
+    else if (rows.length && isHomecare) acts = btn("asg-change", st === "pending" || st === "approved" ? "Change caregiver" : "Choose another caregiver", st === "declined" ? "background:var(--gold);color:#12151C" : soft);
+    const typing = isStaff && asgNo && asgNo.id === t.id;
+    const form = typing ? `<div class="mt-2"><div class="flex flex-wrap gap-1.5 mb-1.5">${["She's already booked at that time.", "The family asked for somebody else.", "Please send her CV first."].map(x => `<button type="button" class="asg-why">${escapeHtml(x)}</button>`).join("")}</div>
+        <textarea id="asg-no-t" rows="2" maxlength="600" class="icon-input w-full px-3 py-2 rounded-lg border brd text-sm" placeholder="Why? ${partner} sees this.">${escapeHtml(asgNo.text)}</textarea>
+        <div class="flex gap-2 mt-1.5">${btn("asg-no-go", "Send to " + partner, "background:var(--gold);color:#12151C")}${btn("asg-no-x", "Cancel", soft)}</div></div>` : "";
+    return `<div class="asg-box"><div class="flex items-start gap-3">${bsAvatar(t.nurse || "", 42, { url: u.photoUrl, slug: t.caregiverSlug || idKey(t.nurse || "") })}
+        <div class="min-w-0 flex-1"><div class="flex items-center gap-2 flex-wrap"><b class="text-sm">${escapeHtml(t.nurse || "")}</b>${asgPill(t)}</div>
+          <div class="text-xs mt-0.5" style="color:var(--text-2)">${partner}${u.city ? " · " + escapeHtml(u.city) : ""}${cv ? ` · <a href="${escapeHtml(cv)}" target="_blank" rel="noopener noreferrer" class="underline" style="color:var(--gold-dark)">Her CV</a>` : ""}</div>
+          <div class="text-xs mt-1.5" style="color:var(--text)">${escapeHtml(t.visits || "")}</div>
+          <div class="text-xs mt-0.5" style="color:var(--text-2)">${escapeHtml([t.client, t.package, t.city].filter(Boolean).join(" · "))}</div>${note}</div></div>
+      ${acts && !typing ? `<div class="flex flex-wrap gap-2 mt-2.5">${acts}</div>` : ""}${form}</div>`;
+  }
+  function asgBind(t) {
+    const g = id => document.getElementById(id), again = () => renderTicketChat(t.id);
+    if (g("asg-ok")) g("asg-ok").addEventListener("click", async e => { e.target.disabled = true; e.target.textContent = "Saving…"; if (!(await asgDecide(t, true, ""))) again(); });
+    if (g("asg-no")) g("asg-no").addEventListener("click", () => { asgNo = { id: t.id, text: "" }; again(); g("asg-no-t").focus(); });
+    if (g("asg-change")) g("asg-change").addEventListener("click", () => { const r = asgRows(t).sort((a, b) => (parseSlotDateTime(a.d) || 0) - (parseSlotDateTime(b.d) || 0))[0]; if (r) openAsgPicker(r, t); });
+    const ta = g("asg-no-t"); if (!ta) return;
+    ta.addEventListener("input", () => { asgNo.text = ta.value; });
+    document.querySelectorAll(".asg-why").forEach(b => b.addEventListener("click", () => { ta.value = ta.value.trim() ? ta.value.trim() + " " + b.textContent : b.textContent; asgNo.text = ta.value; ta.focus(); }));
+    g("asg-no-x").addEventListener("click", () => { asgNo = null; again(); });
+    g("asg-no-go").addEventListener("click", async e => {
+      const why = ta.value.trim(); if (!why) { ta.focus(); ta.style.borderColor = "#dc2626"; ta.placeholder = "Add a short reason, so they know whom to choose."; return; }
+      e.target.disabled = true; e.target.textContent = "Sending…"; const done = await asgDecide(t, false, why); if (done) asgNo = null; again();
+    });
+  }
+  // The sync brought the caregiver: the open request closes by itself. One open team dashboard does it.
+  const asgSwept = new Set();
+  async function asgSweep() {
+    if (!(isAdmin || isOps) || !unReady || !allBookings.length) return;
+    const list = allTickets.filter(t => isAsg(t) && ["pending", "declined"].includes(asgState(t)) && !asgSwept.has(t.id) && !asgRows(t).length); if (!list.length) return;
+    const nurse = new Map(); allBookings.forEach(b => { const n = String(fieldVal(b.data, FIELD.nurseName) || "").trim(); if (n) nurse.set(String(b._ok || b.id), n); });
+    for (const t of list) {
+      const ids = asgIds(t); if (!ids.every(k => nurse.has(k))) continue;   // cancelled or not loaded: a person decides
+      const names = [...new Set(ids.map(k => displayName(nurse.get(k))))], same = names.length === 1 && idKey(names[0]) === idKey(t.nurse || ""), at = new Date().toISOString(), ref = doc(db, "tickets", t.id);
+      asgSwept.add(t.id);
+      try { await runTransaction(db, async tx => {
+        const s = await tx.get(ref); if (!s.exists() || !["pending", "declined"].includes(s.data().assignStatus) || s.data().status === "resolved") return;
+        tx.update(ref, { ...(same ? { assignStatus: "approved", decidedBy: "", decidedAt: at } : {}), status: "resolved", updatedAt: at, statusChangedBy: "the sync", statusChangedAt: at,
+          messages: arrayUnion({ ...asgMsg(`${names.join(" and ")} ${names.length === 1 ? "is" : "are"} on ${ids.length === 1 ? "this order" : "these orders"} now. Closed automatically.`, at), by: "Valeo" }) });
+      }); } catch (e) { asgSwept.delete(t.id); console.warn("assignment close:", e && e.code); }
+    }
+  }
+  // Approved, but her name isn't on the order yet: she counts as booked for Available and the caregiver page.
+  const asgTaken = () => allTickets.filter(t => isAsg(t) && asgState(t) === "approved").flatMap(t => asgRows(t).map(r => ({ name: t.nurse || "", dt: parseSlotDateTime(r.d), order: r.key, tier: fieldVal(r.d, ["Booking Duration Tier","bookingTier","Booking Tier","bookingDurationTier"]) || "Daily" })));
   // ==================================================================================
 
   // ======================= AVAILABLE BABYSITTERS (staff/sales) =======================
@@ -6757,7 +7017,7 @@ function setTabLoading(containerId, on) {
     const hi = new Date(nowR().getTime() + AV_FORWARD_DAYS*86400000);
     const hiKey = dateKey(hi);
     let rows = [];
-    try { rows = await fetchPeriod(today, hiKey); }
+    try { rows = allBookings.length ? allBookings : await fetchPeriod(today, hiKey); }   // the live bookings: somebody who just got booked is gone at once, for everyone
     catch(e){ console.warn("available fetch:", e); listEl.innerHTML = '<div class="p-6 text-center muted2 text-sm" style="grid-column:1/-1">Could not load bookings.</div>'; return; }
 
     const busyMap = availBusyMap(rows);   // idKey -> { count, next, last, tier, name, order }
@@ -6821,26 +7081,26 @@ function setTabLoading(containerId, on) {
     const now = nowR(), today = dateKey(now);
     const busyMap = {};   // idKey -> { count, next, last, tier, name, order }
     const TIER_RANK = { Monthly:3, Weekly:2, Daily:1 };
+    const add = (nurse, dt, tier, order) => {
+      if (!dt || (dt < now && dateKey(dt) !== today)) return;             // upcoming, or today (she's working today)
+      if (fromKey && fromKey > today && dateKey(dt) < fromKey) return;   // before her "available from" date
+      const k = idKey(nurse); if (!k) return;
+      const cur = busyMap[k] || { count:0, next:null, last:null, tier:"Daily", name:nurse, order:"" };
+      if (!cur.name && nurse) cur.name = nurse;
+      cur.count++;
+      if (!cur.next || dt < cur.next) { cur.next = dt; cur.order = order; }   // earliest
+      if (!cur.last || dt > cur.last) cur.last = dt;     // latest upcoming (end date)
+      if ((TIER_RANK[tier]||1) > (TIER_RANK[cur.tier]||1)) cur.tier = tier;
+      busyMap[k] = cur;
+    };
     (rows || []).forEach(b => {
       if (!passStatus(b)) return;                       // ignore cancelled/void
       // Babysitting bookings only: medical orders don't make a babysitter "busy".
       const sub = subcategoryOf(b.data);
       if (!(sub === "Babysitter" || sub === "Elderly Care")) return;
-      const dt = parseSlotDateTime(b.data);
-      if (!dt || (dt < now && bDateKey(b) !== today)) return;   // upcoming, or today (she's working today)
-      if (fromKey && fromKey > today && dateKey(dt) < fromKey) return;   // before her "available from" date
-      const nurse = fieldVal(b.data, FIELD.nurseName) || "";
-      const k = idKey(nurse);
-      if (!k) return;
-      const tier = fieldVal(b.data, ["Booking Duration Tier","bookingTier","Booking Tier"]) || "Daily";
-      const cur = busyMap[k] || { count:0, next:null, last:null, tier:"Daily", name:nurse, order:"" };
-      if (!cur.name && nurse) cur.name = nurse;
-      cur.count++;
-      if (!cur.next || dt < cur.next) { cur.next = dt; cur.order = String(fieldVal(b.data, FIELD.orderId) || b.id || ""); }   // earliest
-      if (!cur.last || dt > cur.last) cur.last = dt;     // latest upcoming (end date)
-      if ((TIER_RANK[tier]||1) > (TIER_RANK[cur.tier]||1)) cur.tier = tier;
-      busyMap[k] = cur;
+      add(fieldVal(b.data, FIELD.nurseName) || "", parseSlotDateTime(b.data), fieldVal(b.data, ["Booking Duration Tier","bookingTier","Booking Tier"]) || "Daily", String(fieldVal(b.data, FIELD.orderId) || b.id || ""));
     });
+    asgTaken().forEach(a => add(a.name, a.dt, a.tier, a.order));   // approved for a partner's order, not on it yet
     return busyMap;
   }
   // "Available from": a babysitter can be posted to start on a later day (booked today, free from tomorrow).
@@ -6868,7 +7128,9 @@ function setTabLoading(containerId, on) {
   function availAutoRemoveSoon() {
     if (!(isAdmin || isOps)) return;
     clearTimeout(availAutoTimer);
-    availAutoTimer = setTimeout(() => { availAutoRemove().catch(e => console.warn("auto-remove:", e && (e.code || e.message))); }, 1500);
+    availAutoTimer = setTimeout(async () => {
+      for (const job of [availAutoRemove, asgSweep, gallerySync]) { try { await job(); } catch (e) { console.warn(job.name + ":", e && (e.code || e.message)); } }
+    }, 1500);
   }
   async function availAutoRemove() {
     if (!(isAdmin || isOps) || !allBookings.length) return 0;
@@ -6899,6 +7161,41 @@ function setTabLoading(containerId, on) {
     }
     if (n && viewMode === "available") loadAvailable();
     return n;
+  }
+
+  // The caregiver page (publicProfiles) shows a published babysitter only while she's free. As soon as she has a booking today or later she
+  // is taken off, and she comes back by herself when her bookings are over, or earlier when she's posted as available again.
+  // bookedHidden = "published, but hidden because she's booked". Unpublishing by hand clears it, so she then stays off.
+  let pubDocs = {}, pubUnsub = null, galleryOff = false;
+  function startGalleryWatch() {
+    if (pubUnsub || !(isAdmin || isOps)) return;
+    pubUnsub = onSnapshot(collection(db, "publicProfiles"), snap => {
+      const m = {}; snap.forEach(d => { const x = d.data() || {}; m[d.id] = { id: d.id, on: x.published === true, hid: x.bookedHidden === true, mail: "updatedBy" in x }; });
+      pubDocs = m; availAutoRemoveSoon(); if (viewMode === "profiles") renderProfiles();
+    }, err => { galleryOff = true; console.warn("caregiver page:", err && err.code); });   // the new database rules aren't published yet
+  }
+  const galleryName = slugIn => (babysitterDocs[slugIn] || {}).name || String(slugIn).replace(/_/g, " ");
+  function galleryBooked(slugIn, busy) {   // her booking if the page has to hide her, else null
+    if ((babysitterDocs[slugIn] || {}).availableManual === true) return null;
+    return (busy || availBusyMap(allBookings))[idKey(galleryName(slugIn))] || null;
+  }
+  async function gallerySync() {
+    if (!(isAdmin || isOps) || galleryOff || !allBookings.length || !Object.keys(babysitterDocs).length) return;
+    const busy = availBusyMap(allBookings), names = { off: [], on: [] };
+    for (const p of Object.values(pubDocs)) {
+      const ref = doc(db, "publicProfiles", p.id), key = p.id.replace(/^bs_/, "");
+      if (p.mail && isAdmin) { p.mail = false; await updateDoc(ref, { updatedBy: deleteField() }); }   // a page that customers can read holds no staff email
+      if (!p.on && !p.hid) continue;
+      const hide = !!galleryBooked(key, busy); if (hide ? !p.on : !p.hid) continue;
+      const moved = await runTransaction(db, async tx => {
+        const s = await tx.get(ref), x = s.exists() ? s.data() : {};
+        if (hide ? x.published !== true : x.bookedHidden !== true) return false;
+        tx.update(ref, { published: !hide, bookedHidden: hide, updatedAt: new Date().toISOString() }); return true;
+      });
+      p.on = !hide; p.hid = hide; if (moved) names[hide ? "off" : "on"].push(displayName(galleryName(key)));
+    }
+    if (names.off.length) logActivity("Hidden from the caregiver page (booked)", "", names.off.join(", ").slice(0, 600));
+    if (names.on.length) logActivity("Back on the caregiver page", "", names.on.join(", ").slice(0, 600));
   }
 
   const SHIFT_LABELS = { morning:"🌅 Morning", evening:"🌆 Evening", overnight:"🌙 Overnight" };
@@ -7918,7 +8215,7 @@ function setTabLoading(containerId, on) {
   const ACTION_COLOR = {
     "Status": "#3b82f6", "Booking deleted": "#ef4444", "Compliance": "#8b5cf6",
     "Ticket resolved": "#10b981", "Ticket reopened": "#f59e0b", "Ticket opened": "#0ea5a3",
-    "Ticket to partner": "#F6BD22", "Profile activated": "#10b981", "Profile deactivated": "#94a3b8"
+    "Ticket to partner": "#F6BD22", "Caregiver approved": "#10b981", "Caregiver assigned": "#2563eb", "Caregiver changed": "#2563eb", "Another caregiver": "#f59e0b", "Hidden from the caregiver page": "#f59e0b", "Back on the caregiver page": "#10b981", "Profile activated": "#10b981", "Profile deactivated": "#94a3b8"
   };
   function actionColor(a) {
     const key = Object.keys(ACTION_COLOR).find(k => (a||"").startsWith(k));
@@ -7959,21 +8256,23 @@ function setTabLoading(containerId, on) {
     if (!t) return;
     document.getElementById("tkt-chat-empty").classList.add("hidden");
     document.getElementById("tkt-chat").classList.remove("hidden");
-    const canResolve = isStaff;
+    const canResolve = isStaff, asg = isAsg(t);
+    const why = document.activeElement && document.activeElement.id === "asg-no-t" ? document.activeElement.selectionStart : -1;   // the reason being typed keeps the cursor
     const resolveBtn = canResolve
       ? `<button id="tkt-resolve" class="text-xs font-semibold px-3 py-1.5 rounded-lg border brd hover:opacity-80" style="color:${t.status==='resolved'?'#f59e0b':'#10b981'}">${t.status==='resolved'?'Reopen':'Mark resolved'}</button>`
       : "";
     document.getElementById("tkt-chat-head").innerHTML = `
       <div class="flex items-start justify-between gap-2${canResolve ? " staff-tk" : ""}">
         <div class="tk-main">
-          <div class="font-bold tk-title" style="color:var(--text)">${escapeHtml(t.category||"Ticket")} · <span style="font-weight:500">${escapeHtml(t.priority||"Normal")}</span></div>
+          <div class="font-bold tk-title" style="color:var(--text)">${escapeHtml(t.category||"Ticket")}${asg ? "" : ` · <span style="font-weight:500">${escapeHtml(t.priority||"Normal")}</span>`}</div>
           <div class="text-[11px] font-mono muted2 mt-0.5 tk-meta">Ticket #${escapeHtml(String(t.ticketId||t.id))}</div>
-          <div class="text-xs muted2 tk-meta">Order ${escapeHtml(String(t.orderId||""))} · ${escapeHtml(t.nurse||"")} · ${escapeHtml(String(t.client||""))} · ${escapeHtml(t.date||"")} ${escapeHtml(t.time||"")}</div>
-          <div class="text-xs muted2 tk-meta">${escapeHtml(t.homecare||"")}${t.city?" · "+escapeHtml(t.city):""}</div>
+          ${asg ? `<div class="text-xs muted2 tk-meta">${asgIds(t).length > 1 ? "Orders" : "Order"} ${escapeHtml(asgIds(t).join(", "))}</div>` : `<div class="text-xs muted2 tk-meta">Order ${escapeHtml(String(t.orderId||""))} · ${escapeHtml(t.nurse||"")} · ${escapeHtml(String(t.client||""))} · ${escapeHtml(t.date||"")} ${escapeHtml(t.time||"")}</div>
+          <div class="text-xs muted2 tk-meta">${escapeHtml(t.homecare||"")}${t.city?" · "+escapeHtml(t.city):""}</div>`}
           ${t.statusChangedBy ? `<div class="text-xs muted2 tk-meta">${t.status==='resolved'?'Resolved':'Reopened'} by ${escapeHtml(t.statusChangedBy)} · ${escapeHtml(fmtRelative(_tsMs(t.statusChangedAt)))}</div>` : ""}
         </div>
         ${resolveBtn}
-      </div>`;
+      </div>${asg ? asgBox(t) : ""}`;
+    if (asg) { asgBind(t); const ta = why >= 0 && document.getElementById("asg-no-t"); if (ta) { ta.focus(); ta.setSelectionRange(why, why); } }
     const body = document.getElementById("tkt-chat-body");
     const nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 80;
     const msgCount = (t.messages || []).length, grew = tktRenderedCount[id] !== msgCount || tktRenderedFor !== id;
@@ -8010,13 +8309,13 @@ function setTabLoading(containerId, on) {
         .replace(/(^|[\s(>])~([^~\n]+)~(?=[\s).,!?:;<]|$)/g, "$1<s>$2</s>");
     }).join("");
   }
-  const tktWho = (t, m) => m.role === "ops" ? (m.by || "Ops") : (agencyDisplay(t.homecare) || m.by || "Home care");
+  const tktWho = (t, m) => m.role !== "homecare" ? (m.by || "Ops") : (agencyDisplay(t.homecare) || m.by || "Home care");
   const tktMine = m => !!m.by && m.by === currentUserEmail;
   const tktCanEdit = m => !m.removed && ((isStaff && !isOps) || tktMine(m));
   function renderTicketMessages(t) {
     let lastDay = "";
     return (t.messages || []).map((m, i) => {
-      const side = m.role === "ops" ? "ops" : "homecare";
+      const side = m.role !== "homecare" ? "ops" : "homecare";
       const ms = _tsMs(m.at), day = ms ? new Date(ms).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Riyadh" }) : "";
       const dayHTML = day && day !== lastDay ? `<div class="tkt-day">${escapeHtml(day)}</div>` : ""; if (day) lastDay = day;
       const editing = tktEditing && tktEditing.tid === t.id && tktEditing.i === i;
@@ -8093,7 +8392,7 @@ function setTabLoading(containerId, on) {
     bar.classList.remove("hidden"); bar.classList.add("flex");
     bar.querySelector("#tkt-replybar-x").addEventListener("click", () => tktSetReplyTo(null));
   }
-  function tktAutoGrow() { const ta = document.getElementById("tkt-reply"); if (!ta) return; ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; }
+  function tktAutoGrow() { const ta = document.getElementById("tkt-reply"); if (!ta) return; ta.style.height = "auto"; if (ta.scrollHeight) ta.style.height = Math.min(160, ta.scrollHeight) + "px"; }   // 0 = the box isn't on screen yet
   { const ta = document.getElementById("tkt-reply"); if (ta) ta.addEventListener("input", tktAutoGrow); }
 
   // Quick replies for tickets (staff): meta/ticketQuickReplies. {partner} {caregiver} {order} fill in.
@@ -8180,7 +8479,8 @@ function setTabLoading(containerId, on) {
     const fromPartner = last.role === "homecare";
     const who = fromPartner ? (isStaff ? (agencyDisplay(t.homecare) || "Partner") : "Your team")
       : isStaff ? "Valeo · " + String(last.by || "").split("@")[0] : "Valeo";
-    const title = `${isNew ? "New ticket" : "Ticket"} #${t.ticketId || t.id}${t.nurse ? " · " + t.nurse : ""}`;
+    const title = isAsg(t) ? (asgState(t) === "pending" ? (fromPartner ? "Caregiver to approve: " : "Waiting for approval: ") + t.nurse : asgState(t) === "approved" ? "Approved: " + t.nurse : asgState(t) === "declined" && !isStaff ? "Please choose another caregiver" : "Request for " + t.nurse)
+      : `${isNew ? "New ticket" : "Ticket"} #${t.ticketId || t.id}${t.nurse ? " · " + t.nurse : ""}`;
     const body = who + ": " + String(last.text || t.category || "").slice(0, 140);
     ticketBell();
     if (tktPrefs.popup) chatToast({ key: "tkt_" + t.id, icon: isNew ? "🎫" : "💬", kind: "tkt", title, body, always: true,
@@ -8366,7 +8666,7 @@ function setTabLoading(containerId, on) {
   // Publishes ONLY safe fields into publicProfiles; generates a shareable link.
   const PUBLIC_PROFILE_BASE = "https://ops.feelvaleo.com/caregivers"; // hosted public caregiver gallery (caregivers.html is kept as a copy for older links)
   const pubSlugify = n => "bs_" + String(n||"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,60);
-  let pubCurrentId = null;
+  let pubCurrentId = null; const slugOfPub = () => String(pubCurrentId || "").replace(/^bs_/, "");
 
   async function openPubModal(slug, name, agency, city) {
     if (!canPublish) return;
@@ -8389,7 +8689,9 @@ function setTabLoading(containerId, on) {
     g("pub-trial").checked = existing?.trialOffer ?? false;
     g("pub-trial-discount").value = existing?.trialDiscount || "";
     g("pub-trial-wrap").classList.toggle("hidden", !g("pub-trial").checked);
-    g("pub-published").checked = existing ? (existing.published !== false) : true;
+    g("pub-published").checked = existing ? (existing.published !== false || existing.bookedHidden === true) : true;
+    { const b = galleryBooked(slugOfPub(), null), el = g("pub-booked"); el.classList.toggle("hidden", !b);
+      if (b) el.textContent = `She's booked until ${fmtShortDate(b.last)}, so the page hides her for now. She shows by herself after that, or as soon as she's posted as available.`; }
     g("pub-err").classList.add("hidden");
     g("pub-link-box").classList.toggle("hidden", !existing);
     g("pub-unpublish").classList.toggle("hidden", !existing);
@@ -8418,9 +8720,9 @@ function setTabLoading(containerId, on) {
       featured: g("pub-featured").checked,
       trialOffer: g("pub-trial").checked,
       trialDiscount: g("pub-trial").checked ? g("pub-trial-discount").value.trim() : "",
-      published: g("pub-published").checked,
-      updatedAt: new Date().toISOString(),
-      updatedBy: currentUserEmail || "admin"
+      published: g("pub-published").checked && !galleryBooked(slugOfPub(), null),
+      bookedHidden: g("pub-published").checked && !!galleryBooked(slugOfPub(), null),
+      updatedAt: new Date().toISOString(), updatedBy: deleteField()   // no staff email on a page that customers can read
     };
     const btn = g("pub-save"); btn.disabled = true; btn.textContent = "Publishing…";
     try {
@@ -8429,7 +8731,7 @@ function setTabLoading(containerId, on) {
       g("pub-link").value = link;
       g("pub-link-box").classList.remove("hidden");
       g("pub-unpublish").classList.remove("hidden");
-      logActivity(rec.published ? "Profile published" : "Profile saved (unpublished)", "", name + (rec.featured?" · featured":"") + (rec.trialOffer?" · trial":""));
+      logActivity(rec.published ? "Profile published" : rec.bookedHidden ? "Profile published, hidden while she's booked" : "Profile saved (unpublished)", "", name + (rec.featured?" · featured":"") + (rec.trialOffer?" · trial":""));
     } catch (e) {
       console.error("publish failed:", e);
       err.textContent = "Could not publish. If 'permission-denied', check publicProfiles write rules for admins.";
@@ -8440,7 +8742,7 @@ function setTabLoading(containerId, on) {
   async function unpublishProfile() {
     if (!canPublish || !pubCurrentId) return;
     try {
-      await setDoc(doc(db, "publicProfiles", pubCurrentId), { published: false, updatedAt: new Date().toISOString() }, { merge: true });
+      await setDoc(doc(db, "publicProfiles", pubCurrentId), { published: false, bookedHidden: false, updatedAt: new Date().toISOString() }, { merge: true });
       document.getElementById("pub-published").checked = false;
       logActivity("Profile unpublished", "", pubCurrentId);
       document.getElementById("pub-modal").classList.add("hidden");
@@ -8538,7 +8840,7 @@ function setTabLoading(containerId, on) {
           <div class="flex items-center gap-1.5 shrink-0">${currentBadge}${iqamaBadge}</div>
           <span class="text-xs font-medium shrink-0 ${u.active?"text-emerald-600":"muted2"}">${u.active?"Active":"Inactive"}</span>
           ${isAdmin || isOps ? `<button class="avpin-btn shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:${u.availableManual?'rgba(16,185,129,.15)':'var(--surface)'};color:${u.availableManual?'#10b981':'var(--text-2)'};border:1px solid ${u.availableManual?'rgba(16,185,129,.4)':'var(--border)'}" data-slug="${u.slug}" data-on="${u.availableManual?'1':'0'}" title="Pin as available for sales to offer">${u.availableManual ? (availFromLater(u) ? '✓ From ' + escapeHtml(fmtFromKey(availFromKey(u))) : '✓ Available') : 'Pin available'}</button>` : ""}
-          ${canPublish ? `<button class="pub-btn shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:var(--gold-soft);color:var(--gold-dark);border:1px solid var(--gold-soft-bd)" data-slug="${u.slug}" data-name="${escapeHtml(u.name)}" data-agency="${escapeHtml(u.agency||"")}" data-city="${escapeHtml(u.city||"")}" title="Publish to public gallery">Share ↗</button>` : ""}
+          ${canPublish ? `<button class="pub-btn shrink-0 text-[11px] font-semibold px-2 py-1 rounded-lg" style="background:var(--gold-soft);color:var(--gold-dark);border:1px solid var(--gold-soft-bd)" data-slug="${u.slug}" data-name="${escapeHtml(u.name)}" data-agency="${escapeHtml(u.agency||"")}" data-city="${escapeHtml(u.city||"")}" title="${(pubDocs["bs_" + u.slug] || {}).hid ? "Hidden from the caregiver page while she's booked" : "Publish to public gallery"}">${(pubDocs["bs_" + u.slug] || {}).hid ? "Hidden: booked" : "Share ↗"}</button>` : ""}
           ${(isAdmin || isHomecare) ? `<div class="switch" draggable="false" data-on="${u.active}" data-slug="${u.slug}" data-name="${escapeHtml(u.name)}" data-agency="${escapeHtml(u.agency||"")}" data-city="${escapeHtml(u.city||"")}" role="switch" aria-checked="${u.active}" title="Toggle active"><span class="knob"></span></div>` : ""}
         </div>`;
       });
@@ -9103,7 +9405,7 @@ function setTabLoading(containerId, on) {
     scheduleFitTabs(); }
 
   function setView(mode) {
-    if (isHomecare && !["day","week","range","tickets","neworders"].includes(mode)) mode = "day";      // homecare partners
+    if (isHomecare && !["day","week","range","unassigned","tickets","neworders"].includes(mode)) mode = "day";      // homecare partners
     if (isB2B && !["day","week","range"].includes(mode)) mode = "day";                                // B2B partner clients
     if (!isAdmin && ["compliance","revenue","activity","analytics","profiles","incentives"].includes(mode)
         && !(isOps && ["activity","analytics","profiles","incentives"].includes(mode))) mode = "day";   // ops: view these four
@@ -9165,7 +9467,7 @@ function setTabLoading(containerId, on) {
   ];
   // Which views each role may open (mirrors setView gates).
   function canOpen(view) {
-    if (isHomecare) return ["day","week","range","tickets","neworders"].includes(view);
+    if (isHomecare) return ["day","week","range","unassigned","tickets","neworders"].includes(view);
     if (isB2B) return ["day","week","range"].includes(view);
     if (isViewer) return ["day","week","range","available"].includes(view);
     if (isOps) return !["compliance","revenue"].includes(view);
@@ -9195,7 +9497,7 @@ function setTabLoading(containerId, on) {
 
     // Bottom nav: up to 5 core views the role can open.
     const coreOrder = isB2B ? ["day","week","range"] : isViewer ? ["day","week","range","available"] : isOps ? ["day","chats","tickets","available","neworders"] : isHomecare
-      ? ["day","week","neworders","tickets"]
+      ? ["day","unassigned","neworders","tickets"]
       : (currentRole === "support"
           ? ["day","chats","neworders","available","requests"]
           : ["day","chats","tickets","available","revenue"]);
@@ -9402,7 +9704,7 @@ function setTabLoading(containerId, on) {
   { const w=document.getElementById("m-whoami"); if(w) w.addEventListener("click", ()=>{ closeMobileDrawer(); document.getElementById("whoami-btn").click(); }); }
   { const s=document.getElementById("m-signout"); if(s) s.addEventListener("click", ()=>{ document.getElementById("signout-btn").click(); }); }
   // An app left open in the background keeps running the version it started with. When you come back to it, it looks for a newer one.
-  document.getElementById("m-ver").textContent = "Valeo Ops \u00b7 update 22";
+  document.getElementById("m-ver").textContent = "Valeo Ops \u00b7 update 23";
   if (/^https?:$/.test(location.protocol)) {
     const mark = async () => { try { const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }); return r.ok ? r.headers.get("etag") || r.headers.get("last-modified") || "" : ""; } catch (e) { return ""; } };
     let first = "", seen = 0; setTimeout(async () => { first = await mark(); }, 10000);
@@ -10015,7 +10317,7 @@ function setTabLoading(containerId, on) {
         const nurse = String(fieldVal(data, FIELD.nurseName) || "").trim();
         const hasNurse = nurse !== "" && !/^(un-?assigned|not assigned|none|null|n\/a|-+)$/i.test(nurse);
         const _ok = String(fieldVal(data, FIELD.orderId) || rec.id).trim();
-        if (isStaff) { if (hasNurse) unNursed.add(_ok); else if (isUnassignedOrder(data)) unRows.push({ id: rec.id, key: _ok, d: data }); }
+        if (isStaff || isHomecare) { if (hasNurse) unNursed.add(_ok); else if (isUnassignedOrder(data) && (isStaff || UN_HC.test(os2))) unRows.push({ id: rec.id, key: _ok, d: data }); }   // partners: only what is assigned to them
         if (!hasNurse && normStatus(data.status) === "Pending" && !_comp) return; // keep compliance-only rows
         // Dedupe by ORDER ID (a single order can be synced as >1 doc with different
         // doc-ids). Keep the freshest by syncRun so counts match real order counts.
@@ -10029,7 +10331,7 @@ function setTabLoading(containerId, on) {
         out.push({ id: rec.id, data, _ok });
       });
       allBookings = out;
-      if (isStaff) setUnassigned(unRows, unNursed);
+      if (isStaff || isHomecare) setUnassigned(unRows, unNursed);
       bookingById.clear(); out.forEach(b => bookingById.set(b.id, b));
 
       // Debug helper: run window.findNurse("kaye") in the console to see whether a
@@ -10053,7 +10355,12 @@ function setTabLoading(containerId, on) {
       out.forEach(b => { const s = +b.data.syncRun || 0; if (s > newest) newest = s; });
       updateSyncStamp(newest);
 
-      if (snapshot.size === 0 && !snapshot.metadata.fromCache)
+      if (isHomecare && !out.length) {
+        const w = unSplit(), n = w.now.length + w.later.length;
+        if (n) { showBanner(`<b>${n} ${n === 1 ? "order has" : "orders have"} no caregiver yet.</b> <button id="go-un" type="button" class="underline font-semibold">Open Unassigned</button>`, "warn"); document.getElementById("go-un").addEventListener("click", () => setView("unassigned")); }
+        else if (!snapshot.metadata.fromCache) showBanner("No bookings yet. They show here as soon as Valeo sends you one.", "warn");
+      }
+      else if (snapshot.size === 0 && !snapshot.metadata.fromCache)
         showBanner(`Connected to <b>${firebaseConfig.projectId}</b> but the <b>${COLLECTION_NAME}</b> collection is empty.`, "warn");
       else if (snapshot.size > 0 && out.length === 0)
         showBanner(`Connected — <b>${snapshot.size}</b> documents exist in <b>${COLLECTION_NAME}</b>, but none have an assigned <b>Nurse Name</b>.`, "warn");
@@ -10088,6 +10395,7 @@ function setTabLoading(containerId, on) {
       : collection(db, "babysitters");
     startContactsListener();
     startSitterPhotos();
+    startGalleryWatch();
     if (!isB2B) onSnapshot(rosterSource, (snap) => {
       const m = {};
       snap.forEach(rec => { const x = rec.data(); m[rec.id] = { slug:rec.id, name:x.name||"", agency:isName(x.agency) ? x.agency : "", city:x.city||"", active: x.active !== false, order: typeof x.order === "number" ? x.order : undefined, engagement: x.engagement||"", engagementManual: x.engagementManual === true, photoUrl: x.photoUrl||"", shiftPrefs: Array.isArray(x.shiftPrefs)?x.shiftPrefs:[], experience: x.experience||"", cvUrl: x.cvUrl||"", availableManual: x.availableManual === true, availFrom: typeof x.availFrom === "string" ? x.availFrom : "" }; });
