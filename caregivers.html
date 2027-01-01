@@ -37,8 +37,8 @@
   .sel-mark{color:var(--muted);font-weight:800;font-size:15px;opacity:.35;transition:.15s}
   .sel-check input:checked ~ .sel-mark{color:var(--sage);opacity:1}
   .sel-check:has(input:checked){background:var(--sage-soft);border-color:var(--sage)}
-  #sel-bar{position:fixed;left:50%;transform:translateX(-50%) translateY(120%);bottom:20px;z-index:50;transition:transform .28s cubic-bezier(.2,.8,.2,1);background:var(--ink);color:#fff;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 16px 40px rgba(0,0,0,.35);max-width:calc(100vw - 32px)}
-  #sel-bar.show{transform:translateX(-50%) translateY(0)}
+  #sel-bar{position:fixed;left:50%;transform:translateX(-50%) translateY(calc(100% + 60px));visibility:hidden;bottom:20px;z-index:50;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s;background:var(--ink);color:#fff;border-radius:16px;padding:12px 16px;display:flex;align-items:center;gap:14px;box-shadow:0 16px 40px rgba(0,0,0,.35);max-width:calc(100vw - 32px)}
+  #sel-bar.show{transform:translateX(-50%) translateY(0);visibility:visible;transition-delay:0s}
   .stagger>*{opacity:0;animation:fade .5s ease forwards}
   .avatar-ring{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--sage)}
   .skill-chip{background:var(--sage-soft);color:var(--sage);border:1px solid #d3e4d9}
@@ -368,6 +368,8 @@ function stars(r){
 function loading(msg){ app_el.innerHTML = `<div class="py-24 text-center" style="color:var(--muted)">${esc(msg||"Loading…")}</div>`; }
 function errorMsg(msg){ app_el.innerHTML = `<div class="py-24 text-center"><div class="display text-2xl mb-2">Nothing to show</div><div style="color:var(--muted)">${esc(msg)}</div></div>`; }
 
+function notAvailable(){ app_el.innerHTML = `<div class="py-24 text-center"><div class="display text-2xl mb-2">She isn't available right now</div><div class="mb-6" style="color:var(--muted)">Other caregivers can start with your family.</div><a href="#/gallery" class="btn-primary inline-block rounded-xl px-6 py-3 font-semibold" style="text-decoration:none">See who's available</a></div>`; }
+
 // ---------- GALLERY ----------
 async function renderGallery(){
   // optional share-group filter: #/gallery?g=grp_abc  (via query in hash)
@@ -474,7 +476,7 @@ async function renderProfile(id){
   loading("Opening profile…");
   try{
     const snap = await getDoc(doc(db, COLLECTION, id));
-    if (!snap.exists() || snap.data().published !== true){ errorMsg("This profile isn't available."); return; }
+    if (!snap.exists() || snap.data().published !== true){ notAvailable(); return; }
     const p = { id:snap.id, ...snap.data() };
     if (p.trialOffer) TRIAL_IDS.add(p.id);
     const photo = p.photoUrl
@@ -527,6 +529,7 @@ async function renderProfile(id){
       </div>
     </article>`;
   }catch(e){
+    if (e && e.code === "permission-denied") { notAvailable(); return; }   // she's off the page now
     console.error(e);
     errorMsg("We couldn't open this profile. Please check your link.");
   }
